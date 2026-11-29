@@ -237,3 +237,5 @@ Da Linux, il sysop configura il nodo via browser, collega un partner Mojo, ricev
 - [ ] Verificare sul server che la sessione web compaia in Stato e sessioni mentre la console è aperta.
 
 - [x] Uniformare le diciture visibili del pannello a DXSpider e semplificare i messaggi delle Opzioni Telnet.
+
+- 0.19.7: email al sysop con colori e simboli diversi per tipo (fatto, da vedere nella posta).

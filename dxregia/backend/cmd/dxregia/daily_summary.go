@@ -70,7 +70,7 @@ func summaryMail(partners []string, down []string, counts summaryCounts, now tim
 		{"Accessi respinti (24 ore)", fmt.Sprint(counts.Accessi), false},
 		{"Riavvii automatici del motore (24 ore)", fmt.Sprint(counts.Riavvii), false},
 	}
-	return mailForSysop("DXRegia · riepilogo del "+now.UTC().Format("02/01/2006"), "Riepilogo giornaliero",
+	return sysopMail("summary", "DXRegia · riepilogo del "+now.UTC().Format("02/01/2006"), "Riepilogo giornaliero",
 		"Lo stato del nodo alle "+now.UTC().Format("15:04")+" UTC e i fatti delle ultime 24 ore. I dettagli sono in Diagnostica > Log DXSpider.", rows, "")
 }
 

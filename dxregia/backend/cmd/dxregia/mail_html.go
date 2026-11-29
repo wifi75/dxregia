@@ -31,7 +31,8 @@ type mailBlocks struct {
 	AfterTitle, After               string
 	Notice                          string
 	ButtonLabel, ButtonURL          string
-	Tone                            string // "info" (azzurro), "ok" (verde), "warn" (arancio)
+	Tone                            string // "info" (azzurro), "ok" (verde), "warn" (arancio), "bad" (rosso), "violet" (viola), "slate" (grigio)
+	Badge                           string // etichetta colorata in alto («NUOVO PARTNER»): solo per le email al sysop
 	Footer, Auto, Lang              string
 }
 
@@ -49,8 +50,31 @@ const (
 //go:embed mail-icon.png
 var mailIcon []byte
 
+// toneDark è il colore scuro dell'intestazione per le email che hanno un'etichetta (Badge).
+func toneDark(tone string) string {
+	switch tone {
+	case "ok":
+		return "#0f5a3a"
+	case "warn":
+		return "#8a4a08"
+	case "bad":
+		return "#8e2323"
+	case "violet":
+		return "#4a3390"
+	case "slate":
+		return "#3a4856"
+	}
+	return colInk
+}
+
 func toneColors(tone string) (accent, soft string) {
 	switch tone {
+	case "bad":
+		return "#c23030", "#fdeaea"
+	case "violet":
+		return "#6a4bb5", "#efe9fa"
+	case "slate":
+		return "#52667a", "#edf1f5"
 	case "ok":
 		return "#167b50", "#e6f5ee"
 	case "warn":
@@ -76,10 +100,18 @@ func renderMail(subject string, b mailBlocks) mailContent {
 	h.WriteString(`<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#eef3f8;"><tr><td align="center" style="padding:24px 12px;">`)
 	h.WriteString(`<table role="presentation" width="600" cellpadding="0" cellspacing="0" style="width:100%;max-width:600px;background:#ffffff;border-radius:12px;overflow:hidden;border:1px solid ` + colLine + `;">`)
 	// Intestazione
-	fmt.Fprintf(&h, `<tr><td style="background:%s;padding:22px 28px;"><table role="presentation" cellpadding="0" cellspacing="0"><tr><td style="padding-right:12px;"><img src="cid:%s" width="40" height="40" alt="" style="display:block;border:0;border-radius:8px;"></td><td><span style="font-size:22px;font-weight:800;letter-spacing:.3px;color:#ffffff;">DX<span style="color:#7fd1ae;">Regia</span></span><br><span style="font-size:12px;color:#b9cfe3;">%s</span></td></tr></table></td></tr>`, colInk, mailIconID, esc(b.Footer))
+	headBg := colInk
+	if b.Badge != "" {
+		headBg = toneDark(b.Tone)
+	}
+	fmt.Fprintf(&h, `<tr><td style="background:%s;padding:22px 28px;"><table role="presentation" cellpadding="0" cellspacing="0"><tr><td style="padding-right:12px;"><img src="cid:%s" width="40" height="40" alt="" style="display:block;border:0;border-radius:8px;"></td><td><span style="font-size:22px;font-weight:800;letter-spacing:.3px;color:#ffffff;">DX<span style="color:#7fd1ae;">Regia</span></span><br><span style="font-size:12px;color:#b9cfe3;">%s</span></td></tr></table></td></tr>`, headBg, mailIconID, esc(b.Footer))
 	fmt.Fprintf(&h, `<tr><td style="height:5px;background:%s;font-size:0;line-height:0;">&nbsp;</td></tr>`, accent)
 	// Titolo e introduzione
-	fmt.Fprintf(&h, `<tr><td style="padding:30px 28px 6px;"><h1 style="margin:0 0 14px;font-size:24px;line-height:1.25;color:%s;">%s</h1>`, colInk, esc(b.Title))
+	badge := ""
+	if b.Badge != "" {
+		badge = fmt.Sprintf(`<div style="margin:0 0 14px;"><span style="display:inline-block;padding:5px 12px;background:%s;color:%s;border-radius:14px;font-size:12px;font-weight:800;letter-spacing:.8px;">%s</span></div>`, soft, accent, esc(b.Badge))
+	}
+	fmt.Fprintf(&h, `<tr><td style="padding:30px 28px 6px;">`+badge+`<h1 style="margin:0 0 14px;font-size:24px;line-height:1.25;color:%s;">%s</h1>`, colInk, esc(b.Title))
 	if b.Hello != "" {
 		fmt.Fprintf(&h, `<p style="margin:0 0 10px;font-size:16px;line-height:1.55;">%s</p>`, esc(b.Hello))
 	}
@@ -280,10 +312,32 @@ func mailRequestReceived(lang, node string, request contactRequest) mailContent 
 
 // mailForSysop genera le email destinate al sysop, sempre in italiano.
 func mailForSysop(subject, title, intro string, rows []mailRow, note string) mailContent {
+	return sysopMail("info", subject, title, intro, rows, note)
+}
+
+// sysopKinds dà a ogni tipo di notifica un colore, un simbolo nell'oggetto e un'etichetta, così si riconoscono a colpo d'occhio.
+var sysopKinds = map[string]struct{ Tone, Icon, Badge string }{
+	"new":     {"ok", "🟢", "NUOVO PARTNER"},
+	"back":    {"ok", "✅", "RIPRISTINATO"},
+	"down":    {"bad", "🔴", "SCOLLEGATO"},
+	"failed":  {"bad", "🛠️", "DA CONTROLLARE"},
+	"waiting": {"warn", "⏳", "IN ATTESA"},
+	"request": {"violet", "📨", "NUOVA RICHIESTA"},
+	"summary": {"slate", "📊", "RIEPILOGO"},
+	"test":    {"slate", "✉️", "PROVA"},
+}
+
+// sysopMail genera l'email per il sysop del tipo indicato (new, back, down, failed, waiting, request, summary, test).
+func sysopMail(kind, subject, title, intro string, rows []mailRow, note string) mailContent {
 	s := textsFor("it")
+	tone, badge := "info", ""
+	if k, ok := sysopKinds[kind]; ok {
+		tone, badge = k.Tone, k.Badge
+		subject = strings.Replace(subject, "DXRegia · ", "DXRegia · "+k.Icon+" ", 1)
+	}
 	return renderMail(subject, mailBlocks{
 		Preheader: title, Title: title, Intro: intro, DataTitle: "Dettagli", Rows: rows, After: note,
-		AfterTitle: "Messaggio", Tone: "info", Lang: "it", Footer: s.Footer,
+		AfterTitle: "Messaggio", Tone: tone, Badge: badge, Lang: "it", Footer: s.Footer,
 		Auto: "Notifica automatica di DXRegia per il sysop.",
 	})
 }

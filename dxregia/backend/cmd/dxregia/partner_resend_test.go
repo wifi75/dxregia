@@ -79,3 +79,21 @@ func TestPartnerAlertsStaySilentForANewPartnerThatNeverConnected(t *testing.T) {
 		}
 	}
 }
+
+func TestSysopMailsLookDifferentPerKind(t *testing.T) {
+	seen := map[string]string{}
+	for kind := range sysopKinds {
+		m := sysopMail(kind, "DXRegia · prova", "Titolo", "Testo", nil, "")
+		if !strings.Contains(m.Subject, sysopKinds[kind].Icon) || !strings.Contains(m.HTML, sysopKinds[kind].Badge) {
+			t.Fatalf("%s: icon in subject and badge in body expected: %q", kind, m.Subject)
+		}
+		key := sysopKinds[kind].Tone + sysopKinds[kind].Icon
+		if other, dup := seen[key]; dup {
+			t.Fatalf("%s and %s look the same", kind, other)
+		}
+		seen[key] = kind
+	}
+	if sysopKinds["down"].Tone == sysopKinds["new"].Tone || sysopKinds["down"].Tone == sysopKinds["waiting"].Tone {
+		t.Fatal("disconnected must not share its colour with connected or waiting")
+	}
+}

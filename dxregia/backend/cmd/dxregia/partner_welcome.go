@@ -131,7 +131,7 @@ func noConnectionMail(entry partner, now time.Time) mailContent {
 		{"Modulo compilato il", entry.RegisteredAt.UTC().Format("02/01/2006 15:04 UTC"), false},
 		{"Giorni trascorsi", strconv.Itoa(int(now.Sub(entry.RegisteredAt)/(24*time.Hour))), false},
 	}
-	return mailForSysop("DXRegia · "+entry.Call+" non si è ancora collegato", "Nessun collegamento dopo due giorni",
+	return sysopMail("waiting", "DXRegia · "+entry.Call+" non si è ancora collegato", "Nessun collegamento dopo due giorni",
 		"Il partner ha compilato il modulo, il tuo nodo è pronto in ingresso, ma dopo due giorni non si è ancora collegato: probabilmente non ha ancora configurato il suo nodo. Puoi scrivergli o togliere la scheda dai Nodi partner.", rows, "")
 }
 
@@ -149,7 +149,7 @@ func newPartnerMail(entry partner) mailContent {
 	if entry.FirstConnectedAt != nil {
 		rows = append(rows, mailRow{"Il", entry.FirstConnectedAt.UTC().Format("02/01/2006 15:04:05 UTC"), false})
 	}
-	return mailForSysop("DXRegia · nuovo partner collegato: "+entry.Call, "Nuovo partner collegato",
+	return sysopMail("new", "DXRegia · nuovo partner collegato: "+entry.Call, "Nuovo partner collegato",
 		"Un nuovo nodo partner è entrato nel tuo cluster. Non devi fare niente: ti avviso se si scollega.", rows, "")
 }
 
@@ -159,7 +159,7 @@ func autoFailureSysopMail(entry partner) mailContent {
 		{"Esito", entry.Provisioning, false},
 		{"Cosa ho fatto", "Ho scritto al richiedente chiedendo di inviare di nuovo il modulo con il nominativo del nodo e l’SSID.", false},
 	}
-	return mailForSysop("DXRegia · configurazione automatica non riuscita: "+entry.Call, "Configurazione automatica non riuscita",
+	return sysopMail("failed", "DXRegia · configurazione automatica non riuscita: "+entry.Call, "Configurazione automatica non riuscita",
 		"La preparazione automatica di un partner si è fermata. Puoi correggere l’indicativo dalla scheda del partner oppure attendere il nuovo modulo.", rows, "")
 }
 

@@ -217,7 +217,7 @@ func registerSMTP(mux *http.ServeMux, root string, auth *sysopAuth) {
 			http.Error(w, "Salva prima le impostazioni del server di posta.", http.StatusConflict)
 			return
 		}
-		content := mailForSysop("DXRegia · prova del server di posta", "Il server di posta funziona",
+		content := sysopMail("test", "DXRegia · prova del server di posta", "Il server di posta funziona",
 			"Questo è un messaggio di prova inviato dal pannello di DXRegia. Se lo stai leggendo, le email ai partner e le notifiche del portale arriveranno correttamente.",
 			[]mailRow{{"Server", mailer.address, false}, {"Mittente", mailer.from, false}}, "")
 		message := buildMessage(mailer.from, to.Address, "", content)

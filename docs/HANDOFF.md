@@ -621,3 +621,7 @@ Rinomina: `partner_rename.go`, `POST /api/partners/{call}/rename`; ammessa solo 
 ## 2026-11-22 — DXRegia 0.12.0 (voci 4, 5 e 6 del piano del pannello)
 
 Riepilogo giornaliero: `daily_summary.go`, stato in `local_data/dxregia-summary.json`, scelta in `DailySummary` delle preferenze email; usa gli stessi conteggi del log (`parseMojoRouting`). Nodi e utenti bloccati: `badnode.local` e `badspotter.local` in `local_data` (formato DXHash, nome dell'elenco uguale al file), unite dal motore all'elenco di base; l'hook `presence.pm` li rilegge cambiando data o dimensione del file. Backup: `backups.go` esegue `backup_node.py backup --online` e salva in `/var/lib/dxregia/backups` (0700, accanto alla cartella del nodo), con pianificazione in `local/dxregia-backup.json`; la banca utenti si copia con l'API di backup di SQLite e si controlla con `PRAGMA integrity_check`; i file `-journal`, `-wal` e `-shm` non entrano nell'archivio. Lo smoke test Linux prova un backup a caldo, la verifica e il ripristino. Da verificare su un nodo reale: durata del backup a caldo con molto traffico e comportamento della banca utenti sotto scrittura.
+
+## 0.19.7 (2026-11-29)
+
+Email al sysop distinte per tipo (colore, simbolo nell'oggetto, etichetta): `sysopMail` in `mail_html.go`. Verifica: test Go. Non ancora visto in una casella reale.

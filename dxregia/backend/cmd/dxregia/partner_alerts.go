@@ -188,8 +188,8 @@ func partnerAlertMail(entry partner, outage partnerOutage, reason string, recove
 	}
 	if recovered {
 		rows = append(rows, mailRow{"Ripristinato alle", end.UTC().Format("02/01/2006 15:04:05 UTC"), false})
-		return mailForSysop("DXRegia · "+entry.Call+" di nuovo collegato", "Collegamento ripristinato", "Il nodo partner ha di nuovo una sessione DXSpider attiva.", rows, "")
+		return sysopMail("back", "DXRegia · "+entry.Call+" di nuovo collegato", "Collegamento ripristinato", "Il nodo partner ha di nuovo una sessione DXSpider attiva.", rows, "")
 	}
 	rows = append(rows, mailRow{"Ultimo esito disponibile", reason, false})
-	return mailForSysop("DXRegia · "+entry.Call+" scollegato", "Nodo partner scollegato", "DXRegia non vede una sessione attiva per il partner indicato.", rows, "")
+	return sysopMail("down", "DXRegia · "+entry.Call+" scollegato", "Nodo partner scollegato", "DXRegia non vede una sessione attiva per il partner indicato.", rows, "")
 }

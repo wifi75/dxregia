@@ -57,7 +57,7 @@ func (m *contactMailer) notify(config string, prefs emailPreferences, request co
 			rows = append(rows, mailRow{"Configurazione", "Configurazione automatica avviata in DXRegia. Non devi fare niente: ti avviso quando il partner si collega.", false})
 		}
 	}
-	content := mailForSysop("DXRegia · nuova richiesta da "+request.Call, "Nuova richiesta da "+request.Call,
+	content := sysopMail("request", "DXRegia · nuova richiesta da "+request.Call, "Nuova richiesta da "+request.Call,
 		"Hai ricevuto una richiesta dal portale. Puoi rispondere direttamente a questa email.", rows, request.Message)
 	to := prefs.destination(node.Email)
 	notifySysop := (request.Kind == "partner" && prefs.PartnerRequests) || (request.Kind != "partner" && prefs.PortalMessages)
