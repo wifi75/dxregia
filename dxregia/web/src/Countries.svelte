@@ -104,10 +104,10 @@
   h3 { margin: 0; font-size: 1.1rem; color: #fff; }
   .count { min-width: 3.2ch; padding: 2px 14px; border-radius: 999px; text-align: center; background: #ffd24a; color: #14263a; font-weight: 800; font-variant-numeric: tabular-nums; font-size: 1.35rem; line-height: 1.4; }
   .grid, .muted { margin-left: 14px; margin-right: 14px; }
-  /* tante colonne e righe vicine: quante ne stanno nella larghezza, non un numero fisso */
-  .grid { margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 3px 6px; }
-  .grid.wide { grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); }
-  .grid li { display: flex; align-items: center; gap: 6px; min-width: 0; padding: 2px 8px; border-radius: 6px; background: #fff; border: 1px solid #c9dcec; font-size: .86rem; line-height: 1.35; font-weight: 600; color: #14263a; }
+  /* colonne affiancate: l'ordine scende lungo la colonna e poi passa alla successiva; quante ne stanno nella larghezza */
+  .grid { margin: 0; padding: 0; list-style: none; columns: 150px; column-gap: 6px; }
+  .grid.wide { columns: 190px; }
+  .grid li { break-inside: avoid; margin-bottom: 3px; display: flex; align-items: center; gap: 6px; min-width: 0; padding: 2px 8px; border-radius: 6px; background: #fff; border: 1px solid #c9dcec; font-size: .86rem; line-height: 1.35; font-weight: 600; color: #14263a; }
   .grid li span:last-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .grid img { flex: none; border-radius: 2px; box-shadow: 0 0 0 1px #0002; }
   .noflag { flex: none; width: 20px; height: 14px; }

@@ -490,6 +490,10 @@ Aggiornamento del server di prova alla 0.10.0 dal pannello (aggiornamento comple
 
 `mojo_routing.go` riconosce frasi note del registro di debug del motore (Bad Spot, PC61 da indirizzo non pubblico, PC92_MALFORMED, PC92_ADMISSION, rollback di PC92 A/C/D, troppi errori, accessi troppo ravvicinati, badip/badnode/badspotter, troppe connessioni, secondo accesso respinto) e le mostra come eventi «Routing» e «Accessi» senza IP degli utenti né contenuto dei pacchetti. Le frasi arrivano da `cluster.pl` e `DXProtHandle.pm` del motore build 929: a ogni allineamento upstream vanno riviste (il test `TestMojoRoutingAndAccessEvents` ne fissa il formato). Alcune righe PC92 sono scritte solo con certe categorie di debug (routelow, chanerr): se non compaiono nel log, non sono attive. `mojo_watch.go` riavvia Mojo dopo un'uscita con codice diverso da zero, al massimo 5 volte in 10 minuti. Prova pratica con `kill -9` sul motore reale ancora da fare.
 
+## 2026-11-29 — DXRegia 0.18.3 (ordine per colonna)
+
+Il proprietario ha notato che con la griglia l'ordine per numero di radioamatori correva per riga. `Countries.svelte` usa ora colonne CSS (`columns: 150px`, `190px` per l'elenco con i numeri) con `break-inside: avoid` sulle voci: l'ordine scende lungo la colonna e poi passa alla successiva. Provato con dati finti: prima colonna 400→33, seconda da 30. Non provato con i numeri veri.
+
 ## 2026-11-29 — DXRegia 0.18.2 (storico più compatto)
 
 Su richiesta del proprietario, passata da un'altra sessione (portale Aurora) che ha modificato `Countries.svelte`: griglia `repeat(auto-fill, minmax(150px, 1fr))` (190px per l'elenco con i numeri), righe più basse, entrambi gli elenchi ordinati per numero di radioamatori (poi per nome), tolte le colonne fisse. Rivista e provata qui con dati finti: desktop e telefono (375 px, senza scorrimento orizzontale, 2 colonne e 1 per l'elenco largo). Non confermato con i numeri veri del server. Aperto: nomi ripetuti nel primo elenco, perché entità DXCC diverse hanno la stessa bandiera.

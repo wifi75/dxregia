@@ -4,6 +4,12 @@ All notable changes to DXRegia (the `dxregia/` folder) are recorded here. The fo
 
 ## [Unreleased]
 
+## [0.18.3] - 2026-11-29
+
+### Changed
+
+- History cards: the order now runs down each column and then continues in the next one (most amateurs first at the top-left), instead of left to right row by row. Same for both lists.
+
 ## [0.18.2] - 2026-11-29
 
 ### Fixed
