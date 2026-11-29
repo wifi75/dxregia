@@ -97,6 +97,7 @@ func main() {
 	registerBackups(service, mux, auth, *setupRoot, *backupTool)
 	registerPresence(mux, *setupRoot, auth)
 	registerRecords(service, mux, *setupRoot, auth)
+	registerCountries(mux, *setupRoot, auth)
 	registerSecurity(mux, auth)
 	registerSMTP(mux, *setupRoot, auth)
 	registerNodeFiles(mux, *setupRoot, auth)

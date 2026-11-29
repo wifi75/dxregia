@@ -2,6 +2,7 @@
   import { onMount } from 'svelte'
   import { dxccFlags, dxccFlagName } from './dxccFlags'
   import { lang } from './i18n.svelte'
+  import Countries from './Countries.svelte'
 
   type Status = { address: string; state: 'ready' | 'unexpected' | 'unreachable'; checkedAt: string }
   type Channel = { Call: string; Kind: string; State: string; Since: number; Outbound?: boolean; DXCC?: number; SpotAt?: number }
@@ -319,6 +320,8 @@
     <p class="muted">Nessuna sessione Telnet o Web DXSpider attiva.</p>
   {/if}
 </article>
+
+<Countries />
 
 {#snippet pagination(label: string, current: number, total: number, go: (page: number) => void)}
   {#if total > 1}

@@ -4,6 +4,13 @@ All notable changes to DXRegia (the `dxregia/` folder) are recorded here. The fo
 
 ## [Unreleased]
 
+## [0.18.0] - 2026-11-29
+
+### Added
+
+- Stato del nodo: two history cards under the connected amateurs, with a year filter. One lists every country that has ever used the node (with the number of countries), the other counts the different amateurs per country (for example 150 for Italy). An amateur counts once even with different SSIDs.
+- The engine hook now keeps `dxregia-countries.json`: every 10 minutes it adds to it the users who logged in to this node, so the history survives if the engine drops old users. New `GET /api/countries?year=` (sysop only).
+
 ## [0.17.1] - 2026-11-27
 
 ### Changed

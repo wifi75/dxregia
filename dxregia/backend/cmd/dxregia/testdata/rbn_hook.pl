@@ -110,4 +110,35 @@ print $config '{"Enabled":false}';
 close $config;
 Local::process_rbn($now + 15);
 is(scalar @DXChannel::active, 0, 'closes the managed connection when disabled');
+# Storico dei paesi: legge dall'archivio utenti (finto) solo chi ha node = nodo, somma i collegamenti vecchi e conta un OM una volta.
+{
+    package DBI;
+    our @rows;
+    sub connect { bless {}, shift }
+    sub selectall_arrayref { \@rows }
+    sub disconnect {}
+    $INC{'DBI.pm'} = __FILE__;
+}
+our ($userdsn, $dbuser, $dbpass);
+($userdsn, $dbuser, $dbpass) = ('dbi:SQLite:dbname=x', '', '');
+my $y2026 = 1795011629;
+my $y2027 = $y2026 + 366 * 86400;
+@DBI::rows = (
+    ['I2ZZZ-3', JSON::PP::encode_json({ sort => 'U', startt => $y2026, lastin => $y2026 + 60, connlist => [[$y2026, $y2026 + 60, '1.2.3.4']] })],
+    ['I2ZZZ',   JSON::PP::encode_json({ sort => 'U', lastin => $y2027, connlist => [[$y2027 - 50, $y2027, '1.2.3.4']] })],
+    ['DA0BCC-7', JSON::PP::encode_json({ sort => 'S', lastin => $y2026 })],
+    ['K1ABC',   JSON::PP::encode_json({ sort => 'U', lastin => 'non-un-numero' })],
+);
+Local::export_countries($y2027 + 1000);
+my $countries = JSON::PP::decode_json(do { open my $f, '<:raw', "$local_data/dxregia-countries.json" or die $!; local $/; <$f> });
+is(scalar @{ $countries->{Users} }, 1, 'un solo radioamatore: SSID uniti, nodi e record senza date ignorati');
+is($countries->{Users}[0]{Call}, 'I2ZZZ', 'nominativo senza SSID');
+is($countries->{Users}[0]{DXCC}, 85, 'paese dal prefisso');
+is_deeply($countries->{Users}[0]{Years}, [2026, 2027], 'anni di collegamento');
+@DBI::rows = ();
+Local::export_countries($y2027 + 2000);
+is(scalar @{ JSON::PP::decode_json(do { open my $f, '<:raw', "$local_data/dxregia-countries.json" or die $!; local $/; <$f> })->{Users} }, 1, 'prima della scadenza di 10 minuti non rilegge');
+Local::export_countries($y2027 + 2000 + 601);
+is(scalar @{ JSON::PP::decode_json(do { open my $f, '<:raw', "$local_data/dxregia-countries.json" or die $!; local $/; <$f> })->{Users} }, 1, 'lo storico resta anche se il motore non ha piu l utente');
+
 done_testing();

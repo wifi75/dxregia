@@ -1,0 +1,114 @@
+<script lang="ts">
+  import { onMount } from 'svelte'
+  import { dxccFlags, dxccFlagName } from './dxccFlags'
+  import { lang } from './i18n.svelte'
+
+  type Report = { Years: number[]; Year: number; Operators: number; Countries: number; Items: { DXCC: number; Count: number }[] }
+  let report = $state<Report>()
+  let failed = $state(false)
+  let year = $state(0)
+  const regionNames = $derived(new Intl.DisplayNames([lang()], { type: 'region' }))
+  const number = new Intl.NumberFormat('it-IT')
+
+  async function load() {
+    try {
+      const response = await fetch('/api/countries' + (year ? '?year=' + year : ''), { cache: 'no-store', signal: AbortSignal.timeout(6000) })
+      if (!response.ok) throw new Error()
+      report = await response.json()
+      failed = false
+    } catch { failed = true }
+  }
+  onMount(() => {
+    void load()
+    const timer = setInterval(load, 60000)
+    return () => clearInterval(timer)
+  })
+  function choose(value: number) {
+    year = value
+    void load()
+  }
+
+  const rows = $derived((report?.Items ?? []).map(item => {
+    const flag = dxccFlags[item.DXCC]
+    return { dxcc: item.DXCC, count: item.Count, flag, name: flag ? dxccFlagName(flag, regionNames, item.DXCC) : 'DXCC ' + item.DXCC }
+  }))
+  const byName = $derived([...rows].sort((a, b) => a.name.localeCompare(b.name, lang())))
+</script>
+
+{#if report || failed}
+  <section class="history" aria-label="Storico dei paesi">
+    <div class="bar">
+      <h2>Storico dei collegamenti</h2>
+      {#if report && report.Years.length}
+        <div class="years" role="group" aria-label="Anno">
+          <button type="button" class:on={year === 0} aria-pressed={year === 0} onclick={() => choose(0)}>Da sempre</button>
+          {#each report.Years as value (value)}
+            <button type="button" class:on={year === value} aria-pressed={year === value} onclick={() => choose(value)}>{value}</button>
+          {/each}
+        </div>
+      {/if}
+    </div>
+
+    {#if failed && !report}
+      <p class="glass-panel box muted" role="alert">Storico non disponibile.</p>
+    {:else if report}
+      <article class="glass-panel box" aria-labelledby="countries-title">
+        <header class="head"><h3 id="countries-title">Paesi che hanno usato il cluster</h3><span class="count">{number.format(report.Countries)}</span></header>
+        {#if byName.length}
+          <ul class="grid">
+            {#each byName as row (row.dxcc)}
+              <li title={row.name}>
+                {#if row.flag}<img src={'/flags/' + row.flag + '.svg'} alt="" width="20" height="14" loading="lazy" />{:else}<span class="noflag"></span>{/if}
+                <span>{row.name}</span>
+              </li>
+            {/each}
+          </ul>
+        {:else}
+          <p class="muted">Nessun collegamento registrato{year ? ' nel ' + year : ''}.</p>
+        {/if}
+      </article>
+
+      <article class="glass-panel box" aria-labelledby="operators-title">
+        <header class="head"><h3 id="operators-title">Radioamatori diversi per paese</h3><span class="count">{number.format(report.Operators)}</span></header>
+        {#if rows.length}
+          <ul class="grid">
+            {#each rows as row (row.dxcc)}
+              <li title={row.name}>
+                <b>{number.format(row.count)}</b>
+                {#if row.flag}<img src={'/flags/' + row.flag + '.svg'} alt="" width="20" height="14" loading="lazy" />{:else}<span class="noflag"></span>{/if}
+                <span>{row.name}</span>
+              </li>
+            {/each}
+          </ul>
+          <p class="muted note">Un radioamatore conta una volta sola, anche con SSID diversi. Lo storico parte da quando il nodo ha iniziato a registrarlo.</p>
+        {:else}
+          <p class="muted">Nessun radioamatore registrato{year ? ' nel ' + year : ''}.</p>
+        {/if}
+      </article>
+    {/if}
+  </section>
+{/if}
+
+<style>
+  .history { display: grid; gap: 14px; margin-top: 14px; }
+  .bar { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px 16px; }
+  .bar h2 { margin: 0; font-size: 1.05rem; }
+  .years { display: flex; flex-wrap: wrap; gap: 6px; }
+  .years button { min-height: 32px; padding: 4px 12px; border-radius: 16px; font-size: .88rem; box-shadow: none; }
+  .years button.on { background: #143a60; color: #fff; border-color: #143a60; }
+  .box { padding: 12px 14px; border-top: 4px solid #2fa36b; }
+  .head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px; }
+  h3 { margin: 0; font-size: 1.05rem; }
+  .count { font-weight: 800; font-variant-numeric: tabular-nums; font-size: 1.1rem; color: #143a60; }
+  .grid { margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px 10px; }
+  .grid li { display: flex; align-items: center; gap: 7px; min-width: 0; padding: 4px 8px; border-radius: 8px; background: #ffffff80; font-size: .88rem; }
+  .grid li span:last-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .grid img { flex: none; border-radius: 2px; }
+  .noflag { flex: none; width: 20px; height: 14px; }
+  .grid b { min-width: 2.2ch; text-align: right; font-variant-numeric: tabular-nums; color: #143a60; }
+  .muted { margin: 0; color: #4d6578; }
+  .note { margin-top: 10px; font-size: .82rem; }
+  :global(html[data-theme=dark]) .box { color: #000; }
+  @media (max-width: 1100px) { .grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+  @media (max-width: 640px) { .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+</style>

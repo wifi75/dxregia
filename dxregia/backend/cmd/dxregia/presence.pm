@@ -13,6 +13,7 @@ my $rbn_next_attempt = 0;
 my $rbn_error = '';
 my @rbn_spots;
 my %node_spot_at;
+my $countries_next = 0;
 
 sub init {
     # Remember when each neighbouring node last sent a DX spot (PC11/PC61), for the panel's "silent partners".
@@ -162,6 +163,7 @@ sub process {
     connect_partners();
     remove_partners();
     eval { process_rbn($now); 1 } or DXDebug::dbg("DXRegia RBN: $@");
+    eval { export_countries($now); 1 } or DXDebug::dbg("DXRegia countries: $@");
     my @channels;
     foreach my $channel (DXChannel::get_all()) {
         next if $channel->call eq $main::mycall;
@@ -190,6 +192,56 @@ sub process {
     print $file JSON::encode_json({ At => int($now), PartnerConnect => JSON::true, SysopPassword => JSON::true, Telnet => telnet_options(), Channels => \@channels, LockedPartners => $locked, OutgoingReady => $outgoing_ready, CCInboundReset => $cc_inbound_reset, InboundIPReady => $inbound_ip_ready, PartnerDXCC => $partner_dxcc }) or die "DXRegia snapshot: $!";
     close($file) or die "DXRegia snapshot: $!";
     rename($tmp, $target) or die "DXRegia snapshot: $!";
+}
+
+# Storico dei paesi: ogni 10 minuti legge dall'archivio utenti chi si e collegato a questo nodo (campo node = nominativo
+# del nodo, scritto solo al login locale) e lo somma al file precedente, cosi lo storico resta anche se il motore
+# elimina i vecchi utenti. Un radioamatore conta una volta sola, anche con SSID diversi.
+sub export_countries {
+    my ($now) = @_;
+    return if $now < $countries_next;
+    $countries_next = $now + 600;
+    my $dsn = $main::userdsn or return;
+    require DBI;
+    my $target = "$main::local_data/dxregia-countries.json";
+    my %known;
+    if (open(my $in, '<:raw', $target)) {
+        local $/;
+        my $text = <$in>;
+        close($in);
+        my $old = eval { JSON::decode_json($text) };
+        if (ref($old) eq 'HASH' && ref($old->{Users}) eq 'ARRAY') {
+            $known{$_->{Call}} = $_ for grep { ref($_) eq 'HASH' && defined $_->{Call} && length $_->{Call} } @{$old->{Users}};
+        }
+    }
+    my $dbh = DBI->connect($dsn, $main::dbuser, $main::dbpass, { RaiseError => 1, PrintError => 0, ReadOnly => 1 }) or return;
+    my $rows = eval { $dbh->selectall_arrayref('SELECT call, data FROM users WHERE data LIKE ?', undef, '%"node":"' . $main::mycall . '"%') };
+    my $failure = $@;
+    $dbh->disconnect;
+    die $failure if $failure;
+    foreach my $row (@$rows) {
+        my $record = eval { JSON::decode_json($row->[1]) };
+        next unless ref($record) eq 'HASH' && ($record->{sort} // 'U') eq 'U';
+        (my $call = uc $row->[0]) =~ s/-[0-9]+\z//;
+        next unless $call =~ /\A[A-Z0-9\/]{3,14}\z/;
+        my @times = grep { defined $_ && /\A[0-9]+\z/ && $_ > 946684800 && $_ <= $now + 86400 }
+            ($record->{startt}, $record->{lastin}, map { ref($_) eq 'ARRAY' ? @$_[0, 1] : () } @{ ref($record->{connlist}) eq 'ARRAY' ? $record->{connlist} : [] });
+        next unless @times;
+        my ($first, $last) = (sort { $a <=> $b } @times)[0, -1];
+        my %years = map { $_ => 1 } map { (gmtime($_))[5] + 1900 } @times;
+        my ($dxcc) = Prefix::cty_data($call);
+        my $entry = $known{$call} ||= { Call => $call, First => $first, Last => $last, Years => [] };
+        $entry->{First} = $first if !$entry->{First} || $first < $entry->{First};
+        $entry->{Last} = $last if $last > ($entry->{Last} || 0);
+        $years{$_} = 1 for @{ $entry->{Years} || [] };
+        $entry->{Years} = [sort { $a <=> $b } keys %years];
+        $entry->{DXCC} = int($dxcc) if $dxcc && $dxcc != 666;
+    }
+    my $tmp = "$target.tmp";
+    open(my $file, '>:raw', $tmp) or die "DXRegia countries: $!";
+    print $file JSON::encode_json({ At => int($now), Users => [map { $known{$_} } sort keys %known] }) or die "DXRegia countries: $!";
+    close($file) or die "DXRegia countries: $!";
+    rename($tmp, $target) or die "DXRegia countries: $!";
 }
 
 sub partner_account_states {
