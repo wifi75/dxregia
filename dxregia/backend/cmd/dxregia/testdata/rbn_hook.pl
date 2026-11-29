@@ -130,15 +130,17 @@ my $y2027 = $y2026 + 366 * 86400;
     ['K1ABC',   JSON::PP::encode_json({ sort => 'U', lastin => 'non-un-numero' })],
 );
 Local::export_countries($y2027 + 1000);
-my $countries = JSON::PP::decode_json(do { open my $f, '<:raw', "$local_data/dxregia-countries.json" or die $!; local $/; <$f> });
+my $countries_text = do { open my $f, '<:raw', "$local_data/dxregia-countries.json" or die $!; local $/; <$f> };
+unlike($countries_text, qr/"(?:Years|First|Last)":(?:\[)?"/, 'anni e date sono numeri, non testo');
+my $countries = JSON::PP::decode_json($countries_text);
 is(scalar @{ $countries->{Users} }, 1, 'un solo radioamatore: SSID uniti, nodi e record senza date ignorati');
 is($countries->{Users}[0]{Call}, 'I2ZZZ', 'nominativo senza SSID');
 is($countries->{Users}[0]{DXCC}, 85, 'paese dal prefisso');
 is_deeply($countries->{Users}[0]{Years}, [2026, 2027], 'anni di collegamento');
 @DBI::rows = ();
 Local::export_countries($y2027 + 2000);
-is(scalar @{ JSON::PP::decode_json(do { open my $f, '<:raw', "$local_data/dxregia-countries.json" or die $!; local $/; <$f> })->{Users} }, 1, 'prima della scadenza di 10 minuti non rilegge');
-Local::export_countries($y2027 + 2000 + 601);
+is(scalar @{ JSON::PP::decode_json(do { open my $f, '<:raw', "$local_data/dxregia-countries.json" or die $!; local $/; <$f> })->{Users} }, 1, 'prima della scadenza di 1 minuto non rilegge');
+Local::export_countries($y2027 + 2000 + 61);
 is(scalar @{ JSON::PP::decode_json(do { open my $f, '<:raw', "$local_data/dxregia-countries.json" or die $!; local $/; <$f> })->{Users} }, 1, 'lo storico resta anche se il motore non ha piu l utente');
 
 done_testing();

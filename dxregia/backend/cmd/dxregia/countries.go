@@ -7,17 +7,31 @@ import (
 	"path/filepath"
 	"slices"
 	"strconv"
+	"strings"
+	"time"
 )
 
 // Storico dei paesi che hanno usato il nodo. Il motore scrive dxregia-countries.json (vedi export_countries in
 // presence.pm): un elemento per radioamatore, con paese DXCC e anni in cui si è collegato.
 
+// whole accetta un numero anche scritto tra virgolette: la prima versione del motore salvava così gli anni.
+type whole int64
+
+func (n *whole) UnmarshalJSON(data []byte) error {
+	value, err := strconv.ParseInt(strings.Trim(string(data), `"`), 10, 64)
+	if err != nil {
+		return err
+	}
+	*n = whole(value)
+	return nil
+}
+
 type countryUser struct {
 	Call  string
-	DXCC  int
-	First int64
-	Last  int64
-	Years []int
+	DXCC  whole
+	First whole
+	Last  whole
+	Years []whole
 }
 
 type countryCount struct {
@@ -52,18 +66,19 @@ func summarizeCountries(users []countryUser, year int) countriesReport {
 	seen := map[int]bool{}
 	counts := map[int]int{}
 	for _, user := range users {
-		for _, y := range user.Years {
+		for _, value := range user.Years {
+			y := int(value)
 			if !seen[y] {
 				seen[y] = true
 				report.Years = append(report.Years, y)
 			}
 		}
-		if year != 0 && !slices.Contains(user.Years, year) {
+		if year != 0 && !slices.Contains(user.Years, whole(year)) {
 			continue
 		}
 		report.Operators++
 		if user.DXCC > 0 {
-			counts[user.DXCC]++
+			counts[int(user.DXCC)]++
 		}
 	}
 	slices.SortFunc(report.Years, func(a, b int) int { return b - a })
@@ -80,11 +95,48 @@ func summarizeCountries(users []countryUser, year int) countriesReport {
 	return report
 }
 
+// withOnline aggiunge chi è collegato adesso (Telnet o Web), così la scheda segue le connessioni senza aspettare
+// il passaggio successivo del motore sull'archivio utenti.
+func withOnline(users []countryUser, online presence, now time.Time) []countryUser {
+	users = slices.Clone(users)
+	index := map[string]int{}
+	for i, user := range users {
+		index[user.Call] = i
+	}
+	year := whole(now.UTC().Year())
+	for _, channel := range online.Channels {
+		if channel.Kind != "telnet" && channel.Kind != "web" {
+			continue
+		}
+		call := strings.ToUpper(channel.Call)
+		if cut := strings.LastIndexByte(call, '-'); cut > 0 {
+			call = call[:cut]
+		}
+		if len(call) < 3 {
+			continue
+		}
+		i, known := index[call]
+		if !known {
+			index[call] = len(users)
+			users = append(users, countryUser{Call: call, DXCC: whole(channel.DXCC), First: whole(now.Unix()), Last: whole(now.Unix()), Years: []whole{year}})
+			continue
+		}
+		if users[i].DXCC == 0 {
+			users[i].DXCC = whole(channel.DXCC)
+		}
+		if !slices.Contains(users[i].Years, year) {
+			users[i].Years = append(slices.Clone(users[i].Years), year)
+		}
+	}
+	return users
+}
+
 func registerCountries(mux *http.ServeMux, root string, auth *sysopAuth) {
 	if root == "" || auth == nil {
 		return
 	}
 	path := filepath.Join(root, "local_data", "dxregia-countries.json")
+	presencePath := filepath.Join(root, "local_data", "dxregia-presence.json")
 	mux.HandleFunc("GET /api/countries", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Cache-Control", "no-store")
 		if !auth.allowed(r) {
@@ -101,6 +153,6 @@ func registerCountries(mux *http.ServeMux, root string, auth *sysopAuth) {
 			year = value
 		}
 		w.Header().Set("Content-Type", "application/json")
-		json.NewEncoder(w).Encode(summarizeCountries(readCountryUsers(path), year))
+		json.NewEncoder(w).Encode(summarizeCountries(withOnline(readCountryUsers(path), readPresence(presencePath), time.Now()), year))
 	})
 }

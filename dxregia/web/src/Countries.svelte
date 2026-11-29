@@ -20,7 +20,7 @@
   }
   onMount(() => {
     void load()
-    const timer = setInterval(load, 60000)
+    const timer = setInterval(load, 10000)
     return () => clearInterval(timer)
   })
   function choose(value: number) {
@@ -64,11 +64,11 @@
             {/each}
           </ul>
         {:else}
-          <p class="muted">Nessun collegamento registrato{year ? ' nel ' + year : ''}.</p>
+          <p class="muted">Nessun collegamento registrato.</p>
         {/if}
       </article>
 
-      <article class="glass-panel box" aria-labelledby="operators-title">
+      <article class="glass-panel box ops" aria-labelledby="operators-title">
         <header class="head"><h3 id="operators-title">Radioamatori diversi per paese</h3><span class="count">{number.format(report.Operators)}</span></header>
         {#if rows.length}
           <ul class="grid">
@@ -82,7 +82,7 @@
           </ul>
           <p class="muted note">Un radioamatore conta una volta sola, anche con SSID diversi. Lo storico parte da quando il nodo ha iniziato a registrarlo.</p>
         {:else}
-          <p class="muted">Nessun radioamatore registrato{year ? ' nel ' + year : ''}.</p>
+          <p class="muted">Nessun radioamatore registrato.</p>
         {/if}
       </article>
     {/if}
@@ -96,17 +96,20 @@
   .years { display: flex; flex-wrap: wrap; gap: 6px; }
   .years button { min-height: 32px; padding: 4px 12px; border-radius: 16px; font-size: .88rem; box-shadow: none; }
   .years button.on { background: #143a60; color: #fff; border-color: #143a60; }
-  .box { padding: 12px 14px; border-top: 4px solid #2fa36b; }
-  .head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px; }
-  h3 { margin: 0; font-size: 1.05rem; }
-  .count { font-weight: 800; font-variant-numeric: tabular-nums; font-size: 1.1rem; color: #143a60; }
+  .box { padding: 0 0 12px; border-top: 0; overflow: hidden; border-left: 6px solid #e0a21a; }
+  .box.ops { border-left-color: #2a6fdb; }
+  .head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 0 0 12px; padding: 10px 14px; background: linear-gradient(90deg, #143a60, #1f5a96); color: #fff; }
+  .ops .head { background: linear-gradient(90deg, #1a4fa0, #2a6fdb); }
+  h3 { margin: 0; font-size: 1.1rem; color: #fff; }
+  .count { min-width: 3.2ch; padding: 2px 14px; border-radius: 999px; text-align: center; background: #ffd24a; color: #14263a; font-weight: 800; font-variant-numeric: tabular-nums; font-size: 1.35rem; line-height: 1.4; }
+  .grid, .muted { margin-left: 14px; margin-right: 14px; }
   .grid { margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px 10px; }
-  .grid li { display: flex; align-items: center; gap: 7px; min-width: 0; padding: 4px 8px; border-radius: 8px; background: #ffffff80; font-size: .88rem; }
+  .grid li { display: flex; align-items: center; gap: 8px; min-width: 0; padding: 6px 10px; border-radius: 8px; background: #fff; border: 1px solid #c9dcec; font-size: .92rem; font-weight: 600; color: #14263a; }
   .grid li span:last-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .grid img { flex: none; border-radius: 2px; }
+  .grid img { flex: none; border-radius: 2px; box-shadow: 0 0 0 1px #0002; }
   .noflag { flex: none; width: 20px; height: 14px; }
-  .grid b { min-width: 2.2ch; text-align: right; font-variant-numeric: tabular-nums; color: #143a60; }
-  .muted { margin: 0; color: #4d6578; }
+  .grid b { min-width: 2.6ch; padding: 1px 7px; border-radius: 6px; text-align: right; font-variant-numeric: tabular-nums; background: #2a6fdb; color: #fff; }
+  .muted { margin: 0 14px; color: #4d6578; }
   .note { margin-top: 10px; font-size: .82rem; }
   :global(html[data-theme=dark]) .box { color: #000; }
   @media (max-width: 1100px) { .grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }

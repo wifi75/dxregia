@@ -292,7 +292,7 @@
 </div>
 
 <article class="glass-panel box users" aria-labelledby="active-users-title" bind:clientWidth={sessionsWidth}>
-  <header class="box-head"><h2 id="active-users-title">Radioamatori collegati al tuo nodo</h2><span class="count">{fresh ? sessions.length : '—'}</span></header>
+  <header class="box-head"><h2 id="active-users-title">Radioamatori online</h2><span class="count">{fresh ? sessions.length : '—'}</span></header>
   {#if !fresh}
     <p class="muted">Stato delle sessioni non disponibile.</p>
   {:else if visibleSessions.length}

@@ -4,6 +4,18 @@ All notable changes to DXRegia (the `dxregia/` folder) are recorded here. The fo
 
 ## [Unreleased]
 
+## [0.18.1] - 2026-11-29
+
+### Fixed
+
+- The history cards showed 0: the engine wrote years and dates as text and the service discarded them. The service now reads both forms and the engine writes numbers.
+
+### Changed
+
+- The history cards are live: people connected now count at once, the page refreshes every 10 seconds and the engine re-reads its user archive every minute. Stronger colours: coloured header bars, bright count badges and white country tiles.
+- Stato del nodo: "Radioamatori collegati al tuo nodo" is now "Radioamatori online".
+- Public web cluster: spot frequencies are shown without decimals.
+
 ## [0.18.0] - 2026-11-29
 
 ### Added

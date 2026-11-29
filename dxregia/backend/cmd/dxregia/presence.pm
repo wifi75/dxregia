@@ -194,13 +194,13 @@ sub process {
     rename($tmp, $target) or die "DXRegia snapshot: $!";
 }
 
-# Storico dei paesi: ogni 10 minuti legge dall'archivio utenti chi si e collegato a questo nodo (campo node = nominativo
+# Storico dei paesi: ogni minuto legge dall'archivio utenti chi si e collegato a questo nodo (campo node = nominativo
 # del nodo, scritto solo al login locale) e lo somma al file precedente, cosi lo storico resta anche se il motore
 # elimina i vecchi utenti. Un radioamatore conta una volta sola, anche con SSID diversi.
 sub export_countries {
     my ($now) = @_;
     return if $now < $countries_next;
-    $countries_next = $now + 600;
+    $countries_next = $now + 60;
     my $dsn = $main::userdsn or return;
     require DBI;
     my $target = "$main::local_data/dxregia-countries.json";
@@ -239,7 +239,9 @@ sub export_countries {
     }
     my $tmp = "$target.tmp";
     open(my $file, '>:raw', $tmp) or die "DXRegia countries: $!";
-    print $file JSON::encode_json({ At => int($now), Users => [map { $known{$_} } sort keys %known] }) or die "DXRegia countries: $!";
+    # Numeri veri nel JSON: i valori letti da testo uscirebbero tra virgolette.
+    my @users = map { my $e = $known{$_}; +{ %$e, First => ($e->{First} || 0) + 0, Last => ($e->{Last} || 0) + 0, Years => [map { $_ + 0 } @{ $e->{Years} || [] }], (defined $e->{DXCC} ? (DXCC => $e->{DXCC} + 0) : ()) } } sort keys %known;
+    print $file JSON::encode_json({ At => int($now), Users => \@users }) or die "DXRegia countries: $!";
     close($file) or die "DXRegia countries: $!";
     rename($tmp, $target) or die "DXRegia countries: $!";
 }

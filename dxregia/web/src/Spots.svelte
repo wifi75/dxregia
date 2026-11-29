@@ -116,7 +116,7 @@
   }
 
   let utc = $derived(new Intl.DateTimeFormat(locale(), { hour: '2-digit', minute: '2-digit', timeZone: 'UTC' }))
-  let khz = $derived(new Intl.NumberFormat(locale(), { maximumFractionDigits: 3 }))
+  let khz = $derived(new Intl.NumberFormat(locale(), { maximumFractionDigits: 0, useGrouping: false }))
   let spots = $state<Spot[]>([])
   let available = $state<boolean>()
   let bandSel = $state<string[]>([])
