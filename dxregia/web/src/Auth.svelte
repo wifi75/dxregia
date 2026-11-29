@@ -56,10 +56,27 @@
   let partnersUp = $state(0)
   let partnersTotal = $state(0)
   let requestsTotal = $state(0)
+  type RequestItem = { Kind: string; Call: string; Name?: string; Auto?: boolean }
+  let requestList = $state<RequestItem[]>([])
   let seen = $state(Number((() => { try { return localStorage.getItem('dxregia-requests-seen') } catch { return '0' } })() ?? 0) || 0)
   let nodeCall = $state('')
   let listenerOk = $state<boolean>()
   let unread = $derived(Math.max(0, requestsTotal - seen))
+  // Le richieste nuove sono le ultime: l'elenco del servizio cresce in coda.
+  let fresh = $derived(unread ? requestList.slice(-unread) : [])
+  let freshPartners = $derived(fresh.filter(item => item.Kind === 'partner'))
+  let freshText = $derived.by(() => {
+    const calls = (list: RequestItem[]) => list.slice(0, 4).map(item => item.Call).join(', ') + (list.length > 4 ? '…' : '')
+    if (freshPartners.length === 1 && fresh.length === 1) return 'Nuova richiesta di collegamento dal nodo ' + (fresh[0].Name || fresh[0].Call) + ' (' + fresh[0].Call + ')' + (fresh[0].Auto ? ': configurato in automatico' : ': da approvare')
+    if (freshPartners.length) return freshPartners.length + (freshPartners.length === 1 ? ' nuova richiesta di collegamento' : ' nuove richieste di collegamento') + ' (' + calls(freshPartners) + ')' + (fresh.length > freshPartners.length ? ' e ' + (fresh.length - freshPartners.length) + ' messaggi' : '')
+    return fresh.length === 1 ? 'Nuovo messaggio da ' + fresh[0].Call : fresh.length + ' nuovi messaggi (' + calls(fresh) + ')'
+  })
+  // Il numero tra parentesi nel titolo della scheda si vede anche con la finestra in secondo piano.
+  $effect(() => {
+    if (!inPanel) return
+    const plain = document.title.replace(/^\(\d+\) /, '')
+    document.title = unread ? '(' + unread + ') ' + plain : plain
+  })
   let inPanel = $derived(Boolean(session?.signedIn && !session.mustChange && !session.mustVerify))
 
   // Nella scheda di accesso il logo grande è già al centro: il logo piccolo nell'intestazione si nasconde.
@@ -86,7 +103,10 @@
         partnersTotal = rows.length
         partnersUp = rows.filter(row => row.Connection === 'Attivo').length
       }
-      if (requests.ok) requestsTotal = ((await requests.json()) ?? []).length
+      if (requests.ok) {
+        requestList = (await requests.json()) ?? []
+        requestsTotal = requestList.length
+      }
       if (node.ok) nodeCall = (await node.json()).node || ''
       if (listener.ok) listenerOk = (await listener.json()).state === 'ready'
     } catch { /* il menu resta com'è */ }
@@ -312,6 +332,13 @@
       {#if page !== 'console'}
       {#key page}
       <div class="workspace-content glass-enter">
+        {#if unread && page !== 'richieste'}
+          <a class="request-alert" class:partner={freshPartners.length > 0} href="#richieste" role="alert" onclick={(event) => selectPage(event, 'richieste')}>
+            <span class="request-bell" aria-hidden="true">🔔</span>
+            <span class="request-text"><strong>{freshText}</strong><small>Clicca per controllarle</small></span>
+            <span class="request-open">Apri richieste</span>
+          </a>
+        {/if}
         {#if page === 'stato'}
           {@render nodeStatus()}
         {:else if page === 'configurazione'}
@@ -463,6 +490,20 @@
   .auth-card details, .auth-card > p { text-align: left; }
   .workspace { display: grid; grid-template-columns: clamp(190px, 19vw, 264px) minmax(0, 1fr); align-items: start; gap: clamp(14px, 2vw, 28px); }
   .workspace-content { min-width: 0; }
+  .request-alert { display: flex; align-items: center; gap: 14px; margin: 0 0 14px; padding: 14px 18px; border-radius: 14px; background: linear-gradient(90deg, #b45309, #e0a21a); color: #fff; text-decoration: none; border: 2px solid #ffd24a; box-shadow: 0 6px 20px #e0a21a66; animation: request-pulse 1.6s ease-in-out infinite; }
+  .request-alert.partner { background: linear-gradient(90deg, #b91c1c, #e5484d); border-color: #ffb4b8; box-shadow: 0 6px 20px #e5484d66; }
+  .workspace-content a.request-alert, .workspace-content a.request-alert:hover { color: #fff; }
+  .request-alert:hover { filter: brightness(1.08); }
+  .request-bell { font-size: 1.8rem; line-height: 1; animation: request-ring 1.6s ease-in-out infinite; transform-origin: 50% 0; }
+  .request-text { display: grid; gap: 2px; flex: 1; min-width: 0; }
+  .request-text strong { font-size: 1.08rem; overflow-wrap: anywhere; }
+  .request-text small { opacity: .92; font-size: .85rem; }
+  .workspace-content a.request-alert .request-open { color: #7a1d1d; }
+  .request-open { flex: none; padding: 8px 16px; border-radius: 999px; background: #fff; color: #7a1d1d; font-weight: 800; white-space: nowrap; }
+  @keyframes request-pulse { 50% { box-shadow: 0 0 0 6px #ffd24a55; } }
+  @keyframes request-ring { 0%, 60%, 100% { transform: rotate(0); } 10%, 30% { transform: rotate(14deg); } 20%, 40% { transform: rotate(-14deg); } }
+  @media (prefers-reduced-motion: reduce) { .request-alert, .request-bell { animation: none; } }
+  @media (max-width: 650px) { .request-alert { flex-wrap: wrap; } .request-open { width: 100%; text-align: center; } }
   .sidebar { position: sticky; top: 18px; display: flex; flex-direction: column; padding: 16px 12px; min-height: calc(100vh - 112px); max-height: calc(100vh - 36px); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: #ffffff40 transparent; border-radius: 14px; background: #0f2438; color: #c9d9e8; box-shadow: 0 8px 24px #0f243833; }
   .sidebar-heading { margin: 0 0 14px; padding-inline: .7rem; }
   .sidebar-version { margin: .2rem 0 0; color: #b9cde0; font-size: .75rem; overflow-wrap: anywhere; }

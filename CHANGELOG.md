@@ -4,6 +4,12 @@ All notable changes to DXRegia (the `dxregia/` folder) are recorded here. The fo
 
 ## [Unreleased]
 
+## [0.18.5] - 2026-11-29
+
+### Added
+
+- Admin panel: a large red (node link requests) or amber (messages) banner with a pulsing bell now sits at the top of every page while there are unread requests, with the caller and whether the node was set up automatically, and a button to open "Richieste ricevute". The browser tab title also shows the number, for example "(2) DXRegia".
+
 ## [0.18.4] - 2026-11-29
 
 ### Fixed
