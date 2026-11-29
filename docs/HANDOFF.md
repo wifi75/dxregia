@@ -625,3 +625,7 @@ Riepilogo giornaliero: `daily_summary.go`, stato in `local_data/dxregia-summary.
 ## 0.19.7 (2026-11-29)
 
 Email al sysop distinte per tipo (colore, simbolo nell'oggetto, etichetta): `sysopMail` in `mail_html.go`. Verifica: test Go. Non ancora visto in una casella reale.
+
+## 0.19.8 (2026-11-29)
+
+Blocco «Collegati tu» sempre aperto. Nodi presenti nel `badnode` di base (file upstream in local_data) non vengono sbloccati dall'automatismo: VE9SC è stato tolto a mano dal sysop-owner (copia in badnode.bak-ve9sc sul server). Il pannello modifica solo badnode.local; non esiste ancora un pulsante per le voci del file di base.

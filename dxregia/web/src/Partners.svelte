@@ -612,7 +612,7 @@
         <p class="next-step" data-tone={step.tone} role="status"><strong>Cosa fare ora</strong> {step.text}</p>
         <div class="cards">
           <article class="card outgoing">
-            <details open={!fromForm}>
+            <details open>
             <summary><h4><span class="step">1</span> Collegati tu a {selected.Call} <small>(facoltativo)</small></h4></summary>
             <p class="hint">Usa questa sezione per collegarti tu al nodo del partner (ad esempio per ricevere i suoi spot).</p>
             <p class="observed-state" role="status">

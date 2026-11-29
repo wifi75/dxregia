@@ -239,3 +239,5 @@ Da Linux, il sysop configura il nodo via browser, collega un partner Mojo, ricev
 - [x] Uniformare le diciture visibili del pannello a DXSpider e semplificare i messaggi delle Opzioni Telnet.
 
 - 0.19.7: email al sysop con colori e simboli diversi per tipo (fatto, da vedere nella posta).
+
+- 0.19.8: blocco «Collegati tu» sempre aperto. Aperto: pulsante per togliere un nodo dal badnode di base.

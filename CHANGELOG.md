@@ -2,6 +2,10 @@
 
 All notable changes to DXRegia (the `dxregia/` folder) are recorded here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/). The upstream engine keeps its own history in `Changes`.
 
+## 0.19.8 - 2026-11-29
+
+- Nella scheda del partner il blocco «Collegati tu» resta sempre aperto.
+
 ## 0.19.7 - 2026-11-29
 
 - Le email al sysop ora si riconoscono a colpo d'occhio: ogni tipo ha il suo colore, un simbolo nell'oggetto e un'etichetta in alto (nuovo partner verde, scollegato rosso, in attesa arancio, nuova richiesta viola, riepilogo e prova grigi).
