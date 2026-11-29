@@ -38,6 +38,7 @@ En `/admin`, el sysop puede consultar el estado de Telnet y del clúster, la dir
 - **Instalable como app** — el portal se instala en la pantalla de inicio del móvil y se abre también sin conexión.
 - **Nodos socios** — añade, conecta y reconecta automáticamente; ve quién inició cada enlace; elimina un nodo para desconectarlo y revocar su acceso.
 - **Solicitudes de enlace en automático** — otros sysops lo piden desde tu página de Contacto; DXRegia puede crear su cuenta, enviarles por correo tus datos de conexión y confirmar cuando se conectan (interruptor y límite diario en el panel). Puedes autorizar la entrada sin contraseña de un nodo CC Cluster por IP pública o nombre DNS. El segundo correo confirma una sesión entrante activa.
+- **No te pierdes ninguna solicitud y ves quién usa tu nodo** — un gran aviso rojo o ámbar aparece en cada página del panel mientras haya solicitudes de enlace o mensajes sin leer. El estado del nodo guarda además el historial de países que lo han usado y de radioaficionados distintos por país, con filtro por año.
 - **Correos en HTML** — instrucciones y confirmaciones en seis idiomas mediante tu propio servidor SMTP, configurado y probado desde el panel.
 - **Acceso clásico conservado** — Telnet y comandos DXSpider para loggers y usuarios, compatibles con los nodos existentes.
 - **Seguro de operar** — copias de seguridad sin conexión con verificación, actualizaciones con un solo comando y reversión automática, estadísticas de visitas sin cookies ni direcciones guardadas.

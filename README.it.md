@@ -38,6 +38,7 @@ Su `/admin`, il sysop vede lo stato di Telnet e del cluster, la direzione dei co
 - **Installabile come app** — il portale si installa sulla schermata Home dello smartphone e si apre anche senza connessione.
 - **Nodi partner** — aggiungi, collega e riconnetti da solo; vedi chi ha avviato ogni collegamento; elimina un nodo per scollegarlo e revocarne l'accesso.
 - **Richieste di collegamento in automatico** — altri sysop chiedono dalla tua pagina Contatti; DXRegia può creare il loro account, mandare per email i tuoi dati di collegamento e confermare quando si collegano (interruttore e limite giornaliero nel pannello). Per i partner CC Cluster, puoi autorizzare l’ingresso senza password con un IP pubblico o nome host DNS. La seconda email conferma una sessione in ingresso attiva.
+- **Non perdi nessuna richiesta e vedi chi usa il tuo nodo** — un’ampia banda rossa o ambra compare in ogni pagina del pannello finché ci sono richieste di collegamento o messaggi non letti. Lo stato del nodo conserva anche lo storico dei paesi che lo hanno usato e dei radioamatori diversi per paese, con filtro per anno.
 - **Email in HTML** — istruzioni e conferme in sei lingue tramite il tuo server SMTP, configurato e provato dal pannello.
 - **Accesso classico mantenuto** — Telnet e comandi DXSpider per logger e utenti, compatibili con i nodi esistenti.
 - **Sicuro da gestire** — backup offline con verifica, aggiornamenti con un solo comando e ripristino automatico, statistiche dei visitatori senza cookie né indirizzi salvati.
