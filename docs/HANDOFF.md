@@ -641,3 +641,9 @@ Secondo manifest `admin.webmanifest` (id e scope `/admin`), scelto da uno script
 ## 0.19.11 (2026-11-29)
 
 `POST /api/partners/{call}/allow-bad` (`allowBadNode`, badnode_allow.go): toglie il nominativo da badnode e badnode.local, copia in local_data/badlist-backups, aggiorna badnode.local per il ricaricamento, azzera la fase `.autounblock`. Causa del caso VE9SC: copia manuale `badnode.bak-ve9sc` in local_data letta come elenco. DXHash.pm: `_inactive_source` più largo (annotato 2026-11-29). Il motore in esecuzione carica la modifica di DXHash.pm solo al riavvio.
+
+## Storia riscritta il 2026-11-29
+
+Su richiesta del proprietario sono state tolte da tutti i commit di `main` le righe di coautore dell'assistente (git filter-repo, alberi identici, tag e release ricreati sugli stessi nomi). Gli identificativi dei commit e dei tag sono cambiati: copia completa del vecchio repo in `%TEMP%\dxregia-backup.git` (temporanea). Le branch `dxregia-*-validation` non sono state toccate. `/opt/dxregia/revision` sul server può citare un vecchio identificativo senza conseguenze. Regola: nei commit non si nomina mai l'assistente.
+
+Caso ED1ZAJ-5 (22:20 UTC): il suo nodo accetta la connessione TCP sulla porta 8000 ma non risponde con «login:», quindi il tentativo in uscita non diventa sessione; probabile nodo remoto fermo. Nessun intervento sul cluster.

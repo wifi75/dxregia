@@ -247,3 +247,6 @@ Da Linux, il sysop configura il nodo via browser, collega un partner Mojo, ricev
 - 0.19.10: correzione app Admin (manifest scelto dal server). Da confermare sul telefono.
 
 - 0.19.11: «Accetta questo nodo» per i nodi in lista di blocco; copie `.bak-*` ignorate dal motore (serve riavvio motore).
+
+- Aperto: ED1ZAJ-5 non risponde sulla porta 8000 (lato suo); controllare se torna.
+- Aperto: Stephen (VE9SC) deve collegarsi lui; verificare l'ingresso.
