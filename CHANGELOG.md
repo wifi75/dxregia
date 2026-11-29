@@ -4,6 +4,16 @@ All notable changes to DXRegia (the `dxregia/` folder) are recorded here. The fo
 
 ## [Unreleased]
 
+## [0.19.4] - 2026-11-29
+
+### Added
+
+- Second request for a node that is already registered (forgotten password, double request, or someone trying to abuse the form): nothing is changed and nothing is shown on the page. The existing instructions are emailed again only to the address already on the partner card, at most once a day per node. The person always sees the same message, so the form does not reveal whether a node exists.
+
+### Fixed
+
+- The "Nodo partner scollegato" alert no longer fires for a partner created from the form that has never connected: it still has to configure its node. The sysop gets the two-day notice instead.
+
 ## [0.19.3] - 2026-11-29
 
 ### Added

@@ -148,6 +148,11 @@ func registerContacts(ctx context.Context, mux *http.ServeMux, root string, auth
 		reply := contactReply{}
 		if mailer() != nil {
 			item.MailStatus = "In coda"
+			if input.Kind == "partner" && !autoPartnerAvailable(root, input.Call, now) {
+				// Nodo già registrato (password dimenticata o richiesta doppia): non si cambia nulla e non si mostra niente; se è il
+				// caso, le istruzioni già esistenti ripartono solo verso l'indirizzo registrato, una volta al giorno.
+				resendToRegisteredPartner(root, input.Call, now)
+			}
 			if input.Kind == "partner" && autoPartnerAvailable(root, input.Call, now) {
 				// La password per collegarsi a noi la crea il server e la vede subito chi compila: con la sua scheda di configurazione.
 				if password, err := randomToken(); err == nil && queueAutoPartnerWith(root, input.partnerDetails, remotePassword, password) == nil {

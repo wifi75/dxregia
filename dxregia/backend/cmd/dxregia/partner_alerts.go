@@ -104,6 +104,15 @@ func advancePartnerAlerts(root string, snapshot presence, now time.Time, prefs e
 			}
 			continue
 		}
+		if entry.FirstConnectedAt == nil && autoCreated(entry) {
+			// Un partner arrivato dal modulo che non si è mai collegato non è «scollegato»: deve ancora configurare il suo nodo.
+			// Dopo due giorni senza collegamento il sysop riceve un avviso a parte (advancePartnerNotices).
+			if exists {
+				delete(outages, call)
+				changed = true
+			}
+			continue
+		}
 		if !exists {
 			// Saved directory entries with no established session or outgoing attempt are not monitored.
 			plan, _ := readReconnect(root, call)
