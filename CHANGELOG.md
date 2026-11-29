@@ -4,6 +4,12 @@ All notable changes to DXRegia (the `dxregia/` folder) are recorded here. The fo
 
 ## [Unreleased]
 
+## [0.19.2] - 2026-11-29
+
+### Changed
+
+- Partner cards: "Nome del referente" and "Nome della persona" were the same person, so there is now a single field, "Nome del referente". Cards that only had the old "persona" name show it in the new field. The name typed in the public form ("Nome") lands in that field, also when the card is prepared from a request.
+
 ## [0.19.1] - 2026-11-29
 
 ### Changed

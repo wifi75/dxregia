@@ -68,7 +68,7 @@
     inboundMode = partner?.InboundIP ? 'ip' : 'password'
     ipMailStatus = undefined
     form = partner
-      ? { Call: partner.Call, Name: partner.Name, Contact: partner.Contact, Email: partner.Email, Host: partner.Host, Port: partner.Port, Lang: partner.Lang ?? '', Person: partner.Person ?? '' }
+      ? { Call: partner.Call, Name: partner.Name, Contact: partner.Contact || partner.Person || '', Email: partner.Email, Host: partner.Host, Port: partner.Port, Lang: partner.Lang ?? '', Person: '' }
       : empty()
     note = ''
     error = ''
@@ -802,8 +802,7 @@
               <input bind:value={form.Call} maxlength="12" placeholder="EA7JXH-6" aria-describedby="partner-call-hint" readonly={Boolean(selected?.RenameBlocked)} required />
             </label>
             <label>Nome del nodo <input bind:value={form.Name} maxlength="120" /></label>
-            <label>Nome del referente <input bind:value={form.Contact} maxlength="120" /></label>
-            <label>Nome della persona <input bind:value={form.Person} maxlength="120" autocomplete="off" placeholder="Es. Anthony" /></label>
+            <label>Nome del referente <input bind:value={form.Contact} maxlength="120" autocomplete="off" placeholder="Es. Anthony" /></label>
             <label>Email del referente <input type="email" bind:value={form.Email} maxlength="254" /></label>
             <label>Lingua delle email
               <select bind:value={form.Lang}>
@@ -816,7 +815,6 @@
             <label>Porta <input type="number" bind:value={form.Port} min="1" max="65535" required /></label>
           </div>
           <p class="hint" id="partner-call-hint">Per il collegamento usa l’indicativo completo del nodo remoto, con il suffisso se presente. Il nome del nodo è un’etichetta facoltativa.</p>
-          <p class="hint">«Nome della persona» serve solo per la nostra anagrafica: non entra nella configurazione del nodo.</p>
           {#if !selected}
             <label class="remote-auth">Il nodo remoto richiede una password?
               <select bind:value={remoteAuth}>

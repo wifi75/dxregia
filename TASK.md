@@ -25,6 +25,7 @@ Regola: nessuna voce di menu nuova se la funzione sta bene dentro una pagina esi
 
 ## Stato
 
+- [x] DXRegia 0.19.2: un solo campo «Nome del referente» nelle schede dei partner (prima c'erano referente e persona); il nome del modulo pubblico arriva in quel campo.
 - [x] DXRegia 0.19.1: configurazione automatica dei partner completa (collegamento in uscita con riprova, solo verso indirizzi pubblici), email al sysop quando un nuovo partner entra, avviso al richiedente e al sysop se la preparazione automatica fallisce. Da verificare con una richiesta vera (nodo con SSID, con e senza password) e con l'ingresso reale di PA4JJ-3.
 - [x] DXRegia 0.19.0: menu Impostazioni con Guida alla configurazione; modulo Collega il mio nodo con indicativo chiaro e password facoltativa (configurazione automatica anche in uscita); indicativo del partner correggibile nel campo; conferma ben visibile dopo il salvataggio. Da verificare con una richiesta vera: il giro completo in automatico (nodo con SSID, con e senza password). Il Worker di Aurora non fa parte di DXRegia (deciso dal proprietario).
 - [x] DXRegia 0.18.5: avviso molto evidente nel pannello per le richieste ricevute dal modulo (banda rossa/ambra in cima a ogni pagina e numero nel titolo della scheda). Verificato in produzione: email del nodo impostata, notifiche per richieste di collegamento attive, nessuna richiesta ancora ricevuta.
