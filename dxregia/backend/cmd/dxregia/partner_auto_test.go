@@ -23,6 +23,23 @@ func autoDetails(call string) partnerDetails {
 	return partnerDetails{Call: call, Name: "node", Contact: "Anna", Email: "anna@example.org", Host: "node.example.org", Port: 7300, Lang: "fr"}
 }
 
+func TestNodeCallFromName(t *testing.T) {
+	cases := []struct{ call, name, want string }{
+		{"PA4JJ", "pa4jj-3", "PA4JJ-3"},
+		{"pa4jj", " PA4JJ-12 ", "PA4JJ-12"},
+		{"PA4JJ-3", "PA4JJ-3", "PA4JJ-3"},
+		{"PA4JJ", "Il nodo di Jan", "PA4JJ"},
+		{"PA4JJ", "PA4JJ-99", "PA4JJ"},
+		{"PA4JJ", "PA4JJX-3", "PA4JJ"},
+		{"N2KI", "", "N2KI"},
+	}
+	for _, c := range cases {
+		if got := nodeCallFromName(c.call, c.name); got != c.want {
+			t.Errorf("%q + %q = %q, atteso %q", c.call, c.name, got, c.want)
+		}
+	}
+}
+
 func TestAutoPartnerCreatesCardEnablesAccessAndQueuesMail(t *testing.T) {
 	root := autoRoot(t)
 	path := filepath.Join(root, ".dxregia-partners.json")
@@ -43,6 +60,30 @@ func TestAutoPartnerCreatesCardEnablesAccessAndQueuesMail(t *testing.T) {
 	}
 	if _, err := os.Stat(filepath.Join(dir, "F4ABC-2.auto.json")); err == nil {
 		t.Error("the request must be consumed")
+	}
+}
+
+func TestAutoPartnerWithPasswordAlsoConnectsOutAndNeverKeepsTheRequest(t *testing.T) {
+	root := autoRoot(t)
+	path := filepath.Join(root, ".dxregia-partners.json")
+	partners := map[string]partner{}
+	if err := queueAutoPartnerWith(root, autoDetails("F4ABC-2"), "secret123"); err != nil {
+		t.Fatal(err)
+	}
+	processAutoPartners(root, path, partners, true, time.Now())
+	plan, err := readReconnect(root, "F4ABC-2")
+	if err != nil || plan.Password != "secret123" || plan.Host != "node.example.org" || plan.Port != 7300 || plan.Disabled {
+		t.Fatalf("outgoing plan not saved: %+v %v", plan, err)
+	}
+	if _, err := os.Stat(filepath.Join(root, "local_data", "dxregia-partners", "F4ABC-2.auto.json")); err == nil {
+		t.Error("the queued request holds the password and must be deleted")
+	}
+	if err := queueAutoPartnerWith(root, autoDetails("F4ABC-3"), "non valida!"); err == nil {
+		t.Error("a password with symbols must be refused")
+	}
+	processAutoPartners(root, path, map[string]partner{}, true, time.Now())
+	if _, err := readReconnect(root, "F4ABC-3"); err == nil {
+		t.Error("no outgoing plan without a password")
 	}
 }
 

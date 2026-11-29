@@ -3,6 +3,7 @@
   import { t, lang, locale } from './i18n.svelte'
 
   let kind = $state<'message' | 'partner'>('message')
+  let remotePassword = $state('')
   let call = $state('')
   let contact = $state('')
   let email = $state('')
@@ -36,7 +37,7 @@
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           Kind: kind, Call: call, Contact: contact, Email: email, Country: country.toUpperCase(), Lang: lang(),
-          Name: kind === 'partner' ? name : '', Host: kind === 'partner' ? host : '', Port: kind === 'partner' ? port : 0, Message: message,
+          RemotePassword: kind === 'partner' ? remotePassword.trim() : '', Name: kind === 'partner' ? name : '', Host: kind === 'partner' ? host : '', Port: kind === 'partner' ? port : 0, Message: message,
         }),
       })
       if (!result.ok) {
@@ -78,7 +79,7 @@
       <fieldset>
         <legend>{t('secYou')}</legend>
         <div class="grid four">
-          <label>{t('fCall')} <input bind:value={call} required maxlength="12" autocapitalize="characters" spellcheck="false" /></label>
+          <label>{kind === 'partner' ? t('fNodeCall') : t('fCall')} <input bind:value={call} required maxlength="12" autocapitalize="characters" spellcheck="false" /></label>
           <label>{t('fName')} <input bind:value={contact} maxlength="120" autocomplete="name" /></label>
           <label>{t('fEmail')} <input bind:value={email} type="email" required maxlength="254" autocomplete="email" /></label>
           <label>{t('fCountry')}
@@ -104,6 +105,8 @@
             <label>{t('fPort')} <input type="number" bind:value={port} min="1" max="65535" required /></label>
           </div>
           <p class="hint">{t('nodeHelp')}</p>
+          <label>{t('fRemotePass')} <input type="password" bind:value={remotePassword} maxlength="72" pattern="[A-Za-z0-9]*" autocomplete="off" spellcheck="false" /></label>
+          <p class="hint">{t('fRemotePassHelp')}</p>
         </fieldset>
       {/if}
 

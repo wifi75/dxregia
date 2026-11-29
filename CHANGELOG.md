@@ -4,6 +4,20 @@ All notable changes to DXRegia (the `dxregia/` folder) are recorded here. The fo
 
 ## [Unreleased]
 
+## [0.19.0] - 2026-11-29
+
+### Added
+
+- New "Impostazioni" menu with a "Guida alla configurazione" page: for every topic (node data, Telnet, web access, message of the day, partners, mail, security, password, backup, updates, block lists) it explains in plain words what it is for and what we recommend, shows a green or yellow dot for the real state, and a button to open the right page.
+- Contact form, "Link my node": optional password field for nodes that require one. When filled, the automatic setup also saves the credentials and DXRegia connects out to the node by itself, in addition to the inbound access. The password is never stored in the list of requests.
+- Partner cards: the node callsign can be corrected directly in the "Indicativo" field and saved with "Salva dati", while the node has not been enabled or its preparation failed; the files of the failed attempt are discarded. Enabled nodes stay locked.
+
+### Changed
+
+- Contact form: the callsign field is now labelled "Node callsign (with SSID, for example PA4JJ-3)". If the node name is the same callsign with an SSID, the automatic setup uses it, so a person who writes their own callsign no longer clashes with their Mojo user account.
+- Partner cards: the confirmation or error after saving now scrolls into view and is highlighted.
+- The sysop notification email says the automatic setup was started, and where to check the outcome.
+
 ## [0.18.5] - 2026-11-29
 
 ### Added

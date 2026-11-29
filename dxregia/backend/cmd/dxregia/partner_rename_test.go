@@ -60,3 +60,40 @@ func TestRenamePartner(t *testing.T) {
 		t.Fatalf("rename with connection data: %d", status)
 	}
 }
+
+func TestRenamePartnerAfterFailedPreparation(t *testing.T) {
+	root := t.TempDir()
+	dir := filepath.Join(root, "local_data", "dxregia-partners")
+	if err := os.MkdirAll(dir, 0700); err != nil {
+		t.Fatal(err)
+	}
+	path := filepath.Join(root, ".dxregia-partners.json")
+	partners := map[string]partner{
+		"PA4JJ":   {partnerDetails: partnerDetails{Call: "PA4JJ", Host: "77.174.195.163", Port: 8873}, Provisioning: "Account Mojo esistente da verificare"},
+		"Q3QQQ-2": {partnerDetails: partnerDetails{Call: "Q3QQQ-2", Host: "c.example", Port: 7300}, Provisioning: "Abilitato in Mojo"},
+	}
+	for _, name := range []string{"PA4JJ.inbound", "PA4JJ.mail.json", "PA4JJ.result", "Q3QQQ-2.inbound"} {
+		if err := os.WriteFile(filepath.Join(dir, name), []byte("x"), 0600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	snap := presence{PartnerConnect: true}
+	if reason := partnerRenameBlocker(root, partners["PA4JJ"], snap); reason != "" {
+		t.Fatalf("a failed preparation must be renamable: %s", reason)
+	}
+	if reason := partnerRenameBlocker(root, partners["Q3QQQ-2"], snap); reason == "" {
+		t.Fatal("an enabled node must stay blocked")
+	}
+	entry, status, message := renamePartner(root, path, partners, "PA4JJ", "pa4jj-3", snap, time.Now())
+	if status != http.StatusOK || entry.Call != "PA4JJ-3" || entry.Provisioning != "" {
+		t.Fatalf("rename failed: %d %s %+v", status, message, entry)
+	}
+	for _, name := range []string{"PA4JJ.inbound", "PA4JJ.mail.json", "PA4JJ.result"} {
+		if _, err := os.Stat(filepath.Join(dir, name)); err == nil {
+			t.Errorf("%s left behind", name)
+		}
+	}
+	if _, ok := partners["PA4JJ"]; ok || partners["PA4JJ-3"].Host != "77.174.195.163" {
+		t.Fatalf("unexpected registry: %+v", partners)
+	}
+}

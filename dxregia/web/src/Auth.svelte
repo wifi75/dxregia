@@ -10,6 +10,7 @@
   import TelnetConsole from './TelnetConsole.svelte'
   import PasswordSettings from './PasswordSettings.svelte'
   import Security from './Security.svelte'
+  import Guide from './Guide.svelte'
   import Setup from './Setup.svelte'
   import Partners from './Partners.svelte'
   import BackupNode from './BackupNode.svelte'
@@ -33,6 +34,7 @@
   let session = $state<Session>()
   let { onSaved, nodeStatus, phone }: { onSaved: () => void; nodeStatus: Snippet; phone?: Snippet } = $props()
   const groups = [
+    { label: 'Impostazioni', items: [['guida', 'Guida alla configurazione']] },
     { label: 'Nodo', items: [['stato', 'Stato e sessioni'], ['accessi', 'Accessi al nodo'], ['configurazione', 'Configurazione'], ['accesso-web', 'Accesso web'], ['console', 'Console Telnet'], ['opzioni-telnet', 'Opzioni Telnet'], ['messaggio', 'Messaggio e pianificazione'], ['avvio', 'Script di avvio'], ['liste', 'Liste di blocco'], ['hop', 'Hop e filtri']] },
     { label: 'Diagnostica', items: [['log-dxspider', 'Log DXSpider']] },
     { label: 'Collegamenti', items: [['partner', 'Nodi partner'], ['rbn', 'Reverse Beacon Network'], ['email-partner', 'Storico email partner'], ['richieste', 'Richieste ricevute'], ['utenti', 'Utenti registrati']] },
@@ -388,6 +390,8 @@
           <BackupVerify />
         {:else if page === 'aggiornamenti'}
           <Updates />
+        {:else if page === 'guida'}
+          <Guide />
         {:else if page === 'sicurezza'}
           <Security />
         {:else if page === 'password'}

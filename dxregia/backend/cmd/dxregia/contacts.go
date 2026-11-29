@@ -21,6 +21,8 @@ type contactInput struct {
 	Kind    string
 	Message string
 	Country string `json:",omitempty"`
+	// RemotePassword è la password che il nodo del richiedente chiede per collegarsi a lui. Non si salva nell'elenco delle richieste.
+	RemotePassword string `json:",omitempty"`
 }
 
 type contactRequest struct {
@@ -100,6 +102,11 @@ func registerContacts(ctx context.Context, mux *http.ServeMux, root string, auth
 			http.Error(w, "Controlla indicativo, email, messaggio e, per il peering, host e porta.", http.StatusBadRequest)
 			return
 		}
+		if input.Kind == "partner" {
+			input.Call = nodeCallFromName(input.Call, input.Name)
+		}
+		remotePassword := input.RemotePassword
+		input.RemotePassword = ""
 		lock.Lock()
 		defer lock.Unlock()
 		now := time.Now().UTC()
@@ -121,7 +128,7 @@ func registerContacts(ctx context.Context, mux *http.ServeMux, root string, auth
 		item := contactRequest{contactInput: input, ID: id, ReceivedAt: now, MailStatus: "SMTP non configurato"}
 		if mailer() != nil {
 			item.MailStatus = "In coda"
-			if input.Kind == "partner" && readAutoPartner(root).Enabled && queueAutoPartner(root, input.partnerDetails) == nil {
+			if input.Kind == "partner" && readAutoPartner(root).Enabled && queueAutoPartnerWith(root, input.partnerDetails, remotePassword) == nil {
 				item.Auto = true
 			}
 		}
@@ -175,6 +182,9 @@ func (c *contactInput) valid() bool {
 		return false
 	}
 	c.Message = strings.TrimSpace(c.Message)
+	if c.RemotePassword != "" && (c.Kind != "partner" || !peerPasswordPattern.MatchString(c.RemotePassword)) {
+		return false
+	}
 	if len(c.Message) > 3000 || c.Kind != "message" && c.Kind != "partner" {
 		return false
 	}

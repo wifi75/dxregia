@@ -451,6 +451,11 @@
     }
   }
 
+  // La conferma sta in cima alla pagina: dopo un'azione si porta in vista, altrimenti sembra che non sia successo niente.
+  $effect(() => {
+    if (error || message) requestAnimationFrame(() => document.getElementById('partner-feedback')?.scrollIntoView({ behavior: 'smooth', block: 'center' }))
+  })
+
   async function save(event: SubmitEvent) {
     event.preventDefault()
     if (busy || enabling) return
@@ -464,6 +469,27 @@
     error = ''
     message = ''
     try {
+      // L'indicativo si corregge direttamente nel campo: se √® cambiato si rinomina la scheda e poi si salvano gli altri dati.
+      if (selected && !selected.RenameBlocked) {
+        const to = form.Call.trim().toUpperCase()
+        if (to && to !== selected.Call) {
+          const edits = { ...form, Call: to }
+          const keptNote = note
+          const from = selected.Call
+          const renaming = await fetch('/api/partners/' + encodeURIComponent(from) + '/rename', {
+            method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ Call: to }),
+          })
+          if (!renaming.ok) {
+            error = (await renaming.text()).trim()
+            return
+          }
+          const renamed: Partner = await renaming.json()
+          partners = [...partners.filter(partner => partner.Call !== from), renamed]
+          open(renamed)
+          form = edits
+          note = keptNote
+        }
+      }
       const response = await fetch('/api/partners' + (selected ? '/' + encodeURIComponent(selected.Call) : ''), {
         method: selected ? 'PUT' : 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -484,7 +510,7 @@
         remoteAuth = 'password'
         outgoingPassword = password
       }
-      message = connectNow ? 'Nodo salvato. DXRegia prepara il collegamento e riprover√† anche dopo il riavvio.' : 'Anagrafica salvata.'
+      message = connectNow ? 'Nodo salvato. DXRegia prepara il collegamento e riprover√† anche dopo il riavvio.' : 'Dati salvati.'
     } catch {
       error = 'Impossibile salvare il nodo partner.'
     } finally {
@@ -498,8 +524,8 @@
     <h2 id="partners-title">Nodi partner</h2>
     <button type="button" onclick={() => open()} disabled={busy || enabling}>Aggiungi nodo</button>
   </div>
-  {#if error}<p role="alert">{error}</p>{/if}
-  {#if message}<p role="status">{message}</p>{/if}
+  {#if error}<p id="partner-feedback" class="feedback bad" role="alert">{error}</p>{/if}
+  {#if message}<p id="partner-feedback" class="feedback good" role="status">{message}</p>{/if}
   {#if statusError}<p role="status">{statusError}</p>{/if}
   {#if partners.length}
     <div class="actions partner-filters" role="group" aria-label="Mostra nodi partner">
@@ -569,13 +595,6 @@
         </div>
       </header>
 
-      {#if selected && !selected.RenameBlocked}
-        <form class="rename" onsubmit={renamePartner}>
-          <label>Cambia indicativo <input bind:value={renameTo} maxlength="12" autocomplete="off" placeholder={selected.Call} /></label>
-          <button class="secondary" disabled={busy || enabling || !renameTo.trim()}>Rinomina</button>
-          <span class="muted">Possibile finchÈ il nodo non Ë stato abilitato in DXSpider.</span>
-        </form>
-      {/if}
       {#if selected}
         <div class="cards">
           <article class="card">
@@ -780,7 +799,7 @@
         <form onsubmit={save}>
           <div class="fields">
             <label>Indicativo del nodo (SSID incluso)
-              <input bind:value={form.Call} maxlength="12" placeholder="EA7JXH-6" aria-describedby="partner-call-hint" readonly={Boolean(selected)} required />
+              <input bind:value={form.Call} maxlength="12" placeholder="EA7JXH-6" aria-describedby="partner-call-hint" readonly={Boolean(selected?.RenameBlocked)} required />
             </label>
             <label>Nome del nodo <input bind:value={form.Name} maxlength="120" /></label>
             <label>Nome del referente <input bind:value={form.Contact} maxlength="120" /></label>
@@ -865,6 +884,9 @@
 </dialog>
 
 <style>
+  .feedback { margin: 10px 0; padding: 12px 16px; border-radius: 10px; font-weight: 700; }
+  .feedback.good { background: #d8f3e5; color: #0b4d31; border-left: 5px solid #1fa86b; }
+  .feedback.bad { background: #fde2e4; color: #7a1d1d; border-left: 5px solid #e5484d; }
   .ask-text { white-space: pre-line; }
   .password-dialog { width: min(440px, calc(100% - 32px)); box-sizing: border-box; padding: 24px; color: var(--glass-text); }
   .password-dialog::backdrop { background: #0b2238a0; backdrop-filter: blur(3px); }

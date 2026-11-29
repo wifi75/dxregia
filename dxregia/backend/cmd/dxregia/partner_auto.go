@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"strings"
 	"time"
 )
 
@@ -56,16 +57,38 @@ func writeAutoPartner(root string, settings autoPartnerSettings) error {
 	return os.Rename(tmp.Name(), autoPartnerPath(root))
 }
 
+// nodeCallFromName usa il nome del nodo quando è l'indicativo con un SSID (PA4JJ e «pa4jj-3»): chi compila il modulo scrive
+// spesso il proprio nominativo, che in Mojo è già un utente, mentre il nodo è quello con l'SSID. Solo quel caso preciso.
+func nodeCallFromName(call, name string) string {
+	call = strings.ToUpper(strings.TrimSpace(call))
+	name = strings.ToUpper(strings.TrimSpace(name))
+	if call != "" && !strings.Contains(call, "-") && strings.HasPrefix(name, call+"-") && len(name) <= 12 && callsign.MatchString(name) {
+		return name
+	}
+	return call
+}
+
 // queueAutoPartner mette in coda i dati del nodo: li raccoglie il processo dei partner entro pochi secondi.
 func queueAutoPartner(root string, details partnerDetails) error {
-	if !details.validate() {
+	return queueAutoPartnerWith(root, details, "")
+}
+
+// autoRequest è il file in coda: i dati del nodo e, se il nodo remoto la richiede, la password con cui collegarsi a lui.
+// Il file è privato (0600) e si cancella appena letto; la password non finisce mai nell'elenco delle richieste.
+type autoRequest struct {
+	partnerDetails
+	RemotePassword string `json:",omitempty"`
+}
+
+func queueAutoPartnerWith(root string, details partnerDetails, remotePassword string) error {
+	if !details.validate() || !peerPasswordPattern.MatchString(remotePassword) {
 		return os.ErrInvalid
 	}
 	dir := filepath.Join(root, "local_data", "dxregia-partners")
 	if err := os.MkdirAll(dir, 0700); err != nil {
 		return err
 	}
-	data, err := json.Marshal(details)
+	data, err := json.Marshal(autoRequest{partnerDetails: details, RemotePassword: remotePassword})
 	if err != nil {
 		return err
 	}
@@ -84,10 +107,11 @@ func processAutoPartners(root, path string, partners map[string]partner, mailRea
 	for _, file := range files {
 		data, err := os.ReadFile(file)
 		_ = os.Remove(file) // ogni richiesta si elabora una sola volta
-		var details partnerDetails
-		if err != nil || json.Unmarshal(data, &details) != nil || !details.validate() {
+		var request autoRequest
+		if err != nil || json.Unmarshal(data, &request) != nil || !request.partnerDetails.validate() || !peerPasswordPattern.MatchString(request.RemotePassword) {
 			continue
 		}
+		details := request.partnerDetails
 		if !settings.Enabled || !mailReady || details.Email == "" {
 			continue
 		}
@@ -119,6 +143,13 @@ func processAutoPartners(root, path string, partners map[string]partner, mailRea
 			continue
 		}
 		job.Password = password
+		if request.RemotePassword != "" {
+			// Il nodo remoto vuole una password: oltre all'ingresso, DXRegia si collega a lui da solo, anche dopo un riavvio.
+			plan := reconnectPlan{Host: details.Host, Port: details.Port, Password: request.RemotePassword}
+			if err := saveReconnect(root, details.Call, plan); err != nil {
+				log.Printf("Auto partner %s credentials: %v", details.Call, err)
+			}
+		}
 		if err := writePartnerMail(filepath.Join(dir, details.Call+".mail.json"), job); err != nil {
 			log.Printf("Auto partner %s mail: %v", details.Call, err)
 		}
