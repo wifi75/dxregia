@@ -6,6 +6,10 @@ All notable changes to DXRegia (the `dxregia/` folder) are recorded here. The fo
 
 ## [0.18.4] - 2026-11-29
 
+### Fixed
+
+- History cards: DXCC entities that share a flag are now one country (Italy and Sardinia, United States and Hawaii, Spain and its islands, Russia, Greece...), so the same country no longer appears several times with split counts, and the number of countries is correct.
+
 ### Changed
 
 - Contact form, "Link my node": a clear note, in all six languages, says that sending the form sets everything up automatically (node entry, inbound access, and an email with address, port, callsign and password). After sending, the confirmation says the same and explains when the sysop replies instead (node already registered or daily limit reached).

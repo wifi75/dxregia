@@ -28,10 +28,18 @@
     void load()
   }
 
-  const rows = $derived((report?.Items ?? []).map(item => {
-    const flag = dxccFlags[item.DXCC]
-    return { dxcc: item.DXCC, count: item.Count, flag, name: flag ? dxccFlagName(flag, regionNames, item.DXCC) : 'DXCC ' + item.DXCC }
-  }))
+  // Più entità DXCC con la stessa bandiera (Italia e Sardegna, Stati Uniti e Hawaii, ...) sono un solo paese: si sommano.
+  const rows = $derived.by(() => {
+    const merged = new Map<string, { dxcc: number; count: number; flag?: string; name: string }>()
+    for (const item of report?.Items ?? []) {
+      const flag = dxccFlags[item.DXCC]
+      const key = flag ?? 'dxcc-' + item.DXCC
+      const known = merged.get(key)
+      if (known) known.count += item.Count
+      else merged.set(key, { dxcc: item.DXCC, count: item.Count, flag, name: flag ? dxccFlagName(flag, regionNames, item.DXCC) : 'DXCC ' + item.DXCC })
+    }
+    return [...merged.values()]
+  })
   // prima i paesi con piu radioamatori diversi, a parita' in ordine alfabetico: vale per entrambi gli elenchi
   const byCount = $derived([...rows].sort((a, b) => b.count - a.count || a.name.localeCompare(b.name, lang())))
 </script>
@@ -54,7 +62,7 @@
       <p class="glass-panel box muted" role="alert">Storico non disponibile.</p>
     {:else if report}
       <article class="glass-panel box" aria-labelledby="countries-title">
-        <header class="head"><h3 id="countries-title">Paesi che hanno usato il cluster</h3><span class="count">{number.format(report.Countries)}</span></header>
+        <header class="head"><h3 id="countries-title">Paesi che hanno usato il cluster</h3><span class="count">{number.format(rows.length)}</span></header>
         {#if byCount.length}
           <ul class="grid">
             {#each byCount as row (row.dxcc)}
