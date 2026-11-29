@@ -3,6 +3,7 @@ package main
 import (
 	"encoding/json"
 	"io"
+	"net"
 	"log"
 	"net/http"
 	"os"
@@ -55,6 +56,31 @@ func writeAutoPartner(root string, settings autoPartnerSettings) error {
 		return err
 	}
 	return os.Rename(tmp.Name(), autoPartnerPath(root))
+}
+
+// partnerHostLookup risolve i nomi: si cambia nei test.
+var partnerHostLookup = net.LookupIP
+
+// publicPartnerHost dice se l'indirizzo è pubblico. La configurazione automatica fa collegare il nodo a un indirizzo scritto da
+// un estraneo nel modulo: per non usarla come scorciatoia verso la rete interna si collega solo a indirizzi pubblici.
+func publicPartnerHost(host string) bool {
+	addrs := []net.IP{net.ParseIP(host)}
+	if addrs[0] == nil {
+		found, err := partnerHostLookup(host)
+		if err != nil || len(found) == 0 {
+			return false
+		}
+		addrs = found
+	}
+	for _, ip := range addrs {
+		if ip == nil || ip.IsLoopback() || ip.IsPrivate() || ip.IsLinkLocalUnicast() || ip.IsLinkLocalMulticast() || ip.IsMulticast() || ip.IsUnspecified() {
+			return false
+		}
+		if v4 := ip.To4(); v4 != nil && v4[0] == 100 && v4[1]&0xC0 == 64 { // 100.64.0.0/10, rete condivisa degli operatori
+			return false
+		}
+	}
+	return true
 }
 
 // nodeCallFromName usa il nome del nodo quando è l'indicativo con un SSID (PA4JJ e «pa4jj-3»): chi compila il modulo scrive
@@ -143,12 +169,15 @@ func processAutoPartners(root, path string, partners map[string]partner, mailRea
 			continue
 		}
 		job.Password = password
-		if request.RemotePassword != "" {
-			// Il nodo remoto vuole una password: oltre all'ingresso, DXRegia si collega a lui da solo, anche dopo un riavvio.
+		// Oltre all'ingresso, DXRegia si collega al nodo da solo e riprova se il collegamento cade, anche dopo un riavvio (con la
+		// password, se il nodo remoto la richiede). Solo verso indirizzi pubblici.
+		if publicPartnerHost(details.Host) {
 			plan := reconnectPlan{Host: details.Host, Port: details.Port, Password: request.RemotePassword}
 			if err := saveReconnect(root, details.Call, plan); err != nil {
 				log.Printf("Auto partner %s credentials: %v", details.Call, err)
 			}
+		} else {
+			log.Printf("Auto partner %s: indirizzo non pubblico, nessun collegamento in uscita automatico", details.Call)
 		}
 		if err := writePartnerMail(filepath.Join(dir, details.Call+".mail.json"), job); err != nil {
 			log.Printf("Auto partner %s mail: %v", details.Call, err)

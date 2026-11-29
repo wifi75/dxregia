@@ -64,6 +64,7 @@ func TestAutoPartnerCreatesCardEnablesAccessAndQueuesMail(t *testing.T) {
 }
 
 func TestAutoPartnerWithPasswordAlsoConnectsOutAndNeverKeepsTheRequest(t *testing.T) {
+	stubLookup(t, "93.184.216.34")
 	root := autoRoot(t)
 	path := filepath.Join(root, ".dxregia-partners.json")
 	partners := map[string]partner{}

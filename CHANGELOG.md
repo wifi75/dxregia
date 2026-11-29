@@ -4,6 +4,17 @@ All notable changes to DXRegia (the `dxregia/` folder) are recorded here. The fo
 
 ## [Unreleased]
 
+## [0.19.1] - 2026-11-29
+
+### Changed
+
+- Automatic partner setup is now complete: besides the inbound access, DXRegia connects out to the new node by itself and keeps retrying if the link drops (with the node's password if the form gave one). It only connects to public addresses, never to private, loopback or link-local ones.
+
+### Added
+
+- You get an email when a new partner really connects ("nuovo partner collegato"), with how it connected (inbound or outbound). Partners already connected before this version are not announced.
+- If the automatic setup stops (typically the callsign already exists as a user), the person who filled the form gets an email in their language explaining what to send again, and you get a warning email. Previously it failed silently.
+
 ## [0.19.0] - 2026-11-29
 
 ### Added
