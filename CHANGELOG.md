@@ -6,6 +6,10 @@ All notable changes to DXRegia (the `dxregia/` folder) are recorded here. The fo
 
 ## [0.18.2] - 2026-11-29
 
+### Fixed
+
+- Admin side menu: the mouse wheel over the menu scrolled the whole page; now the menu scrolls by itself when it is taller than the window, and the page stays still.
+
 ### Changed
 
 - History cards in Stato del nodo are more compact: as many columns as fit the width, tighter rows, and both lists sorted by the number of different amateurs per country (most first, then by name).

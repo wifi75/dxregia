@@ -463,7 +463,7 @@
   .auth-card details, .auth-card > p { text-align: left; }
   .workspace { display: grid; grid-template-columns: clamp(190px, 19vw, 264px) minmax(0, 1fr); align-items: start; gap: clamp(14px, 2vw, 28px); }
   .workspace-content { min-width: 0; }
-  .sidebar { position: sticky; top: 18px; display: flex; flex-direction: column; padding: 16px 12px; min-height: calc(100vh - 112px); border-radius: 14px; background: #0f2438; color: #c9d9e8; box-shadow: 0 8px 24px #0f243833; }
+  .sidebar { position: sticky; top: 18px; display: flex; flex-direction: column; padding: 16px 12px; min-height: calc(100vh - 112px); max-height: calc(100vh - 36px); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: #ffffff40 transparent; border-radius: 14px; background: #0f2438; color: #c9d9e8; box-shadow: 0 8px 24px #0f243833; }
   .sidebar-heading { margin: 0 0 14px; padding-inline: .7rem; }
   .sidebar-version { margin: .2rem 0 0; color: #b9cde0; font-size: .75rem; overflow-wrap: anywhere; }
   .sidebar-title { margin: 0; font-size: 1.02rem; color: #ffffff; font-weight: 750; letter-spacing: .02em; }
@@ -491,7 +491,7 @@
   .sidebar [role=alert] { color: #ffb4b8; }
   @media (max-width: 650px) {
     .workspace { grid-template-columns: minmax(0, 1fr); }
-    .sidebar { position: static; min-height: 0; }
+    .sidebar { position: static; min-height: 0; max-height: none; overflow-y: visible; }
   }
   h2 { margin: 0 0 12px; font-size: 1.15rem; }
   label { display: grid; max-width: 330px; gap: 5px; font-weight: 600; }
