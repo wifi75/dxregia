@@ -171,14 +171,29 @@ func main() {
 		http.ServeFile(w, r, filepath.Join(*web, "index.html"))
 	}
 	mux.HandleFunc("GET /mobile", adminPage)
-	mux.HandleFunc("GET /admin", adminPage)
-	mux.HandleFunc("GET /admin/", adminPage)
+	// Per /admin il manifest, l'icona e il titolo dell'app sono quelli del pannello, già nella pagina (non cambiati dopo da uno script):
+	// così il telefono installa l'app Admin e non quella del cluster.
+	adminApp := func(w http.ResponseWriter, r *http.Request) {
+		page, err := os.ReadFile(filepath.Join(*web, "index.html"))
+		if err != nil {
+			http.Error(w, "Pagina non disponibile", http.StatusInternalServerError)
+			return
+		}
+		w.Header().Set("Cache-Control", "no-store")
+		w.Header().Set("Content-Type", "text/html; charset=utf-8")
+		_, _ = w.Write(adminIndex(page))
+	}
+	mux.HandleFunc("GET /admin", adminApp)
+	mux.HandleFunc("GET /admin/", adminApp)
 	mux.HandleFunc("GET /{$}", func(w http.ResponseWriter, r *http.Request) {
 		http.Redirect(w, r, "/spots", http.StatusFound)
 	})
 	files := http.FileServer(http.Dir(*web))
 	// I file in /assets hanno il codice nel nome e non cambiano mai; il resto va ricontrollato ad ogni apertura.
 	mux.HandleFunc("GET /", func(w http.ResponseWriter, r *http.Request) {
+		if strings.HasSuffix(r.URL.Path, ".webmanifest") {
+			w.Header().Set("Content-Type", "application/manifest+json")
+		}
 		if strings.HasPrefix(r.URL.Path, "/assets/") {
 			w.Header().Set("Cache-Control", "public, max-age=31536000, immutable")
 		} else {

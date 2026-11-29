@@ -243,3 +243,5 @@ Da Linux, il sysop configura il nodo via browser, collega un partner Mojo, ricev
 - 0.19.8: blocco «Collegati tu» sempre aperto. Aperto: pulsante per togliere un nodo dal badnode di base.
 
 - 0.19.9: app installabile separata per /admin (da provare sul telefono).
+
+- 0.19.10: correzione app Admin (manifest scelto dal server). Da confermare sul telefono.

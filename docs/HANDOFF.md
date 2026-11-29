@@ -633,3 +633,7 @@ Blocco «Collegati tu» sempre aperto. Nodi presenti nel `badnode` di base (file
 ## 0.19.9 (2026-11-29)
 
 Secondo manifest `admin.webmanifest` (id e scope `/admin`), scelto da uno script in `index.html` quando il percorso è /admin. Verifica: build; installazione su telefono non ancora provata.
+
+## 0.19.10 (2026-11-29)
+
+`/admin` è servito da `adminApp` (main.go) con manifest, icona e titolo già sostituiti (`adminIndex`, admin_app.go); i `.webmanifest` hanno il tipo `application/manifest+json`. Verifica: test Go. Installazione su telefono ancora da confermare.

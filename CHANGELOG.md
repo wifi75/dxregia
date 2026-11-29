@@ -2,6 +2,10 @@
 
 All notable changes to DXRegia (the `dxregia/` folder) are recorded here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/). The upstream engine keeps its own history in `Changes`.
 
+## 0.19.10 - 2026-11-29
+
+- Correzione: l'app Admin da smartphone ora si installa davvero con il suo indirizzo (/admin) e la sua icona. Prima il browser leggeva ancora il manifest del cluster, perché veniva cambiato da uno script dopo.
+
 ## 0.19.9 - 2026-11-29
 
 - Sullo smartphone si può installare anche il pannello di amministrazione come app a sé, con la sua icona (fascia «ADMIN») e aperta direttamente in /admin. L'app del cluster resta separata.
