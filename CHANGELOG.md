@@ -2,6 +2,10 @@
 
 All notable changes to DXRegia (the `dxregia/` folder) are recorded here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/). The upstream engine keeps its own history in `Changes`.
 
+## 0.19.9 - 2026-11-29
+
+- Sullo smartphone si può installare anche il pannello di amministrazione come app a sé, con la sua icona (fascia «ADMIN») e aperta direttamente in /admin. L'app del cluster resta separata.
+
 ## 0.19.8 - 2026-11-29
 
 - Nella scheda del partner il blocco «Collegati tu» resta sempre aperto.

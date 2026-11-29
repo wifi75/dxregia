@@ -2,14 +2,14 @@
 
 ## Installazione da release GitHub
 
-Lo script scarica il pacchetto nativo amd64 o arm64, ne verifica lo SHA-256 e avvia l’installatore. Senza argomenti usa l’ultima release pubblicata. Per installare la versione 0.19.8, scarica lo script dal tag e avvialo così.
+Lo script scarica il pacchetto nativo amd64 o arm64, ne verifica lo SHA-256 e avvia l’installatore. Senza argomenti usa l’ultima release pubblicata. Per installare la versione 0.19.9, scarica lo script dal tag e avvialo così.
 
 ```sh
-curl -fL -o install-release.sh https://raw.githubusercontent.com/wifi75/dxregia/v0.19.8/dxregia/deploy/install-release.sh
-sh install-release.sh v0.19.8
+curl -fL -o install-release.sh https://raw.githubusercontent.com/wifi75/dxregia/v0.19.9/dxregia/deploy/install-release.sh
+sh install-release.sh v0.19.9
 ```
 
-[Pacchetti e checksum di DXRegia 0.19.8](https://github.com/wifi75/dxregia/releases/tag/v0.19.8)
+[Pacchetti e checksum di DXRegia 0.19.9](https://github.com/wifi75/dxregia/releases/tag/v0.19.9)
 
 ## Pacchetto nativo precompilato
 

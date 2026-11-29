@@ -629,3 +629,7 @@ Email al sysop distinte per tipo (colore, simbolo nell'oggetto, etichetta): `sys
 ## 0.19.8 (2026-11-29)
 
 Blocco «Collegati tu» sempre aperto. Nodi presenti nel `badnode` di base (file upstream in local_data) non vengono sbloccati dall'automatismo: VE9SC è stato tolto a mano dal sysop-owner (copia in badnode.bak-ve9sc sul server). Il pannello modifica solo badnode.local; non esiste ancora un pulsante per le voci del file di base.
+
+## 0.19.9 (2026-11-29)
+
+Secondo manifest `admin.webmanifest` (id e scope `/admin`), scelto da uno script in `index.html` quando il percorso è /admin. Verifica: build; installazione su telefono non ancora provata.

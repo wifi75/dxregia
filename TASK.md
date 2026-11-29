@@ -241,3 +241,5 @@ Da Linux, il sysop configura il nodo via browser, collega un partner Mojo, ricev
 - 0.19.7: email al sysop con colori e simboli diversi per tipo (fatto, da vedere nella posta).
 
 - 0.19.8: blocco «Collegati tu» sempre aperto. Aperto: pulsante per togliere un nodo dal badnode di base.
+
+- 0.19.9: app installabile separata per /admin (da provare sul telefono).

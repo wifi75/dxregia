@@ -1,0 +1,16 @@
+{
+  "id": "/admin",
+  "name": "DXRegia Admin",
+  "short_name": "DXRegia Admin",
+  "description": "Pannello di amministrazione del nodo DXRegia.",
+  "start_url": "/admin",
+  "scope": "/admin",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#143a60",
+  "theme_color": "#b8650d",
+  "icons": [
+    { "src": "/admin-icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/admin-icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }
+  ]
+}

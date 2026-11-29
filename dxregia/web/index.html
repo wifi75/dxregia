@@ -12,6 +12,15 @@
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-title" content="DXRegia">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <script>
+      // Nel pannello di amministrazione l'app installabile è un'altra: si apre direttamente in /admin, con la sua icona.
+      if (location.pathname === '/admin' || location.pathname.indexOf('/admin/') === 0) {
+        document.querySelector('link[rel=manifest]').href = '/admin.webmanifest'
+        document.querySelector('link[rel=apple-touch-icon]').href = '/admin-apple-touch-icon.png'
+        document.querySelector('meta[name=apple-mobile-web-app-title]').content = 'DXRegia Admin'
+        document.querySelector('meta[name=theme-color]').content = '#b8650d'
+      }
+    </script>
     <title>DXRegia · Stato del nodo</title>
   </head>
   <body>
