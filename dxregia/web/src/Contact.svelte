@@ -57,7 +57,7 @@
   {#if sent}
     <div class="glass-panel done" role="status">
       <h2>{t('sentTitle')}</h2>
-      <p>{t('sentText')}</p>
+      <p>{kind === 'partner' ? t('cAutoSent') : t('sentText')}</p>
       <a href="/spots">{t('back')}</a>
     </div>
   {:else}
@@ -95,6 +95,7 @@
       </fieldset>
 
       {#if kind === 'partner'}
+        <p class="auto" role="note">{t('cAutoNote')}</p>
         <fieldset>
           <legend>{t('secNode')}</legend>
           <div class="grid three">
@@ -133,6 +134,7 @@
   .grid.four { grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr)); }
   .grid.three { grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); }
   .hint { color: #485b6d; font-size: .88rem; }
+  .auto { padding: 12px 14px; border-radius: 10px; border-left: 5px solid #1fa86b; background: #e6f6ee; color: #12301f; font-weight: 600; line-height: 1.45; }
   label { display: grid; gap: 4px; font-weight: 600; min-width: 0; }
   .country { display: flex; align-items: center; gap: 8px; }
   .country img { border: 1px solid #15263826; border-radius: 2px; object-fit: cover; }

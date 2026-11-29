@@ -4,6 +4,12 @@ All notable changes to DXRegia (the `dxregia/` folder) are recorded here. The fo
 
 ## [Unreleased]
 
+## [0.18.4] - 2026-11-29
+
+### Changed
+
+- Contact form, "Link my node": a clear note, in all six languages, says that sending the form sets everything up automatically (node entry, inbound access, and an email with address, port, callsign and password). After sending, the confirmation says the same and explains when the sysop replies instead (node already registered or daily limit reached).
+
 ## [0.18.3] - 2026-11-29
 
 ### Changed

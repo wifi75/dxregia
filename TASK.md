@@ -25,6 +25,7 @@ Regola: nessuna voce di menu nuova se la funzione sta bene dentro una pagina esi
 
 ## Stato
 
+- [x] DXRegia 0.18.4: il modulo Contatti dice chiaramente, in sei lingue, che «Collega il mio nodo» configura tutto in automatico. Da fare: scrivere alla mailing list dxspider-support dopo che la versione è pubblicata e aggiornata sul server; non provato un invio vero del modulo.
 - [x] DXRegia 0.18.3: nelle schede dello storico l'ordine scende per colonna, non per riga. Resta aperta la domanda sui nomi ripetuti (entità DXCC diverse con la stessa bandiera).
 - [x] DXRegia 0.18.2: schede dello storico più compatte (più colonne, righe vicine) e ordinate per numero di radioamatori per paese. Aperto, da chiedere al proprietario: nel primo elenco alcuni nomi si ripetono (Grecia, Italia, Russia, Spagna, Stati Uniti) perché sono entità DXCC diverse con la stessa bandiera; non unirle senza conferma.
 - [x] DXRegia 0.18.1: corretto lo storico dei paesi (mostrava 0), ora in tempo reale e più evidente; titolo «Radioamatori online»; frequenze degli spot senza decimali sul web cluster. Da verificare sul server: numeri reali nelle schede.
