@@ -69,8 +69,8 @@
   let freshPartners = $derived(fresh.filter(item => item.Kind === 'partner'))
   let freshText = $derived.by(() => {
     const calls = (list: RequestItem[]) => list.slice(0, 4).map(item => item.Call).join(', ') + (list.length > 4 ? '…' : '')
-    if (freshPartners.length === 1 && fresh.length === 1) return 'Nuova richiesta di collegamento dal nodo ' + (fresh[0].Name || fresh[0].Call) + ' (' + fresh[0].Call + ')' + (fresh[0].Auto ? ': configurato in automatico' : ': da approvare')
-    if (freshPartners.length) return freshPartners.length + (freshPartners.length === 1 ? ' nuova richiesta di collegamento' : ' nuove richieste di collegamento') + ' (' + calls(freshPartners) + ')' + (fresh.length > freshPartners.length ? ' e ' + (fresh.length - freshPartners.length) + ' messaggi' : '')
+    if (freshPartners.length === 1 && fresh.length === 1) return 'Nuova richiesta di collegamento dal nodo ' + (fresh[0].Name || fresh[0].Call) + ' (' + fresh[0].Call + ')' + (fresh[0].Auto ? ': configurazione automatica avviata' : ': da approvare')
+    if (freshPartners.length) return freshPartners.length + (freshPartners.length === 1 ? ' nuova richiesta di collegamento' : ' nuove richieste di collegamento') + ' (' + calls(freshPartners) + ')' + (fresh.length > freshPartners.length ? ' · ' + (fresh.length - freshPartners.length) + (fresh.length - freshPartners.length === 1 ? ' messaggio' : ' messaggi') : '')
     return fresh.length === 1 ? 'Nuovo messaggio da ' + fresh[0].Call : fresh.length + ' nuovi messaggi (' + calls(fresh) + ')'
   })
   // Il numero tra parentesi nel titolo della scheda si vede anche con la finestra in secondo piano.

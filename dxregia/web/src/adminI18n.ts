@@ -36,7 +36,15 @@ export function translate(text: string, code: Code = current): string {
       if (match) { row = pattern.row; groups = match.slice(1); break }
     }
   }
-  if (!row) return text
+  if (!row) {
+    // Elenchi composti dal codice («a, b», «x · y»): si traducono i pezzi uno per uno, se almeno uno è noto.
+    const pieces = key.split(/( · |, )/)
+    if (pieces.length > 1) {
+      const done = pieces.map(piece => (piece === ' · ' || piece === ', ') ? piece : translate(piece, code))
+      if (done.some((piece, i) => piece !== pieces[i])) return /^\s*/.exec(text)![0] + done.join('') + /\s*$/.exec(text)![0]
+    }
+    return text
+  }
   const lead = /^\s*/.exec(text)![0]
   const trail = /\s*$/.exec(text)![0]
   return lead + fill(row[index(code)] || row[0], groups.map(group => translate(group, code))) + trail

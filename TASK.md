@@ -25,6 +25,7 @@ Regola: nessuna voce di menu nuova se la funzione sta bene dentro una pagina esi
 
 ## Stato
 
+- [x] DXRegia 0.19.6: pagine nuove del pannello tradotte nelle sei lingue (92 righe in adminTranslations.ts), con traduzione a pezzi per gli elenchi composti dal codice. Provata la Guida e la banda in tedesco senza testi italiani rimasti; la scheda del partner non è stata vista in lingua straniera.
 - [x] DXRegia 0.19.5: motore più elastico con i nodi partner registrati (protezione contro i login ravvicinati ridotta a 3 secondi solo per loro). Da verificare sul server: un partner che riprova di fretta non riceve più il ritardo di 31 secondi.
 - [x] DXRegia 0.19.4: richiesta doppia per un nodo già registrato gestita in sicurezza (nessuna modifica, nessuna password mostrata, email con le istruzioni solo all'indirizzo registrato, una volta al giorno); niente più avviso «scollegato» per un partner del modulo che non si è mai collegato. Da fare: traduzione delle pagine nuove del pannello.
 - [x] DXRegia 0.19.3: giro del modulo senza passaggi manuali anche per un nodo già bloccato (sblocco automatico se non è in una lista di blocco); scheda partner ordinata con «Cosa fare ora»; stati «In attesa che si colleghi». Da verificare con una richiesta vera. Da fare: traduzione delle pagine nuove del pannello nelle sei lingue.

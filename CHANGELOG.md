@@ -4,6 +4,12 @@ All notable changes to DXRegia (the `dxregia/` folder) are recorded here. The fo
 
 ## [Unreleased]
 
+## [0.19.6] - 2026-11-29
+
+### Changed
+
+- The new admin pages are translated into the six languages: the configuration guide, the country history, the unread requests banner, the "Impostazioni" menu and the new partner card ("Cosa fare ora", "Lui si collega a te", "Strumenti avanzati", "In attesa che si colleghi"). Texts built by the code (lists such as "a, b" or "x · y", and the banner with callers) are translated piece by piece. The banner now writes "· 2 messaggi" instead of "e 2 messaggi" and says "configurazione automatica avviata".
+
 ## [0.19.5] - 2026-11-29
 
 ### Changed
