@@ -8,7 +8,7 @@
   let { draft }: { draft?: ContactRequest } = $props()
 
   type Details = { Call: string; Name: string; Contact: string; Email: string; Host: string; Port?: number; Lang?: string; Person?: string }
-  type Partner = Details & { DXCC?: number; RegisteredAt: string; FirstConnectedAt: string | null; FirstInboundAt?: string | null; Provisioning?: string; Connection?: string; MailStatus?: string; MailRetryAt?: string; IPMailStatus?: string; OutgoingReady?: boolean; CanResetCCInbound?: boolean; CanSetInboundIP?: boolean; InboundIP?: string; InboundTestUntil?: string; InboundAutoNext?: string; PublicMailAcceptedAt?: string; Reconnect?: string; LastConnectAttempt?: string; RetryEligibleAt?: string; CanResend?: boolean; RenameBlocked?: string; Locked?: boolean; CanUnlock?: boolean; Direction?: string; Notes: { Text: string; At: string }[] | null }
+  type Partner = Details & { DXCC?: number; RegisteredAt: string; FirstConnectedAt: string | null; FirstInboundAt?: string | null; Provisioning?: string; Connection?: string; MailStatus?: string; MailRetryAt?: string; IPMailStatus?: string; OutgoingReady?: boolean; CanResetCCInbound?: boolean; CanSetInboundIP?: boolean; InboundIP?: string; InboundTestUntil?: string; InboundAutoNext?: string; PublicMailAcceptedAt?: string; Reconnect?: string; LastConnectAttempt?: string; RetryEligibleAt?: string; CanResend?: boolean; RenameBlocked?: string; Locked?: boolean; CanUnlock?: boolean; BadListed?: boolean; Direction?: string; Notes: { Text: string; At: string }[] | null }
   const empty = (): Details => ({ Call: '', Name: '', Contact: '', Email: '', Host: '', Port: undefined, Lang: '', Person: '' })
   const date = new Intl.DateTimeFormat('it-IT', { dateStyle: 'short', timeStyle: 'short' })
   const regionNames = $derived(new Intl.DisplayNames([lang()], { type: 'region' }))
@@ -155,6 +155,23 @@
     if (passwordDialog.returnValue === 'confirm' && selected?.Call === passwordTarget) {
       if (confirmation === 'password') void enable(false, true, false, true, Boolean(selected?.InboundIP))
       else void startInboundTest(confirmation === 'automatic')
+    }
+  }
+
+  async function allowBad() {
+    const call = selected?.Call
+    if (!call || enabling) return
+    if (!await askConfirm(tr('Accetta questo nodo'), tr('{} è in una lista di blocco di DXSpider. Accettarlo lo toglie dalla lista (con una copia di sicurezza) e prepara tutto da solo, anche l’email con le istruzioni. Procedere?', call), tr('Accetta questo nodo'), true)) return
+    enabling = true
+    error = ''
+    try {
+      const response = await fetch('/api/partners/' + encodeURIComponent(call) + '/allow-bad', { method: 'POST' })
+      if (!response.ok) { error = (await response.text()).trim(); return }
+      await refreshProvisioning()
+    } catch {
+      error = tr('Operazione non riuscita.')
+    } finally {
+      enabling = false
     }
   }
 
@@ -603,7 +620,7 @@
           : selected.Connection === 'Attivo'
             ? { tone: 'green', text: 'Tutto a posto: il collegamento è attivo. Non devi fare niente.' }
             : lockedInMojo
-              ? { tone: 'red', text: 'Il nodo è bloccato in DXSpider. Se vuoi accettarlo, premi «Sblocca questo nodo».' }
+              ? { tone: 'red', text: selected.BadListed ? 'Il nodo è in una lista di blocco di DXSpider. Se vuoi accettarlo, premi «Accetta questo nodo»: poi fa tutto da solo.' : 'Il nodo è bloccato in DXSpider. Se vuoi accettarlo, premi «Sblocca questo nodo».' }
               : selected.Provisioning === 'Abilitato in Mojo'
                 ? { tone: 'green', text: 'Tutto a posto: il tuo nodo è pronto e ha già mandato le istruzioni. Aspetta che si colleghi lui. Non devi fare niente.' }
                 : selected.Provisioning === 'In attesa di Mojo'
@@ -633,7 +650,9 @@
             <form onsubmit={connect}>
               <div class="actions">
                 {#if lockedInMojo}
-                  {#if selected.CanUnlock}
+                  {#if selected.BadListed}
+                    <button class="unlock-node" type="button" disabled={enabling || busy} onclick={allowBad}>Accetta questo nodo</button>
+                  {:else if selected.CanUnlock}
                     <button class="unlock-node" type="button" disabled={enabling || busy} onclick={() => enable(true, false, true)}>Sblocca questo nodo</button>
                   {/if}
                   <span class="hint">DXSpider ha un blocco locale per questo indicativo. Può essere stato impostato dal sysop o applicato quando DXSpider ha scoperto il nodo in rete.</span>

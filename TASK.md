@@ -245,3 +245,5 @@ Da Linux, il sysop configura il nodo via browser, collega un partner Mojo, ricev
 - 0.19.9: app installabile separata per /admin (da provare sul telefono).
 
 - 0.19.10: correzione app Admin (manifest scelto dal server). Da confermare sul telefono.
+
+- 0.19.11: «Accetta questo nodo» per i nodi in lista di blocco; copie `.bak-*` ignorate dal motore (serve riavvio motore).

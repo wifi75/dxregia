@@ -113,7 +113,8 @@ sub in
 
 # File-backed lists with layered sources. Keep other DXHash lists unchanged.
 sub _is_multifile_list { return $_[0] =~ /\A(?:badnode|baddx|badspotter)\z/; }
-sub _inactive_source { return $_[0] =~ /(?:\.(?:bak|backup|old|disabled|orig|save)(?:\.|$)|\.badlist-backup-|~$)/i; }
+# DXRegia 2026-11-29: una copia come badnode.bak-qualcosa non e' un elenco attivo (prima era letta e teneva bloccato un nodo gia' sbloccato).
+sub _inactive_source { return $_[0] =~ /(?:\.(?:bak|backup|old|disabled|orig|save)(?:[-._]|$)|\.badlist-backup-|\.dxregia-allow-|~$)/i; }
 
 sub _list_files
 {

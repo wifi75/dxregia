@@ -637,3 +637,7 @@ Secondo manifest `admin.webmanifest` (id e scope `/admin`), scelto da uno script
 ## 0.19.10 (2026-11-29)
 
 `/admin` è servito da `adminApp` (main.go) con manifest, icona e titolo già sostituiti (`adminIndex`, admin_app.go); i `.webmanifest` hanno il tipo `application/manifest+json`. Verifica: test Go. Installazione su telefono ancora da confermare.
+
+## 0.19.11 (2026-11-29)
+
+`POST /api/partners/{call}/allow-bad` (`allowBadNode`, badnode_allow.go): toglie il nominativo da badnode e badnode.local, copia in local_data/badlist-backups, aggiorna badnode.local per il ricaricamento, azzera la fase `.autounblock`. Causa del caso VE9SC: copia manuale `badnode.bak-ve9sc` in local_data letta come elenco. DXHash.pm: `_inactive_source` più largo (annotato 2026-11-29). Il motore in esecuzione carica la modifica di DXHash.pm solo al riavvio.

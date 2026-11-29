@@ -2,6 +2,11 @@
 
 All notable changes to DXRegia (the `dxregia/` folder) are recorded here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/). The upstream engine keeps its own history in `Changes`.
 
+## 0.19.11 - 2026-11-29
+
+- Nodo in una lista di blocco: nella scheda del partner compare «Accetta questo nodo». Lo toglie dagli elenchi (con copia di sicurezza in una cartella che il motore non legge), fa rileggere gli elenchi senza riavvio e la preparazione automatica riparte da sola.
+- Motore: una copia come `badnode.bak-qualcosa` non viene più letta come elenco attivo (teneva bloccato un nodo già sbloccato). Modifica registrata in `engine/perl/DXHash.pm`.
+
 ## 0.19.10 - 2026-11-29
 
 - Correzione: l'app Admin da smartphone ora si installa davvero con il suo indirizzo (/admin) e la sua icona. Prima il browser leggeva ancora il manifest del cluster, perché veniva cambiato da uno script dopo.

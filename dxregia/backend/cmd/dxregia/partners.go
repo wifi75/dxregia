@@ -42,6 +42,7 @@ type partnerStatus struct {
 	RenameBlocked        string `json:",omitempty"`
 	Locked               bool   `json:",omitempty"`
 	CanUnlock            bool   `json:",omitempty"`
+	BadListed            bool   `json:",omitempty"` // il nodo è in una lista di blocco: serve «Accetta questo nodo»
 	Direction            string `json:",omitempty"`
 }
 
@@ -173,6 +174,9 @@ func registerPartners(ctx context.Context, mux *http.ServeMux, root string, auth
 					status.Locked, status.CanUnlock = true, true
 				}
 				status.CanUnlock = status.CanUnlock && entry.Provisioning != "In attesa di Mojo"
+				if status.Locked || entry.Provisioning == lockedPartnerStatus {
+					status.BadListed = listedAsBad(root, call)
+				}
 				for _, channel := range snapshot.Channels {
 					if channel.Call == call && channel.Kind == "node" {
 						status.Direction = "Ingresso"
@@ -332,6 +336,31 @@ func registerPartners(ctx context.Context, mux *http.ServeMux, root string, auth
 		}
 		w.Header().Set("Content-Type", "application/json")
 		json.NewEncoder(w).Encode(map[string]string{"password": password})
+	})
+	// Il sysop decide di accettare un nodo che è in una lista di blocco: lo si toglie dagli elenchi (con copia di sicurezza)
+	// e la preparazione automatica riparte da sola (sblocco, ingresso, email con le istruzioni).
+	mux.HandleFunc("POST /api/partners/{call}/allow-bad", func(w http.ResponseWriter, r *http.Request) {
+		if !auth.allowed(r) {
+			http.Error(w, "Accesso sysop richiesto.", http.StatusUnauthorized)
+			return
+		}
+		call := r.PathValue("call")
+		lock.Lock()
+		defer lock.Unlock()
+		entry, ok := partners[call]
+		if !ok || call != entry.Call {
+			http.Error(w, "Nodo non trovato.", http.StatusNotFound)
+			return
+		}
+		if err := allowBadNode(root, call, time.Now()); err != nil {
+			log.Printf("Accept bad node %s: %v", call, err)
+			http.Error(w, "Impossibile togliere il nodo dalla lista di blocco.", http.StatusInternalServerError)
+			return
+		}
+		_ = os.Remove(autoUnblockPath(root, call)) // la preparazione automatica riparte
+		entry.Notes = append(entry.Notes, partnerNote{Text: "Il sysop ha accettato il nodo: tolto dalla lista di blocco.", At: time.Now().UTC()})
+		partners[call] = entry
+		w.WriteHeader(http.StatusAccepted)
 	})
 	mux.HandleFunc("POST /api/partners/{call}/enable", func(w http.ResponseWriter, r *http.Request) {
 		if !auth.allowed(r) {
