@@ -70,7 +70,7 @@ func TestReadCountryUsersIgnoresBrokenFile(t *testing.T) {
 	if users := readCountryUsers(path); len(users) != 1 || users[0].DXCC != 248 {
 		t.Fatalf("lettura: %+v", users)
 	}
-	// Il file scritto dalla 0.18.1 aveva i numeri tra virgolette: va letto lo stesso.
+	// Il file scritto dalla 0.18.2 aveva i numeri tra virgolette: va letto lo stesso.
 	os.WriteFile(path, []byte(`{"At":1,"Users":[{"Call":"F1CCC","DXCC":227,"Last":"1795901310","First":"1795859391","Years":["2026"]}]}`), 0o600)
 	if users := readCountryUsers(path); len(users) != 1 || users[0].Years[0] != 2026 || users[0].DXCC != 227 {
 		t.Fatalf("numeri tra virgolette: %+v", users)

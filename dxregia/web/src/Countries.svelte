@@ -32,7 +32,8 @@
     const flag = dxccFlags[item.DXCC]
     return { dxcc: item.DXCC, count: item.Count, flag, name: flag ? dxccFlagName(flag, regionNames, item.DXCC) : 'DXCC ' + item.DXCC }
   }))
-  const byName = $derived([...rows].sort((a, b) => a.name.localeCompare(b.name, lang())))
+  // prima i paesi con piu radioamatori diversi, a parita' in ordine alfabetico: vale per entrambi gli elenchi
+  const byCount = $derived([...rows].sort((a, b) => b.count - a.count || a.name.localeCompare(b.name, lang())))
 </script>
 
 {#if report || failed}
@@ -54,9 +55,9 @@
     {:else if report}
       <article class="glass-panel box" aria-labelledby="countries-title">
         <header class="head"><h3 id="countries-title">Paesi che hanno usato il cluster</h3><span class="count">{number.format(report.Countries)}</span></header>
-        {#if byName.length}
+        {#if byCount.length}
           <ul class="grid">
-            {#each byName as row (row.dxcc)}
+            {#each byCount as row (row.dxcc)}
               <li title={row.name}>
                 {#if row.flag}<img src={'/flags/' + row.flag + '.svg'} alt="" width="20" height="14" loading="lazy" />{:else}<span class="noflag"></span>{/if}
                 <span>{row.name}</span>
@@ -71,8 +72,8 @@
       <article class="glass-panel box ops" aria-labelledby="operators-title">
         <header class="head"><h3 id="operators-title">Radioamatori diversi per paese</h3><span class="count">{number.format(report.Operators)}</span></header>
         {#if rows.length}
-          <ul class="grid">
-            {#each rows as row (row.dxcc)}
+          <ul class="grid wide">
+            {#each byCount as row (row.dxcc)}
               <li title={row.name}>
                 <b>{number.format(row.count)}</b>
                 {#if row.flag}<img src={'/flags/' + row.flag + '.svg'} alt="" width="20" height="14" loading="lazy" />{:else}<span class="noflag"></span>{/if}
@@ -103,15 +104,15 @@
   h3 { margin: 0; font-size: 1.1rem; color: #fff; }
   .count { min-width: 3.2ch; padding: 2px 14px; border-radius: 999px; text-align: center; background: #ffd24a; color: #14263a; font-weight: 800; font-variant-numeric: tabular-nums; font-size: 1.35rem; line-height: 1.4; }
   .grid, .muted { margin-left: 14px; margin-right: 14px; }
-  .grid { margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px 10px; }
-  .grid li { display: flex; align-items: center; gap: 8px; min-width: 0; padding: 6px 10px; border-radius: 8px; background: #fff; border: 1px solid #c9dcec; font-size: .92rem; font-weight: 600; color: #14263a; }
+  /* tante colonne e righe vicine: quante ne stanno nella larghezza, non un numero fisso */
+  .grid { margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 3px 6px; }
+  .grid.wide { grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); }
+  .grid li { display: flex; align-items: center; gap: 6px; min-width: 0; padding: 2px 8px; border-radius: 6px; background: #fff; border: 1px solid #c9dcec; font-size: .86rem; line-height: 1.35; font-weight: 600; color: #14263a; }
   .grid li span:last-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .grid img { flex: none; border-radius: 2px; box-shadow: 0 0 0 1px #0002; }
   .noflag { flex: none; width: 20px; height: 14px; }
-  .grid b { min-width: 2.6ch; padding: 1px 7px; border-radius: 6px; text-align: right; font-variant-numeric: tabular-nums; background: #2a6fdb; color: #fff; }
+  .grid b { min-width: 2.6ch; padding: 0 6px; border-radius: 6px; text-align: right; font-variant-numeric: tabular-nums; background: #2a6fdb; color: #fff; }
   .muted { margin: 0 14px; color: #4d6578; }
   .note { margin-top: 10px; font-size: .82rem; }
   :global(html[data-theme=dark]) .box { color: #000; }
-  @media (max-width: 1100px) { .grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
-  @media (max-width: 640px) { .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 </style>

@@ -4,6 +4,12 @@ All notable changes to DXRegia (the `dxregia/` folder) are recorded here. The fo
 
 ## [Unreleased]
 
+## [0.18.2] - 2026-11-29
+
+### Changed
+
+- History cards in Stato del nodo are more compact: as many columns as fit the width, tighter rows, and both lists sorted by the number of different amateurs per country (most first, then by name).
+
 ## [0.18.1] - 2026-11-29
 
 ### Fixed

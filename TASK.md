@@ -25,6 +25,7 @@ Regola: nessuna voce di menu nuova se la funzione sta bene dentro una pagina esi
 
 ## Stato
 
+- [x] DXRegia 0.18.2: schede dello storico più compatte (più colonne, righe vicine) e ordinate per numero di radioamatori per paese. Aperto, da chiedere al proprietario: nel primo elenco alcuni nomi si ripetono (Grecia, Italia, Russia, Spagna, Stati Uniti) perché sono entità DXCC diverse con la stessa bandiera; non unirle senza conferma.
 - [x] DXRegia 0.18.1: corretto lo storico dei paesi (mostrava 0), ora in tempo reale e più evidente; titolo «Radioamatori online»; frequenze degli spot senza decimali sul web cluster. Da verificare sul server: numeri reali nelle schede.
 - [x] DXRegia 0.18.0: storico dei paesi e dei radioamatori diversi per paese in Stato del nodo, con filtro per anno. Da verificare sul server dopo l'aggiornamento: numeri reali (circa 999 radioamatori da novembre 2026) e anni offerti dal filtro.
 - [x] Rilasciare DXRegia 0.17.1: motore aggiornato con i 9 commit upstream EA3CV mojo del 23-27 novembre (senza DXWeb). Da verificare sul server dopo l'aggiornamento: liste `badnode`/`badspotter`, nodi partner, presa di sessione duplicata.
