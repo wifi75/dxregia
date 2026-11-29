@@ -54,7 +54,7 @@ func (m *contactMailer) notify(config string, prefs emailPreferences, request co
 	if request.Kind == "partner" {
 		rows = append(rows, mailRow{"Nodo", request.Name, false}, mailRow{"Host e porta", fmt.Sprintf("%s:%d", request.Host, request.Port), false})
 		if request.Auto {
-			rows = append(rows, mailRow{"Configurazione", "Configurazione automatica avviata: controlla l’esito in Nodi partner (se l’indicativo esiste già in Mojo resta da approvare)", false})
+			rows = append(rows, mailRow{"Configurazione", "Configurazione automatica avviata in DXRegia. Non devi fare niente: ti avviso quando il partner si collega.", false})
 		}
 	}
 	content := mailForSysop("DXRegia · nuova richiesta da "+request.Call, "Nuova richiesta da "+request.Call,

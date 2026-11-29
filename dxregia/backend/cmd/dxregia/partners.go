@@ -139,6 +139,7 @@ func registerPartners(ctx context.Context, mux *http.ServeMux, root string, auth
 				processAutoPartners(root, path, partners, mailer() != nil, time.Now())
 				readProvisioningResults(root, path, partners)
 				now := time.Now()
+				advanceAutoUnblock(root, path, partners, now)
 				runAutomaticInboundTests(root, partners, snapshot, now)
 				reconnectPartners(root, partners, snapshot, now)
 				lock.Unlock()

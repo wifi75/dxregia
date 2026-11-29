@@ -542,7 +542,8 @@
             {#each (onlyInbound ? inboundPartners : sortedPartners) as partner (partner.Call)}
               {@const flag = dxccFlags[partner.DXCC ?? 0]}
               {@const country = flag ? dxccFlagName(flag, regionNames, partner.DXCC) : '—'}
-              {@const state = statusError ? 'Stato non aggiornato' : partner.Locked ? 'Nodo bloccato in DXSpider' : partner.InboundTestUntil && partner.Connection !== 'Attivo' ? 'Prova in ingresso' : connectionLabel(partner.Connection)}
+              {@const waiting = !statusError && !partner.Locked && partner.Connection !== 'Attivo' && !partner.FirstConnectedAt && (partner.Provisioning === 'Abilitato in Mojo' || Boolean(partner.InboundTestUntil))}
+              {@const state = statusError ? 'Stato non aggiornato' : partner.Locked ? 'Nodo bloccato in DXSpider' : waiting ? 'In attesa che si colleghi' : connectionLabel(partner.Connection)}
               <tr class:current={selected?.Call === partner.Call}>
                 <td><button class="call" type="button" onclick={() => open(partner)} disabled={busy || enabling}>{partner.Call}</button></td>
                 <td><span class="partner-country">
@@ -553,7 +554,7 @@
                 <td>{partner.Contact || '—'}</td>
                 <td>
                   <span class="observed-state">
-                    <span class="led" data-tone={statusError ? 'neutral' : partner.Locked ? 'red' : state === 'Prova in ingresso' ? 'amber' : connectionTone(partner.Connection)}
+                    <span class="led" data-tone={statusError ? 'neutral' : partner.Locked ? 'red' : waiting ? 'amber' : connectionTone(partner.Connection)}
                       title={state} aria-hidden="true"></span>
                     {state}
                   </span>
@@ -596,9 +597,23 @@
       </header>
 
       {#if selected}
+        {@const fromForm = Boolean(selected.Notes?.some(note => note.Text.includes('modulo Contatti') || note.Text.startsWith('Richiesta ricevuta dal portale')))}
+        {@const step = selected.Connection === 'Attivo' && selected.Direction === 'Ingresso'
+          ? { tone: 'green', text: 'Tutto a posto: il nodo si è collegato a te. Non devi fare niente.' }
+          : selected.Connection === 'Attivo'
+            ? { tone: 'green', text: 'Tutto a posto: il collegamento è attivo. Non devi fare niente.' }
+            : lockedInMojo
+              ? { tone: 'red', text: 'Il nodo è bloccato in DXSpider. Se vuoi accettarlo, premi «Sblocca questo nodo».' }
+              : selected.Provisioning === 'Abilitato in Mojo'
+                ? { tone: 'green', text: 'Tutto a posto: il tuo nodo è pronto e ha già mandato le istruzioni. Aspetta che si colleghi lui. Non devi fare niente.' }
+                : selected.Provisioning === 'In attesa di Mojo'
+                  ? { tone: 'amber', text: 'Sto preparando l’accesso: aspetta qualche secondo.' }
+                  : { tone: 'red', text: 'Manca un passo: nel riquadro «Lui si collega a te» premi «Abilita e invia l’email».' }}
+        <p class="next-step" data-tone={step.tone} role="status"><strong>Cosa fare ora</strong> {step.text}</p>
         <div class="cards">
-          <article class="card">
-            <h4><span class="step">1</span> Il tuo nodo si collega a {selected.Call}</h4>
+          <article class="card outgoing">
+            <details open={!fromForm}>
+            <summary><h4><span class="step">1</span> Collegati tu a {selected.Call} <small>(facoltativo)</small></h4></summary>
             <p class="hint">Usa questa sezione per collegarti tu al nodo del partner (ad esempio per ricevere i suoi spot).</p>
             <p class="observed-state" role="status">
               <span class="led" data-tone={inboundTestWaiting ? 'amber' : connectionTone(selected.Connection)} aria-hidden="true"></span>
@@ -656,10 +671,11 @@
                 'client ' + selected.Call + ' telnet',
               ].join('\n')}</pre>
             </details>
+            </details>
           </article>
 
-          <article class="card">
-            <h4><span class="step">2</span> {selected.Call} si collega al tuo nodo</h4>
+          <article class="card inbound">
+            <h4><span class="step">2</span> Lui si collega a te: {selected.Call}</h4>
             <p class="hint">Serve solo se il partner deve collegarsi lui al tuo server. Gli dai host, porta e una password dedicata.</p>
             <p class="observed-state" role="status">
               <span class="led" data-tone={inbound.tone} aria-hidden="true"></span>
@@ -759,6 +775,7 @@
                 <button type="button" disabled={enabling || busy || !selected.CanResend} onclick={resend}>Reinvia le istruzioni via email</button>
                 {#if !selected.CanResend}<span class="hint">Per reinviare servono l’email del referente e una password conservata da questa versione in poi.</span>{/if}
               {/if}
+              <details class="advanced"><summary>Strumenti avanzati</summary><div class="actions">
               {#if (selected.Provisioning === 'Abilitato in Mojo' || inboundByIP) && !selected.InboundTestUntil && !(selected.Connection === 'Attivo' && selected.Direction === 'Ingresso')}
                 <button class="secondary" type="button" disabled={enabling || busy} onclick={() => openPartnerConfirmation('manual')}
                   title="Apre una finestra in ingresso di cinque minuti.">Prova ingresso ora</button>
@@ -778,6 +795,7 @@
                 manualStatusCall = selected?.Call ?? ''
                 await refreshProvisioning()
               }}>Aggiorna stato</button>
+              </div></details>
               {#if publicMail?.call === selected.Call}
               <div class="mail-notice public-mail-result" data-tone={publicMail.state === 'accepted' ? 'green' : publicMail.state === 'failed' ? 'red' : 'amber'} role="status">
                 <span class="led" data-tone={publicMail.state === 'accepted' ? 'green' : publicMail.state === 'failed' ? 'red' : 'amber'} aria-hidden="true"></span>
@@ -882,6 +900,19 @@
 </dialog>
 
 <style>
+
+  .cards .card.inbound { order: -1; }
+  .next-step { margin: 10px 0 14px; padding: 12px 16px; border-radius: 10px; border-left: 6px solid #94a8b8; background: #eef3f8; color: #14263a; font-size: 1.02rem; }
+  .next-step strong { display: block; font-size: .8rem; letter-spacing: .06em; text-transform: uppercase; opacity: .75; }
+  .next-step[data-tone=green] { background: #d8f3e5; border-left-color: #1a7a55; color: #0b4d31; }
+  .next-step[data-tone=amber] { background: #fff0c9; border-left-color: #e0a21a; color: #6b4a00; }
+  .next-step[data-tone=red] { background: #fde2e4; border-left-color: #d0343f; color: #7a1d1d; font-weight: 700; }
+  .card.outgoing summary { cursor: pointer; list-style-position: inside; }
+  .card.outgoing summary h4 { display: inline; }
+  .card.outgoing summary small { font-weight: 450; opacity: .75; }
+  .advanced { margin-top: 10px; }
+  .advanced summary { cursor: pointer; font-weight: 700; color: #2f4b5f; }
+  .advanced .actions { margin-top: 8px; }
   .feedback { margin: 10px 0; padding: 12px 16px; border-radius: 10px; font-weight: 700; }
   .feedback.good { background: #d8f3e5; color: #0b4d31; border-left: 5px solid #1fa86b; }
   .feedback.bad { background: #fde2e4; color: #7a1d1d; border-left: 5px solid #e5484d; }

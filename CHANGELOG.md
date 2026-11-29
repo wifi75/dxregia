@@ -4,6 +4,20 @@ All notable changes to DXRegia (the `dxregia/` folder) are recorded here. The fo
 
 ## [Unreleased]
 
+## [0.19.3] - 2026-11-29
+
+### Added
+
+- A partner created from the form whose node already exists in DXSpider and is **locked** no longer stops half way: if the node is not in a block list (badnode, badspotter, base or local), the automatic setup unlocks it, enables the inbound access with the password already shown and sends the instructions email again, with no click from the sysop. A node that is in a block list is never unlocked automatically; the card gets a note.
+- Partner card: a coloured "Cosa fare ora" line at the top says in one sentence what to do (usually nothing).
+
+### Changed
+
+- Partner card: "Lui si collega a te" comes first; "Collegati tu a lui" is optional and collapsed for partners that came from the form; "Prova ingresso ora", "Attiva prova automatica", "Invia dati pubblici" and "Aggiorna stato" are folded under "Strumenti avanzati" and are never needed.
+- Partner list: a partner that is enabled and has never connected shows "In attesa che si colleghi" (amber) instead of a red "Collegamento non confermato" or "Prova in ingresso".
+- Contact form: the password field of the person's own node appears only after ticking "Il mio nodo richiede una password" (in the six languages), with a clearer explanation of the two different passwords.
+- Sysop notification email: no internal jargon ("Mojo"), and it says nothing is needed from the sysop.
+
 ## [0.19.2] - 2026-11-29
 
 ### Added

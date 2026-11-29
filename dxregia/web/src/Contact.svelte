@@ -4,6 +4,7 @@
 
   let kind = $state<'message' | 'partner'>('partner')
   let remotePassword = $state('')
+  let nodeAsksPassword = $state(false)
   type Reply = { Auto?: boolean; Node?: string; Host?: string; Port?: number; Call?: string; Password?: string }
   let reply = $state<Reply>()
   let copied = $state(false)
@@ -58,7 +59,7 @@
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           Kind: kind, Call: call, Contact: contact, Email: email, Country: country.toUpperCase(), Lang: lang(),
-          RemotePassword: kind === 'partner' ? remotePassword.trim() : '', Name: kind === 'partner' ? name : '', Host: kind === 'partner' ? host : '', Port: kind === 'partner' ? port : 0, Message: message,
+          RemotePassword: kind === 'partner' && nodeAsksPassword ? remotePassword.trim() : '', Name: kind === 'partner' ? name : '', Host: kind === 'partner' ? host : '', Port: kind === 'partner' ? port : 0, Message: message,
         }),
       })
       if (!result.ok) {
@@ -149,7 +150,10 @@
             <label>{t('fPort')} <input type="number" bind:value={port} min="1" max="65535" required /></label>
           </div>
           <p class="hint">{t('nodeHelp')}</p>
-          <label>{t('fRemotePass')} <input type="password" bind:value={remotePassword} maxlength="72" pattern="[A-Za-z0-9]*" autocomplete="new-password" spellcheck="false" /></label>
+          <label class="check"><input type="checkbox" bind:checked={nodeAsksPassword} /> {t('fRemotePassAsk')}</label>
+          {#if nodeAsksPassword}
+            <label>{t('fRemotePass')} <input type="password" bind:value={remotePassword} required maxlength="72" pattern="[A-Za-z0-9]{1,72}" autocomplete="new-password" spellcheck="false" /></label>
+          {/if}
           <p class="hint">{t('fRemotePassHelp')}</p>
         </fieldset>
       {/if}
@@ -201,6 +205,8 @@
   .grid { align-items: end; }
   .auto { padding: 12px 14px; border-radius: 10px; border-left: 5px solid #1fa86b; background: #e6f6ee; color: #12301f; font-weight: 600; line-height: 1.45; }
   label { display: grid; gap: 4px; font-weight: 600; min-width: 0; }
+  label.check { display: flex; align-items: center; gap: 8px; font-weight: 600; }
+  label.check input { width: 18px; height: 18px; min-height: auto; accent-color: #1a7a55; }
   .country { display: flex; align-items: center; gap: 8px; }
   .country img { border: 1px solid #15263826; border-radius: 2px; object-fit: cover; }
   .country select { flex: 1; width: 100%; min-width: 0; }
