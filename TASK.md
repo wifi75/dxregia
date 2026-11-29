@@ -25,6 +25,7 @@ Regola: nessuna voce di menu nuova se la funzione sta bene dentro una pagina esi
 
 ## Stato
 
+- [x] DXRegia 0.19.5: motore più elastico con i nodi partner registrati (protezione contro i login ravvicinati ridotta a 3 secondi solo per loro). Da verificare sul server: un partner che riprova di fretta non riceve più il ritardo di 31 secondi.
 - [x] DXRegia 0.19.4: richiesta doppia per un nodo già registrato gestita in sicurezza (nessuna modifica, nessuna password mostrata, email con le istruzioni solo all'indirizzo registrato, una volta al giorno); niente più avviso «scollegato» per un partner del modulo che non si è mai collegato. Da fare: traduzione delle pagine nuove del pannello.
 - [x] DXRegia 0.19.3: giro del modulo senza passaggi manuali anche per un nodo già bloccato (sblocco automatico se non è in una lista di blocco); scheda partner ordinata con «Cosa fare ora»; stati «In attesa che si colleghi». Da verificare con una richiesta vera. Da fare: traduzione delle pagine nuove del pannello nelle sei lingue.
 - [x] DXRegia 0.19.2: un solo campo «Nome del referente» nelle schede dei partner (prima c'erano referente e persona); il nome del modulo pubblico arriva in quel campo.

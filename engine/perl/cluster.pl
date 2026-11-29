@@ -460,6 +460,13 @@ sub new_channel
             DXChannel::get($call) && DXChannel::get($call) == $conn->{session_takeover_target} &&
             DXChannel::get($call)->is_user;
 
+		# DXRegia 2026-11-29 (modifica al motore upstream, in attesa della verifica di licenza): un nodo partner registrato con
+		# password non deve essere buttato giù dalla protezione contro i login ravvicinati. Mentre un partner configura il suo nodo
+		# riprova di fretta e con il limite di $tmlinterval secondi veniva fermato per oltre mezzo minuto. Ai nodi partner si applica
+		# un intervallo di 3 secondi; gli utenti restano a $tmlinterval.
+		my $tmlpartner = $user && eval { $user->is_node } && $user->registered && $user->passwd;
+		my $tmlint = $tmlpartner ? 3 : $tmlinterval;
+
 		# If this user has a nextlogin time, is it > now?
 		if ($tmlinterval && $user && !$takeover) {
 			my $nextlogin = $user->{nextlogin} || 0;
@@ -482,8 +489,8 @@ sub new_channel
 				return;
 			} elsif ($nextlogin > $systime) {
 				my $l = $nextlogin - $systime;
-				$l = ($tmlgeometric ? $l * 2 : $l) +$tmladd +$tmlinterval;
-				$user->{nextlogin} = $firstconn + $l + $tmlinterval;
+				$l = ($tmlgeometric ? $l * 2 : $l) +$tmladd +$tmlint;
+				$user->{nextlogin} = $firstconn + $l + $tmlint;
 				if ($l > $tmlmaxdelay) {
 					$l = $tmlmaxdelay;
 					$user->{nextlogin} = $user->{nextloginatmax} = $l + $systime;
@@ -506,10 +513,10 @@ sub new_channel
 					# in the list
 					my $diff = $lastconn - $firstconn; 
 					dbg(sprintf "$call on $host nextlogin check connlist $call nextlogin: %s first: %s last: %s av: $diff tmlinterval: $tmlinterval systime: %s", htime($nextlogin), htime($firstconn), htime($lastconn), htime($systime)) if isdbg('chan');
-					if ( $diff <  $tmlinterval) {
-						my $l = $diff + $tmlinterval;
+					if ( $diff <  $tmlint) {
+						my $l = $diff + $tmlint;
 						$user->nextlogin($l + $systime);
-						LogDbg('*', sprintf("$call on $host nextlogin $call  tmlinterval: $tmlinterval secs diff: $diff secs login delayed for $l secs till %s CLOSING", htime($user->nextlogin)));
+						LogDbg('*', sprintf("$call on $host nextlogin $call  tmlinterval: $tmlint secs diff: $diff secs login delayed for $l secs till %s CLOSING", htime($user->nextlogin)));
 						#						already_conn($conn, $call, "new_channel nextlogin starting to exceed 3 attempts in $tmlinterval secs at $diff secs login delayed for $l secs till " . cldatetime($user->nextlogin));
 						$user->close;
 						$tmlinplay{$call} = $user->{nextlogin};

@@ -4,6 +4,12 @@ All notable changes to DXRegia (the `dxregia/` folder) are recorded here. The fo
 
 ## [Unreleased]
 
+## [0.19.5] - 2026-11-29
+
+### Changed
+
+- The engine is more tolerant with partner nodes: a registered node with a password is no longer stopped for over half a minute when it reconnects in a hurry while its owner is still configuring it. Partner nodes now get a 3 second guard instead of 30; human users keep the 30 second protection. The engine restarts once on update.
+
 ## [0.19.4] - 2026-11-29
 
 ### Added
