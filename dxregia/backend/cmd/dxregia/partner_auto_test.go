@@ -68,7 +68,7 @@ func TestAutoPartnerWithPasswordAlsoConnectsOutAndNeverKeepsTheRequest(t *testin
 	root := autoRoot(t)
 	path := filepath.Join(root, ".dxregia-partners.json")
 	partners := map[string]partner{}
-	if err := queueAutoPartnerWith(root, autoDetails("F4ABC-2"), "secret123"); err != nil {
+	if err := queueAutoPartnerWith(root, autoDetails("F4ABC-2"), "secret123", ""); err != nil {
 		t.Fatal(err)
 	}
 	processAutoPartners(root, path, partners, true, time.Now())
@@ -79,12 +79,65 @@ func TestAutoPartnerWithPasswordAlsoConnectsOutAndNeverKeepsTheRequest(t *testin
 	if _, err := os.Stat(filepath.Join(root, "local_data", "dxregia-partners", "F4ABC-2.auto.json")); err == nil {
 		t.Error("the queued request holds the password and must be deleted")
 	}
-	if err := queueAutoPartnerWith(root, autoDetails("F4ABC-3"), "non valida!"); err == nil {
+	if err := queueAutoPartnerWith(root, autoDetails("F4ABC-3"), "non valida!", ""); err == nil {
 		t.Error("a password with symbols must be refused")
 	}
 	processAutoPartners(root, path, map[string]partner{}, true, time.Now())
 	if _, err := readReconnect(root, "F4ABC-3"); err == nil {
 		t.Error("no outgoing plan without a password")
+	}
+}
+
+func TestAutoPartnerUsesThePasswordShownToTheRequester(t *testing.T) {
+	root := autoRoot(t)
+	path := filepath.Join(root, ".dxregia-partners.json")
+	partners := map[string]partner{}
+	shown := "abcdef0123456789abcdef0123456789"
+	if err := queueAutoPartnerWith(root, autoDetails("F4SHW-2"), "", shown); err != nil {
+		t.Fatal(err)
+	}
+	if err := queueAutoPartnerWith(root, autoDetails("F4BAD-2"), "", "corta"); err == nil {
+		t.Fatal("a too short password must be refused")
+	}
+	processAutoPartners(root, path, partners, true, time.Now())
+	data, err := os.ReadFile(filepath.Join(root, "local_data", "dxregia-partners", "F4SHW-2.inbound"))
+	if err != nil || string(data) != shown {
+		t.Fatalf("the stored inbound password must be the one shown: %q %v", data, err)
+	}
+	if _, err := readReconnect(root, "F4SHW-2"); err == nil {
+		t.Error("inbound first: no outgoing attempts without the node's own password")
+	}
+}
+
+func TestAutoPartnerAvailable(t *testing.T) {
+	root := autoRoot(t)
+	path := filepath.Join(root, ".dxregia-partners.json")
+	now := time.Now()
+	if !autoPartnerAvailable(root, "f4new-2", now) {
+		t.Fatal("a new node is available by default")
+	}
+	partners := map[string]partner{"F4OLD-2": {partnerDetails: autoDetails("F4OLD-2")}}
+	if err := savePartners(path, partners); err != nil {
+		t.Fatal(err)
+	}
+	if autoPartnerAvailable(root, "F4OLD-2", now) {
+		t.Fatal("an existing node is never configured automatically")
+	}
+	if err := writeAutoPartner(root, autoPartnerSettings{Enabled: false, DailyLimit: 10}); err != nil {
+		t.Fatal(err)
+	}
+	if autoPartnerAvailable(root, "F4NEW-2", now) {
+		t.Fatal("switched off")
+	}
+	if err := writeAutoPartner(root, autoPartnerSettings{Enabled: true, DailyLimit: 1}); err != nil {
+		t.Fatal(err)
+	}
+	partners["F4TDY-2"] = partner{partnerDetails: autoDetails("F4TDY-2"), Notes: []partnerNote{{Text: autoPartnerNote, At: now}}}
+	if err := savePartners(path, partners); err != nil {
+		t.Fatal(err)
+	}
+	if autoPartnerAvailable(root, "F4NEW-2", now) {
+		t.Fatal("daily limit reached")
 	}
 }
 

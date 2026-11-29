@@ -46,28 +46,37 @@ func TestPublicPartnerHost(t *testing.T) {
 	}
 }
 
-func TestAutoPartnerAlwaysConnectsOutToPublicHostsOnly(t *testing.T) {
+func TestAutoPartnerConnectsOutOnlyWithThePasswordAndToPublicHosts(t *testing.T) {
 	stubLookup(t, "93.184.216.34")
 	root := autoRoot(t)
 	path := filepath.Join(root, ".dxregia-partners.json")
 	partners := map[string]partner{}
 	private := autoDetails("F4PRI-2")
 	private.Host = "192.168.1.50"
-	for _, details := range []partnerDetails{autoDetails("F4PUB-2"), private} {
-		if err := queueAutoPartner(root, details); err != nil {
+	requests := []struct {
+		details  partnerDetails
+		password string
+	}{{autoDetails("F4NOP-2"), ""}, {autoDetails("F4PUB-2"), "secret123"}, {private, "secret123"}}
+	for _, request := range requests {
+		if err := queueAutoPartnerWith(root, request.details, request.password, ""); err != nil {
 			t.Fatal(err)
 		}
 	}
 	processAutoPartners(root, path, partners, true, time.Now())
+	if _, err := readReconnect(root, "F4NOP-2"); err == nil {
+		t.Error("without the node's password there are no automatic outgoing attempts: inbound first")
+	}
 	plan, err := readReconnect(root, "F4PUB-2")
-	if err != nil || plan.Disabled || plan.Password != "" || plan.Host != "node.example.org" {
-		t.Fatalf("a public node without password must also be reconnected automatically: %+v %v", plan, err)
+	if err != nil || plan.Disabled || plan.Password != "secret123" || plan.Host != "node.example.org" {
+		t.Fatalf("a public node with a password is reconnected automatically: %+v %v", plan, err)
 	}
 	if _, err := readReconnect(root, "F4PRI-2"); err == nil {
 		t.Error("never connect out automatically to a private address")
 	}
-	if _, ok := partners["F4PRI-2"]; !ok {
-		t.Error("the inbound setup still happens for the private-address node")
+	for _, call := range []string{"F4NOP-2", "F4PUB-2", "F4PRI-2"} {
+		if _, ok := partners[call]; !ok {
+			t.Errorf("%s: the inbound setup must still happen", call)
+		}
 	}
 }
 
@@ -140,6 +149,28 @@ func TestPartnerNoticesAutoFailureWarnsRequesterAndSysopOnce(t *testing.T) {
 	n2.Seeded = true
 	if advancePartnerNotices(map[string]partner{"PA4JJ": waiting, "MAN-1": manual}, &n2, prefs, sendSysop, sendRequester, now) {
 		t.Fatal("only failed automatic setups are reported")
+	}
+}
+
+func TestPartnerNoticesNoConnectionAfterTwoDays(t *testing.T) {
+	now := time.Now()
+	auto := []partnerNote{{Text: autoPartnerNote}}
+	partners := map[string]partner{
+		"WAIT-1": {partnerDetails: partnerDetails{Call: "WAIT-1", Host: "w.example", Port: 7300}, RegisteredAt: now.Add(-47 * time.Hour), Notes: auto},
+		"LATE-2": {partnerDetails: partnerDetails{Call: "LATE-2", Contact: "Jan", Email: "j@example.nl", Host: "l.example", Port: 7300}, RegisteredAt: now.Add(-49 * time.Hour), Notes: auto},
+		"HAND-3": {partnerDetails: partnerDetails{Call: "HAND-3", Host: "h.example", Port: 7300}, RegisteredAt: now.Add(-90 * time.Hour)},
+	}
+	notices := readPartnerNotices(t.TempDir())
+	notices.Seeded = true
+	var sysop []string
+	sendSysop := func(c mailContent) error { sysop = append(sysop, c.Subject); return nil }
+	sendRequester := func(string, mailContent) error { return nil }
+	prefs := emailPreferences{PartnerRequests: true}
+	for i := 0; i < 3; i++ {
+		advancePartnerNotices(partners, &notices, prefs, sendSysop, sendRequester, now)
+	}
+	if len(sysop) != 1 || !strings.Contains(sysop[0], "LATE-2") {
+		t.Fatalf("only the automatic partner past two days, once: %v", sysop)
 	}
 }
 

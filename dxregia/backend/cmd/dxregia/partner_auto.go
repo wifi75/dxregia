@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"regexp"
 	"strings"
 	"time"
 )
@@ -96,25 +97,56 @@ func nodeCallFromName(call, name string) string {
 
 // queueAutoPartner mette in coda i dati del nodo: li raccoglie il processo dei partner entro pochi secondi.
 func queueAutoPartner(root string, details partnerDetails) error {
-	return queueAutoPartnerWith(root, details, "")
+	return queueAutoPartnerWith(root, details, "", "")
+}
+
+// autoPartnerAvailable dice se la richiesta verrà configurata in automatico: funzione attiva, nodo non ancora registrato e
+// limite giornaliero non raggiunto. Serve a mostrare la password a chi compila solo quando funzionerà davvero.
+func autoPartnerAvailable(root, call string, now time.Time) bool {
+	settings := readAutoPartner(root)
+	if !settings.Enabled {
+		return false
+	}
+	var partners map[string]partner
+	if data, err := os.ReadFile(filepath.Join(root, ".dxregia-partners.json")); err == nil {
+		if json.Unmarshal(data, &partners) != nil {
+			return false
+		}
+	}
+	if _, exists := partners[strings.ToUpper(strings.TrimSpace(call))]; exists {
+		return false
+	}
+	today := 0
+	for _, entry := range partners {
+		for _, note := range entry.Notes {
+			if note.Text == autoPartnerNote && now.Sub(note.At) < 24*time.Hour {
+				today++
+			}
+		}
+	}
+	return today < settings.DailyLimit
 }
 
 // autoRequest è il file in coda: i dati del nodo e, se il nodo remoto la richiede, la password con cui collegarsi a lui.
 // Il file è privato (0600) e si cancella appena letto; la password non finisce mai nell'elenco delle richieste.
 type autoRequest struct {
 	partnerDetails
-	RemotePassword string `json:",omitempty"`
+	RemotePassword  string `json:",omitempty"` // password del nodo remoto, per collegarsi a lui
+	InboundPassword string `json:",omitempty"` // password per collegarsi a noi, già mostrata a chi ha compilato il modulo
 }
 
-func queueAutoPartnerWith(root string, details partnerDetails, remotePassword string) error {
-	if !details.validate() || !peerPasswordPattern.MatchString(remotePassword) {
+var autoInboundPasswordPattern = regexp.MustCompile("^[A-Za-z0-9]{16,72}$")
+
+func queueAutoPartnerWith(root string, details partnerDetails, remotePassword, inboundPassword string) error {
+	if !details.validate() || !peerPasswordPattern.MatchString(remotePassword) ||
+		inboundPassword != "" && !autoInboundPasswordPattern.MatchString(inboundPassword) {
 		return os.ErrInvalid
 	}
 	dir := filepath.Join(root, "local_data", "dxregia-partners")
 	if err := os.MkdirAll(dir, 0700); err != nil {
 		return err
 	}
-	data, err := json.Marshal(autoRequest{partnerDetails: details, RemotePassword: remotePassword})
+	data, err := json.Marshal(autoRequest{partnerDetails: details, RemotePassword: remotePassword, InboundPassword: inboundPassword})
 	if err != nil {
 		return err
 	}
@@ -134,7 +166,8 @@ func processAutoPartners(root, path string, partners map[string]partner, mailRea
 		data, err := os.ReadFile(file)
 		_ = os.Remove(file) // ogni richiesta si elabora una sola volta
 		var request autoRequest
-		if err != nil || json.Unmarshal(data, &request) != nil || !request.partnerDetails.validate() || !peerPasswordPattern.MatchString(request.RemotePassword) {
+		if err != nil || json.Unmarshal(data, &request) != nil || !request.partnerDetails.validate() || !peerPasswordPattern.MatchString(request.RemotePassword) ||
+			request.InboundPassword != "" && !autoInboundPasswordPattern.MatchString(request.InboundPassword) {
 			continue
 		}
 		details := request.partnerDetails
@@ -163,20 +196,21 @@ func processAutoPartners(root, path string, partners map[string]partner, mailRea
 			log.Printf("Auto partner %s: %v", details.Call, err)
 			continue
 		}
-		password, err := queuePartner(root, details.Call)
+		password, err := queuePartnerWithPassword(root, details.Call, request.InboundPassword)
 		if err != nil {
 			log.Printf("Auto partner %s: %v", details.Call, err)
 			continue
 		}
 		job.Password = password
-		// Oltre all'ingresso, DXRegia si collega al nodo da solo e riprova se il collegamento cade, anche dopo un riavvio (con la
-		// password, se il nodo remoto la richiede). Solo verso indirizzi pubblici.
-		if publicPartnerHost(details.Host) {
+		// Il nodo è pronto in ingresso subito. Il collegamento in uscita parte da solo (e riprova, anche dopo un riavvio) solo se chi
+		// ha compilato il modulo ha indicato la password del suo nodo: altrimenti i tentativi continui verso un nodo non ancora
+		// configurato sono inutili e disturbano. Solo verso indirizzi pubblici.
+		if request.RemotePassword != "" && publicPartnerHost(details.Host) {
 			plan := reconnectPlan{Host: details.Host, Port: details.Port, Password: request.RemotePassword}
 			if err := saveReconnect(root, details.Call, plan); err != nil {
 				log.Printf("Auto partner %s credentials: %v", details.Call, err)
 			}
-		} else {
+		} else if request.RemotePassword != "" {
 			log.Printf("Auto partner %s: indirizzo non pubblico, nessun collegamento in uscita automatico", details.Call)
 		}
 		if err := writePartnerMail(filepath.Join(dir, details.Call+".mail.json"), job); err != nil {

@@ -6,7 +6,16 @@ All notable changes to DXRegia (the `dxregia/` folder) are recorded here. The fo
 
 ## [0.19.2] - 2026-11-29
 
+### Added
+
+- Contact form, "Link my node": after sending, the person sees a configuration card with our node, address, port, their login and the **password in clear** (to copy or download), plus an example DXSpider connection script. The password is created by the server, used for the inbound access and also emailed. It is shown only when the automatic setup will really run (feature on, node not registered yet, daily limit not reached).
+- Email to the sysop when an automatic partner has not connected two days after the form ("nessun collegamento dopo due giorni").
+
 ### Changed
+
+- Automatic setup is inbound first: the node is ready to accept the partner at once. DXRegia no longer dials out every two minutes by default; it connects out (and retries) only when the person gave the password of their own node. Outgoing connections only go to public addresses.
+- Contact page: "Collega il mio nodo" is now the first card and selected by default; "Scrivi al sysop" is the second. The two cards have different colours (green and amber). All new texts exist in the six languages.
+- Contact form layout: the node callsign moved into the "Il tuo nodo" section with a short label (so fields line up), clearer wording for the optional node password, and the browser no longer auto-fills it.
 
 - Partner cards: "Nome del referente" and "Nome della persona" were the same person, so there is now a single field, "Nome del referente". Cards that only had the old "persona" name show it in the new field. The name typed in the public form ("Nome") lands in that field, also when the card is prepared from a request.
 

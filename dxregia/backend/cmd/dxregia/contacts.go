@@ -33,6 +33,25 @@ type contactRequest struct {
 	Auto       bool `json:",omitempty"`
 }
 
+// contactReply è la risposta al modulo: se la configurazione automatica è partita contiene la scheda di collegamento.
+type contactReply struct {
+	Auto     bool
+	Node     string `json:",omitempty"` // nominativo del nostro nodo
+	Host     string `json:",omitempty"`
+	Port     int    `json:",omitempty"`
+	Call     string `json:",omitempty"` // accesso (login) di chi compila
+	Password string `json:",omitempty"`
+}
+
+func contactReplyFor(configPath, call, password string) contactReply {
+	reply := contactReply{Auto: true, Call: call, Password: password}
+	var node nodeConfig
+	if data, err := os.ReadFile(configPath); err == nil && json.Unmarshal(data, &node) == nil {
+		reply.Node, reply.Host, reply.Port = node.Node, node.AdvertisedHost, node.Port
+	}
+	return reply
+}
+
 func registerContacts(ctx context.Context, mux *http.ServeMux, root string, auth *sysopAuth) error {
 	if auth == nil {
 		return nil
@@ -126,10 +145,15 @@ func registerContacts(ctx context.Context, mux *http.ServeMux, root string, auth
 			return
 		}
 		item := contactRequest{contactInput: input, ID: id, ReceivedAt: now, MailStatus: "SMTP non configurato"}
+		reply := contactReply{}
 		if mailer() != nil {
 			item.MailStatus = "In coda"
-			if input.Kind == "partner" && readAutoPartner(root).Enabled && queueAutoPartnerWith(root, input.partnerDetails, remotePassword) == nil {
-				item.Auto = true
+			if input.Kind == "partner" && autoPartnerAvailable(root, input.Call, now) {
+				// La password per collegarsi a noi la crea il server e la vede subito chi compila: con la sua scheda di configurazione.
+				if password, err := randomToken(); err == nil && queueAutoPartnerWith(root, input.partnerDetails, remotePassword, password) == nil {
+					item.Auto = true
+					reply = contactReplyFor(config, input.Call, password)
+				}
 			}
 		}
 		if err := saveContacts(path, append(requests, item)); err != nil {
@@ -137,7 +161,10 @@ func registerContacts(ctx context.Context, mux *http.ServeMux, root string, auth
 			return
 		}
 		requests = append(requests, item)
+		w.Header().Set("Cache-Control", "no-store")
+		w.Header().Set("Content-Type", "application/json")
 		w.WriteHeader(http.StatusAccepted)
+		_ = json.NewEncoder(w).Encode(reply)
 	})
 	mux.HandleFunc("DELETE /api/contact-requests/{id}", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Cache-Control", "no-store")

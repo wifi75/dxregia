@@ -19,9 +19,20 @@ func queuePartner(root, call string) (string, error) {
 }
 
 func queuePartnerCredential(root, call string, resetCCInbound, switchFromIP bool) (string, error) {
-	password, err := randomToken()
-	if err != nil {
-		return "", err
+	return queuePartnerCredentialWith(root, call, "", resetCCInbound, switchFromIP)
+}
+
+// queuePartnerWithPassword abilita l'ingresso con una password già scelta (quella mostrata a chi compila il modulo).
+func queuePartnerWithPassword(root, call, password string) (string, error) {
+	return queuePartnerCredentialWith(root, call, password, false, false)
+}
+
+func queuePartnerCredentialWith(root, call, password string, resetCCInbound, switchFromIP bool) (string, error) {
+	if password == "" {
+		var err error
+		if password, err = randomToken(); err != nil {
+			return "", err
+		}
 	}
 	request := password
 	if resetCCInbound {

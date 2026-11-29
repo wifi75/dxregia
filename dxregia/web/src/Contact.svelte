@@ -2,8 +2,29 @@
   import { dxccFlags } from './dxccFlags'
   import { t, lang, locale } from './i18n.svelte'
 
-  let kind = $state<'message' | 'partner'>('message')
+  let kind = $state<'message' | 'partner'>('partner')
   let remotePassword = $state('')
+  type Reply = { Auto?: boolean; Node?: string; Host?: string; Port?: number; Call?: string; Password?: string }
+  let reply = $state<Reply>()
+  let copied = $state(false)
+  const script = $derived(reply?.Password && reply.Host ? [
+    'connect telnet ' + reply.Host + ' ' + reply.Port,
+    "'login' '" + reply.Call + "'",
+    "'password:' '" + reply.Password + "'",
+    'client ' + (reply.Node ?? '') + ' telnet',
+  ].join('\n') : '')
+  async function copyPassword() {
+    try { await navigator.clipboard.writeText(reply?.Password ?? ''); copied = true; setTimeout(() => copied = false, 2500) } catch { /* si seleziona a mano */ }
+  }
+  function download() {
+    if (!reply) return
+    const lines = [t('cardTitle'), '', t('cardNode') + ': ' + (reply.Node ?? ''), t('cardHost') + ': ' + (reply.Host ?? ''), t('cardPort') + ': ' + (reply.Port ?? ''),
+      t('cardLogin') + ': ' + (reply.Call ?? ''), t('cardPassword') + ': ' + (reply.Password ?? ''), '', t('cardScript') + ':', script, '']
+    const url = URL.createObjectURL(new Blob([lines.join('\n')], { type: 'text/plain;charset=utf-8' }))
+    const link = Object.assign(document.createElement('a'), { href: url, download: 'dxregia-' + (reply.Node ?? 'nodo') + '.txt' })
+    link.click()
+    setTimeout(() => URL.revokeObjectURL(url), 1000)
+  }
   let call = $state('')
   let contact = $state('')
   let email = $state('')
@@ -44,6 +65,7 @@
         problem = result.status === 404 ? t('errUnavailable') : (await result.text()).trim()
         return
       }
+      reply = await result.json().catch(() => undefined)
       sent = true
     } catch {
       problem = t('errServer')
@@ -57,8 +79,29 @@
   <h1>{t('cTitle')}</h1>
   {#if sent}
     <div class="glass-panel done" role="status">
-      <h2>{t('sentTitle')}</h2>
-      <p>{kind === 'partner' ? t('cAutoSent') : t('sentText')}</p>
+      {#if reply?.Auto && reply.Password}
+        <h2>{t('cardTitle')}</h2>
+        <p>{t('cardLead')}</p>
+        <dl class="card">
+          <div><dt>{t('cardNode')}</dt><dd>{reply.Node}</dd></div>
+          <div><dt>{t('cardHost')}</dt><dd>{reply.Host}</dd></div>
+          <div><dt>{t('cardPort')}</dt><dd>{reply.Port}</dd></div>
+          <div><dt>{t('cardLogin')}</dt><dd>{reply.Call}</dd></div>
+          <div class="wide"><dt>{t('cardPassword')}</dt><dd class="secret">{reply.Password}</dd></div>
+        </dl>
+        <div class="actions">
+          <button type="button" onclick={copyPassword}>{copied ? t('cardCopied') : t('cardCopy')}</button>
+          <button type="button" class="secondary" onclick={download}>{t('cardDownload')}</button>
+        </div>
+        <details open>
+          <summary>{t('cardScript')}</summary>
+          <pre>{script}</pre>
+        </details>
+        <p class="hint">{t('cardNote')}</p>
+      {:else}
+        <h2>{t('sentTitle')}</h2>
+        <p>{kind === 'partner' ? t('cAutoSent') : t('sentText')}</p>
+      {/if}
       <a href="/spots">{t('back')}</a>
     </div>
   {:else}
@@ -66,20 +109,20 @@
       <p class="lead">{t('cLead')}</p>
 
       <div class="kinds" role="radiogroup">
-        <label class="kind" class:on={kind === 'message'}>
-          <input type="radio" name="kind" value="message" bind:group={kind} />
-          <strong>{t('cKindMsg')}</strong><span>{t('cKindMsgHint')}</span>
-        </label>
-        <label class="kind" class:on={kind === 'partner'}>
+        <label class="kind partner" class:on={kind === 'partner'}>
           <input type="radio" name="kind" value="partner" bind:group={kind} />
           <strong>{t('cKindPartner')}</strong><span>{t('cKindPartnerHint')}</span>
+        </label>
+        <label class="kind message" class:on={kind === 'message'}>
+          <input type="radio" name="kind" value="message" bind:group={kind} />
+          <strong>{t('cKindMsg')}</strong><span>{t('cKindMsgHint')}</span>
         </label>
       </div>
 
       <fieldset>
         <legend>{t('secYou')}</legend>
-        <div class="grid four">
-          <label>{kind === 'partner' ? t('fNodeCall') : t('fCall')} <input bind:value={call} required maxlength="12" autocapitalize="characters" spellcheck="false" /></label>
+        <div class="grid three">
+          {#if kind === 'message'}<label>{t('fCall')} <input bind:value={call} required maxlength="12" autocapitalize="characters" spellcheck="false" /></label>{/if}
           <label>{t('fName')} <input bind:value={contact} maxlength="120" autocomplete="name" /></label>
           <label>{t('fEmail')} <input bind:value={email} type="email" required maxlength="254" autocomplete="email" /></label>
           <label>{t('fCountry')}
@@ -99,13 +142,14 @@
         <p class="auto" role="note">{t('cAutoNote')}</p>
         <fieldset>
           <legend>{t('secNode')}</legend>
-          <div class="grid three">
+          <div class="grid four">
+            <label>{t('fNodeCall')} <input bind:value={call} required maxlength="12" autocapitalize="characters" spellcheck="false" placeholder="PA4JJ-3" /></label>
             <label>{t('fNodeName')} <input bind:value={name} maxlength="120" required /></label>
             <label>{t('fHost')} <input bind:value={host} maxlength="253" required spellcheck="false" /></label>
             <label>{t('fPort')} <input type="number" bind:value={port} min="1" max="65535" required /></label>
           </div>
           <p class="hint">{t('nodeHelp')}</p>
-          <label>{t('fRemotePass')} <input type="password" bind:value={remotePassword} maxlength="72" pattern="[A-Za-z0-9]*" autocomplete="off" spellcheck="false" /></label>
+          <label>{t('fRemotePass')} <input type="password" bind:value={remotePassword} maxlength="72" pattern="[A-Za-z0-9]*" autocomplete="new-password" spellcheck="false" /></label>
           <p class="hint">{t('fRemotePassHelp')}</p>
         </fieldset>
       {/if}
@@ -130,18 +174,36 @@
   .kind { position: relative; display: grid; gap: 2px; padding: 12px 14px 12px 40px; border: 1.5px solid #b9c9d7; border-radius: 10px; background: #ffffffa6; cursor: pointer; font-weight: 450; }
   .kind input { position: absolute; left: 14px; top: 15px; min-height: auto; width: 16px; height: 16px; accent-color: #214e80; }
   .kind span { color: #485b6d; font-size: .9rem; }
-  .kind.on { border-color: #214e80; background: #e8f1f9; box-shadow: 0 0 0 3px #214e8022; }
+  .kind.partner { border-color: #7fc7a6; background: #eefaf3; }
+  .kind.message { border-color: #e6bd7a; background: #fff6e6; }
+  .kind.partner.on { border-color: #1a7a55; background: #d8f3e5; box-shadow: 0 0 0 3px #1a7a5530; }
+  .kind.message.on { border-color: #b4690e; background: #ffe9c2; box-shadow: 0 0 0 3px #b4690e30; }
+  .kind.partner strong { color: #0f5a3e; }
+  .kind.message strong { color: #8a4f06; }
+  .kind.partner input { accent-color: #1a7a55; }
+  .kind.message input { accent-color: #b4690e; }
   fieldset { display: grid; gap: 8px; margin: 0; padding: 0; border: 0; min-width: 0; }
   legend { padding: 0; margin-bottom: 8px; font-weight: 700; color: #143a60; }
   .grid { display: grid; gap: 10px 12px; }
   .grid.four { grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr)); }
   .grid.three { grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); }
   .hint { color: #485b6d; font-size: .88rem; }
+  .card { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); gap: 10px; margin: 0; }
+  .card div { display: grid; gap: 2px; padding: 10px 12px; border-radius: 8px; background: #fff; border: 1px solid #c9dcec; }
+  .card .wide { grid-column: 1 / -1; background: #fff7d6; border-color: #e0a21a; }
+  .card dt { color: #485b6d; font-size: .82rem; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; }
+  .card dd { margin: 0; font-weight: 700; overflow-wrap: anywhere; }
+  .card .secret { font-family: ui-monospace, Consolas, monospace; font-size: 1.1rem; user-select: all; }
+  .actions { display: flex; flex-wrap: wrap; gap: 10px; }
+  .secondary { background: #fff; color: #143a60; border: 1px solid #214e80; }
+  details pre { margin: 8px 0 0; padding: 10px 12px; border-radius: 8px; background: #14263a; color: #e8f1f9; overflow-x: auto; user-select: all; }
+  summary { cursor: pointer; font-weight: 700; color: #143a60; }
+  .grid { align-items: end; }
   .auto { padding: 12px 14px; border-radius: 10px; border-left: 5px solid #1fa86b; background: #e6f6ee; color: #12301f; font-weight: 600; line-height: 1.45; }
   label { display: grid; gap: 4px; font-weight: 600; min-width: 0; }
   .country { display: flex; align-items: center; gap: 8px; }
   .country img { border: 1px solid #15263826; border-radius: 2px; object-fit: cover; }
-  .country select { flex: 1; }
+  .country select { flex: 1; width: 100%; min-width: 0; }
   input:not([type=radio]), select, textarea { padding: 8px; min-height: 42px; border: 1px solid #aab8c5; border-radius: 6px; font: inherit; font-weight: 450; min-width: 0; }
   button { justify-self: start; }
   :focus-visible { outline: 2px solid #214e80; outline-offset: 2px; }

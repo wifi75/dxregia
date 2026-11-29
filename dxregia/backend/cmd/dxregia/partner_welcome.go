@@ -19,6 +19,7 @@ type partnerNotices struct {
 	Welcomed      map[string]time.Time // partner già segnalato al sysop come nuovo collegato
 	FailureMailed map[string]time.Time // richiedente già avvisato del fallimento
 	FailureWarned map[string]time.Time // sysop già avvisato del fallimento
+	NoConnection  map[string]time.Time // sysop già avvisato: nessun collegamento dopo due giorni
 	Seeded        bool                 // i partner già collegati prima di questa funzione non generano avvisi
 }
 
@@ -39,6 +40,9 @@ func readPartnerNotices(root string) partnerNotices {
 	}
 	if notices.FailureWarned == nil {
 		notices.FailureWarned = map[string]time.Time{}
+	}
+	if notices.NoConnection == nil {
+		notices.NoConnection = map[string]time.Time{}
 	}
 	return notices
 }
@@ -87,6 +91,14 @@ func advancePartnerNotices(partners map[string]partner, notices *partnerNotices,
 				return true
 			}
 		}
+		if entry.FirstConnectedAt == nil && prefs.PartnerRequests && !autoFailed(entry) && autoCreated(entry) && !entry.RegisteredAt.IsZero() && now.Sub(entry.RegisteredAt) >= noConnectionAfter {
+			if _, done := notices.NoConnection[call]; !done {
+				if sendSysop(noConnectionMail(entry, now)) == nil {
+					notices.NoConnection[call] = now
+				}
+				return true
+			}
+		}
 		if entry.FirstConnectedAt != nil && prefs.PartnerRequests {
 			if _, done := notices.Welcomed[call]; !done {
 				if sendSysop(newPartnerMail(entry)) == nil {
@@ -97,6 +109,30 @@ func advancePartnerNotices(partners map[string]partner, notices *partnerNotices,
 		}
 	}
 	return false
+}
+
+// noConnectionAfter: tempo oltre il quale un partner configurato dal modulo che non si è mai collegato va segnalato al sysop.
+const noConnectionAfter = 48 * time.Hour
+
+func autoCreated(entry partner) bool {
+	for _, note := range entry.Notes {
+		if note.Text == autoPartnerNote {
+			return true
+		}
+	}
+	return false
+}
+
+func noConnectionMail(entry partner, now time.Time) mailContent {
+	rows := []mailRow{
+		{"Nodo partner", entry.Call, false},
+		{"Referente", entry.Contact, false},
+		{"Email", entry.Email, false},
+		{"Modulo compilato il", entry.RegisteredAt.UTC().Format("02/01/2006 15:04 UTC"), false},
+		{"Giorni trascorsi", strconv.Itoa(int(now.Sub(entry.RegisteredAt)/(24*time.Hour))), false},
+	}
+	return mailForSysop("DXRegia · "+entry.Call+" non si è ancora collegato", "Nessun collegamento dopo due giorni",
+		"Il partner ha compilato il modulo, il tuo nodo è pronto in ingresso, ma dopo due giorni non si è ancora collegato: probabilmente non ha ancora configurato il suo nodo. Puoi scrivergli o togliere la scheda dai Nodi partner.", rows, "")
 }
 
 func newPartnerMail(entry partner) mailContent {
