@@ -138,7 +138,7 @@ type autoRequest struct {
 var autoInboundPasswordPattern = regexp.MustCompile("^[A-Za-z0-9]{16,72}$")
 
 func queueAutoPartnerWith(root string, details partnerDetails, remotePassword, inboundPassword string) error {
-	if !details.validate() || !peerPasswordPattern.MatchString(remotePassword) ||
+	if !details.validate() || !hasNodeSuffix(details.Call) || !peerPasswordPattern.MatchString(remotePassword) ||
 		inboundPassword != "" && !autoInboundPasswordPattern.MatchString(inboundPassword) {
 		return os.ErrInvalid
 	}
@@ -166,7 +166,7 @@ func processAutoPartners(root, path string, partners map[string]partner, mailRea
 		data, err := os.ReadFile(file)
 		_ = os.Remove(file) // ogni richiesta si elabora una sola volta
 		var request autoRequest
-		if err != nil || json.Unmarshal(data, &request) != nil || !request.partnerDetails.validate() || !peerPasswordPattern.MatchString(request.RemotePassword) ||
+		if err != nil || json.Unmarshal(data, &request) != nil || !request.partnerDetails.validate() || !hasNodeSuffix(request.partnerDetails.Call) || !peerPasswordPattern.MatchString(request.RemotePassword) ||
 			request.InboundPassword != "" && !autoInboundPasswordPattern.MatchString(request.InboundPassword) {
 			continue
 		}

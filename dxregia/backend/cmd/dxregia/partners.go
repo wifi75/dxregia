@@ -65,6 +65,11 @@ type partner struct {
 
 var partnerHost = regexp.MustCompile("^[a-zA-Z0-9]([a-zA-Z0-9.-]*[a-zA-Z0-9])?$")
 
+// hasNodeSuffix dice se l'indicativo ha il suffisso del nodo (VE9SC-1): senza è l'utente, non il nodo, e un nodo nuovo non si crea così.
+func hasNodeSuffix(call string) bool {
+	return callsign.MatchString(call) && strings.Contains(call, "-")
+}
+
 func (d *partnerDetails) validate() bool {
 	d.Call = strings.ToUpper(strings.TrimSpace(d.Call))
 	d.Name = strings.TrimSpace(d.Name)
@@ -243,8 +248,9 @@ func registerPartners(ctx context.Context, mux *http.ServeMux, root string, auth
 		}
 		decoder := json.NewDecoder(http.MaxBytesReader(w, r.Body, 8192))
 		decoder.DisallowUnknownFields()
-		if decoder.Decode(&input) != nil || decoder.Decode(new(any)) != io.EOF || !input.partnerDetails.validate() || len(input.Note) > 4000 {
-			http.Error(w, "Controlla indicativo, host, porta, email e lunghezza dei campi.", http.StatusBadRequest)
+		if decoder.Decode(&input) != nil || decoder.Decode(new(any)) != io.EOF || !input.partnerDetails.validate() || len(input.Note) > 4000 ||
+			r.Method == http.MethodPost && !hasNodeSuffix(input.Call) {
+			http.Error(w, "Controlla indicativo (il nodo vuole il suffisso, ad esempio VE9SC-1), host, porta, email e lunghezza dei campi.", http.StatusBadRequest)
 			return
 		}
 		if input.RemotePassword != nil && !peerPasswordPattern.MatchString(*input.RemotePassword) {

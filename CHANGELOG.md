@@ -2,6 +2,10 @@
 
 All notable changes to DXRegia (the `dxregia/` folder) are recorded here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/). The upstream engine keeps its own history in `Changes`.
 
+## 0.19.13 - 2026-11-30
+
+- Un nodo nuovo non si crea più senza suffisso (VE9SC-1): il modulo pubblico, la coda automatica e il pulsante «Aggiungi» del pannello lo rifiutano. I nodi già registrati non cambiano.
+
 ## 0.19.12 - 2026-11-30
 
 - Modulo «Collegati a DXRegia»: l'indicativo del nodo va scritto completo, con il suffisso (ad esempio VE9SC-1). Il modulo lo controlla prima dell'invio e il server rifiuta quello senza suffisso, che è l'indicativo dell'utente e non del nodo.

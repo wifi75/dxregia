@@ -836,7 +836,7 @@
         <form onsubmit={save}>
           <div class="fields">
             <label>Indicativo del nodo (SSID incluso)
-              <input bind:value={form.Call} maxlength="12" placeholder="EA7JXH-6" aria-describedby="partner-call-hint" readonly={Boolean(selected?.RenameBlocked)} required />
+              <input bind:value={form.Call} maxlength="12" placeholder="EA7JXH-6" pattern={selected ? undefined : '[A-Za-z0-9]+[0-9][A-Za-z0-9]+-([1-9]|1[0-5])'} title="EA7JXH-6" aria-describedby="partner-call-hint" readonly={Boolean(selected?.RenameBlocked)} required />
             </label>
             <label>Nome del nodo <input bind:value={form.Name} maxlength="120" /></label>
             <label>Nome del referente <input bind:value={form.Contact} maxlength="120" autocomplete="off" placeholder="Es. Anthony" /></label>

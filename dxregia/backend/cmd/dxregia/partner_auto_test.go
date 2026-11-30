@@ -151,26 +151,26 @@ func TestAutoPartnerLeavesExistingDisabledAndLimitedRequestsToTheSysop(t *testin
 		t.Fatal("an existing node must never be touched")
 	}
 
-	_ = queueAutoPartner(root, autoDetails("G1AAA"))
+	_ = queueAutoPartner(root, autoDetails("G1AAA-1"))
 	processAutoPartners(root, path, partners, false, time.Now())
-	if _, ok := partners["G1AAA"]; ok {
+	if _, ok := partners["G1AAA-1"]; ok {
 		t.Fatal("without working mail there is nobody to send the password to")
 	}
 
 	if err := writeAutoPartner(root, autoPartnerSettings{Enabled: false, DailyLimit: 5}); err != nil {
 		t.Fatal(err)
 	}
-	_ = queueAutoPartner(root, autoDetails("G1AAA"))
+	_ = queueAutoPartner(root, autoDetails("G1AAA-1"))
 	processAutoPartners(root, path, partners, true, time.Now())
-	if _, ok := partners["G1AAA"]; ok {
+	if _, ok := partners["G1AAA-1"]; ok {
 		t.Fatal("disabled setting ignored")
 	}
 
 	if err := writeAutoPartner(root, autoPartnerSettings{Enabled: true, DailyLimit: 1}); err != nil {
 		t.Fatal(err)
 	}
-	_ = queueAutoPartner(root, autoDetails("G1AAA"))
-	_ = queueAutoPartner(root, autoDetails("G2BBB"))
+	_ = queueAutoPartner(root, autoDetails("G1AAA-1"))
+	_ = queueAutoPartner(root, autoDetails("G2BBB-1"))
 	processAutoPartners(root, path, partners, true, time.Now())
 	auto := 0
 	for _, entry := range partners {
@@ -207,5 +207,17 @@ func TestRemovePartnerFilesCleansUpAndAsksMojoToRevokeAccess(t *testing.T) {
 	}
 	if _, err := os.Stat(filepath.Join(dir, "N2KI.remove")); err != nil {
 		t.Error("Mojo was not asked to revoke the account")
+	}
+}
+
+func TestNewNodeNeedsItsSuffix(t *testing.T) {
+	for call, want := range map[string]bool{"VE9SC-1": true, "PA4JJ-15": true, "VE9SC": false, "VE9SC-0": false, "VE9SC-16": false, "VE9SC-": false} {
+		if hasNodeSuffix(call) != want {
+			t.Errorf("%s: want %v", call, want)
+		}
+	}
+	root := autoRoot(t)
+	if queueAutoPartner(root, autoDetails("F4NOS")) == nil {
+		t.Fatal("a node without suffix must not be queued")
 	}
 }

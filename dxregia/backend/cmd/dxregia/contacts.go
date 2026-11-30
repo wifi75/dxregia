@@ -123,7 +123,7 @@ func registerContacts(ctx context.Context, mux *http.ServeMux, root string, auth
 		}
 		if input.Kind == "partner" {
 			input.Call = nodeCallFromName(input.Call, input.Name)
-			if !strings.Contains(input.Call, "-") {
+			if !hasNodeSuffix(input.Call) {
 				// Senza suffisso è l'indicativo dell'utente, non quello del nodo: la richiesta sarebbe inutilizzabile.
 				http.Error(w, "Scrivi l'indicativo completo del nodo con il suffisso, ad esempio VE9SC-1.", http.StatusBadRequest)
 				return
