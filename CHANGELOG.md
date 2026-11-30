@@ -2,6 +2,10 @@
 
 All notable changes to DXRegia (the `dxregia/` folder) are recorded here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/). The upstream engine keeps its own history in `Changes`.
 
+## 0.19.12 - 2026-11-30
+
+- Modulo «Collegati a DXRegia»: l'indicativo del nodo va scritto completo, con il suffisso (ad esempio VE9SC-1). Il modulo lo controlla prima dell'invio e il server rifiuta quello senza suffisso, che è l'indicativo dell'utente e non del nodo.
+
 ## 0.19.11 - 2026-11-29
 
 - Nodo in una lista di blocco: nella scheda del partner compare «Accetta questo nodo». Lo toglie dagli elenchi (con copia di sicurezza in una cartella che il motore non legge), fa rileggere gli elenchi senza riavvio e la preparazione automatica riparte da sola.

@@ -226,7 +226,7 @@ const it = {
   fNodeName: 'Nome del nodo', fHost: 'Host o indirizzo IP', fPort: 'Porta Telnet',
   fMessage: 'Messaggio', fNotes: 'Note per il sysop (facoltative)', send: 'Invia richiesta', sending: 'Invio in corso…',
   sentTitle: 'Richiesta inviata', sentText: 'Il sysop la consulta e ti risponde all’indirizzo indicato. Ti abbiamo mandato anche una email di conferma.',
-  back: 'Torna agli spot', errUnavailable: 'Il modulo non è disponibile su questo nodo.', errServer: 'Il server non risponde. Riprova tra poco.',
+  back: 'Torna agli spot', errUnavailable: 'Il modulo non è disponibile su questo nodo.', errServer: 'Il server non risponde. Riprova tra poco.', errNodeCall: 'Scrivi l’indicativo completo del nodo con il suffisso, ad esempio VE9SC-1 (numero da 1 a 15). L’indicativo senza suffisso è quello dell’utente, non del nodo.',
 }
 export type Key = keyof typeof it
 type Catalog = Record<Key, string>
@@ -458,7 +458,7 @@ const en: Catalog = {
   fNodeName: 'Node name', fHost: 'Host or IP address', fPort: 'Telnet port',
   fMessage: 'Message', fNotes: 'Notes for the sysop (optional)', send: 'Send request', sending: 'Sending…',
   sentTitle: 'Request sent', sentText: 'The sysop will review it and reply to the address you gave. We also sent you a confirmation email.',
-  back: 'Back to spots', errUnavailable: 'The form is not available on this node.', errServer: 'The server is not responding. Try again shortly.',
+  back: 'Back to spots', errUnavailable: 'The form is not available on this node.', errServer: 'The server is not responding. Try again shortly.', errNodeCall: 'Enter the full node callsign with its suffix, for example VE9SC-1 (number 1 to 15). A callsign without suffix is the user, not the node.',
 }
 
 const es: Catalog = {
@@ -688,7 +688,7 @@ const es: Catalog = {
   fNodeName: 'Nombre del nodo', fHost: 'Host o dirección IP', fPort: 'Puerto Telnet',
   fMessage: 'Mensaje', fNotes: 'Notas para el sysop (opcional)', send: 'Enviar solicitud', sending: 'Enviando…',
   sentTitle: 'Solicitud enviada', sentText: 'El sysop la revisará y te responderá a la dirección indicada. También te hemos enviado un correo de confirmación.',
-  back: 'Volver a los spots', errUnavailable: 'El formulario no está disponible en este nodo.', errServer: 'El servidor no responde. Inténtalo de nuevo en breve.',
+  back: 'Volver a los spots', errUnavailable: 'El formulario no está disponible en este nodo.', errServer: 'El servidor no responde. Inténtalo de nuevo en breve.', errNodeCall: 'Escribe el indicativo completo del nodo con su sufijo, por ejemplo VE9SC-1 (número de 1 a 15). Sin sufijo es el del usuario, no el del nodo.',
 }
 
 const de: Catalog = {
@@ -918,7 +918,7 @@ const de: Catalog = {
   fNodeName: 'Name des Knotens', fHost: 'Host oder IP-Adresse', fPort: 'Telnet-Port',
   fMessage: 'Nachricht', fNotes: 'Hinweise für den Sysop (optional)', send: 'Anfrage senden', sending: 'Wird gesendet…',
   sentTitle: 'Anfrage gesendet', sentText: 'Der Sysop prüft sie und antwortet an die angegebene Adresse. Wir haben dir auch eine Bestätigungs-E-Mail geschickt.',
-  back: 'Zurück zu den Spots', errUnavailable: 'Das Formular ist auf diesem Knoten nicht verfügbar.', errServer: 'Der Server antwortet nicht. Versuche es gleich noch einmal.',
+  back: 'Zurück zu den Spots', errUnavailable: 'Das Formular ist auf diesem Knoten nicht verfügbar.', errServer: 'Der Server antwortet nicht. Versuche es gleich noch einmal.', errNodeCall: 'Gib das vollständige Rufzeichen des Knotens mit Suffix an, z. B. VE9SC-1 (Zahl 1 bis 15). Ohne Suffix ist es das des Benutzers, nicht des Knotens.',
 }
 
 const fr: Catalog = {
@@ -1148,7 +1148,7 @@ const fr: Catalog = {
   fNodeName: 'Nom du nœud', fHost: 'Hôte ou adresse IP', fPort: 'Port Telnet',
   fMessage: 'Message', fNotes: 'Notes pour le sysop (facultatif)', send: 'Envoyer la demande', sending: 'Envoi en cours…',
   sentTitle: 'Demande envoyée', sentText: 'Le sysop l’examine et te répond à l’adresse indiquée. Nous t’avons aussi envoyé un e-mail de confirmation.',
-  back: 'Retour aux spots', errUnavailable: 'Le formulaire n’est pas disponible sur ce nœud.', errServer: 'Le serveur ne répond pas. Réessaie dans un instant.',
+  back: 'Retour aux spots', errUnavailable: 'Le formulaire n’est pas disponible sur ce nœud.', errServer: 'Le serveur ne répond pas. Réessaie dans un instant.', errNodeCall: 'Saisis l’indicatif complet du nœud avec son suffixe, par exemple VE9SC-1 (nombre de 1 à 15). Sans suffixe, c’est celui de l’utilisateur, pas du nœud.',
 }
 
 const pt: Catalog = {
@@ -1378,7 +1378,7 @@ const pt: Catalog = {
   fNodeName: 'Nome do nó', fHost: 'Host ou endereço IP', fPort: 'Porta Telnet',
   fMessage: 'Mensagem', fNotes: 'Notas para o sysop (opcional)', send: 'Enviar pedido', sending: 'A enviar…',
   sentTitle: 'Pedido enviado', sentText: 'O sysop analisa-o e responde para o endereço indicado. Enviámos-te também um e-mail de confirmação.',
-  back: 'Voltar aos spots', errUnavailable: 'O formulário não está disponível neste nó.', errServer: 'O servidor não responde. Tenta de novo daqui a pouco.',
+  back: 'Voltar aos spots', errUnavailable: 'O formulário não está disponível neste nó.', errServer: 'O servidor não responde. Tenta de novo daqui a pouco.', errNodeCall: 'Escreve o indicativo completo do nó com o sufixo, por exemplo VE9SC-1 (número de 1 a 15). Sem sufixo é o do utilizador, não o do nó.',
 }
 
 export const locales: Record<string, Catalog> = { it, en, es, de, fr, pt }
