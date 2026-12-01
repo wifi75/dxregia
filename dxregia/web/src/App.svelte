@@ -13,6 +13,7 @@
   import Spots from './Spots.svelte'
   import ClusterStats from './ClusterStats.svelte'
   import Contact from './Contact.svelte'
+  import Clocks from './Clocks.svelte'
   import Mobile from './Mobile.svelte'
   import { trackPortalPresence } from './portalPresence'
   import type { SpotView } from './spotTools'
@@ -111,6 +112,7 @@
     <a href="/contatti" aria-current={contactPage ? 'page' : undefined}>{publicPortal ? t('navContact') : 'Contatti'}</a>
     {#if publicPortal && registrationOpen}<a href="/registrazione" aria-current={registerPage || confirmPage ? 'page' : undefined}>{t('navRegister')}</a>{/if}
   </nav>
+  {#if publicPortal}<Clocks />{/if}
   {#if publicPortal && !toolPage}
     <button class="tool" type="button" aria-pressed={soundOn()} title={soundOn() ? t('soundOn') : t('soundOff')} aria-label={soundOn() ? t('soundOn') : t('soundOff')} onclick={toggleSound}>
       <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">

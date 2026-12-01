@@ -647,3 +647,9 @@ Secondo manifest `admin.webmanifest` (id e scope `/admin`), scelto da uno script
 Su richiesta del proprietario sono state tolte da tutti i commit di `main` le righe di coautore dell'assistente (git filter-repo, alberi identici, tag e release ricreati sugli stessi nomi). Gli identificativi dei commit e dei tag sono cambiati: copia completa del vecchio repo in `%TEMP%\dxregia-backup.git` (temporanea). Le branch `dxregia-*-validation` non sono state toccate. `/opt/dxregia/revision` sul server può citare un vecchio identificativo senza conseguenze. Regola: nei commit non si nomina mai l'assistente.
 
 Caso ED1ZAJ-5 (22:20 UTC): il suo nodo accetta la connessione TCP sulla porta 8000 ma non risponde con «login:», quindi il tentativo in uscita non diventa sessione; probabile nodo remoto fermo. Nessun intervento sul cluster.
+
+## 2026-12-01 — Suffisso del nodo e orologi
+
+- Il modulo «Collegati» e il pannello rifiutano un nodo nuovo senza suffisso (0.19.12–0.19.13). Un canadese (VE9SC) aveva mandato due richieste con nome incompleto: deve rifare la richiesta con il suffisso; poi eliminare la vecchia scheda `VE9SC`.
+- 0.19.14: orologi UTC e locale nell'intestazione pubblica. Proposto ma non scelto il resto delle idee prese da 9M2PJU-2 (vedi TASK.md).
+- Cartella locale `SEGRETI-USB/` (esclusa da Git, con la chiave SSH del server): non va mai pubblicata.
