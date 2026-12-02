@@ -21,21 +21,6 @@ KillMode=process
 # Rete di sicurezza: dopo un arresto pulito, senza keep-engine recente, il motore non deve restare acceso.
 ExecStopPost=/bin/sh -c '[ "$$SERVICE_RESULT" = success ] || exit 0; [ -z "$$(find /var/lib/dxregia/keep-engine -mmin -10 2>/dev/null)" ] || exit 0; p=$$(cat /var/lib/dxregia/mojo/local_data/dxregia-engine.pid 2>/dev/null); [ -n "$$p" ] && grep -q cluster.pl /proc/$$p/cmdline 2>/dev/null && kill $$p; exit 0'
 NoNewPrivileges=true
-# Rafforzamento: il servizio non deve poter toccare il resto del sistema. Dati e motore stanno in /var/lib/dxregia.
-PrivateTmp=true
-ProtectHome=true
-ProtectSystem=full
-ProtectKernelTunables=true
-ProtectKernelModules=true
-ProtectKernelLogs=true
-ProtectControlGroups=true
-ProtectClock=true
-RestrictSUIDSGID=true
-RestrictNamespaces=true
-LockPersonality=true
-RestrictRealtime=true
-CapabilityBoundingSet=
-AmbientCapabilities=
 
 [Install]
 WantedBy=multi-user.target
