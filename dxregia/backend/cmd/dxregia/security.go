@@ -199,6 +199,9 @@ func secure(next http.Handler) http.Handler {
 		h.Set("Referrer-Policy", "strict-origin-when-cross-origin")
 		h.Set("Permissions-Policy", "camera=(), microphone=(), geolocation=(), payment=(), usb=(), interest-cohort=()")
 		h.Set("Cross-Origin-Opener-Policy", "same-origin")
+		if strings.HasPrefix(r.URL.Path, "/api/") {
+			h.Set("Cache-Control", "no-store") // di base niente cache per i dati dell'API; chi serve dati pubblici lo cambia
+		}
 		if secureRequest(r) {
 			h.Set("Strict-Transport-Security", "max-age=31536000")
 		}

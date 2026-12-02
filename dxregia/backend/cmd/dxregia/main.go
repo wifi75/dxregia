@@ -151,7 +151,11 @@ func main() {
 	mux.HandleFunc("GET /api/listener", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
 		w.Header().Set("Cache-Control", "no-store")
-		if err := json.NewEncoder(w).Encode(checkListener(r.Context(), activeTarget.Load().(string))); err != nil {
+		status := checkListener(r.Context(), activeTarget.Load().(string))
+		if auth == nil || !auth.allowed(r) {
+			status.Address = "" // l'indirizzo interno del motore non serve ai visitatori
+		}
+		if err := json.NewEncoder(w).Encode(status); err != nil {
 			log.Print(err)
 		}
 	})

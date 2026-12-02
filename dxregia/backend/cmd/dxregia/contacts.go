@@ -25,6 +25,9 @@ type contactInput struct {
 	RemotePassword string `json:",omitempty"`
 }
 
+// contactRetention è per quanto si conservano le richieste ricevute dal modulo di contatto.
+const contactRetention = 180 * 24 * time.Hour
+
 type contactRequest struct {
 	contactInput
 	ID         string
@@ -68,15 +71,30 @@ func registerContacts(ctx context.Context, mux *http.ServeMux, root string, auth
 		return err
 	}
 	var lock sync.Mutex
+	// Le richieste contengono email e messaggi di estranei: si tengono per il tempo utile a rispondere, poi si cancellano.
+	purge := func() {
+		lock.Lock()
+		defer lock.Unlock()
+		kept := slices.DeleteFunc(slices.Clone(requests), func(item contactRequest) bool {
+			return time.Since(item.ReceivedAt) > contactRetention && item.MailStatus != "In coda"
+		})
+		if len(kept) != len(requests) && saveContacts(path, kept) == nil {
+			requests = kept
+		}
+	}
+	purge()
 	{
 		go func() {
 			timer := time.NewTicker(30 * time.Second)
 			defer timer.Stop()
-			for {
+			for tick := 0; ; tick++ {
 				select {
 				case <-ctx.Done():
 					return
 				case <-timer.C:
+					if tick%2880 == 2879 { // circa una volta al giorno
+						purge()
+					}
 					m := mailer()
 					if m == nil {
 						continue

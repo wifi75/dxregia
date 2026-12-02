@@ -174,6 +174,17 @@ func registerUsers(mux *http.ServeMux, root string, auth *sysopAuth) {
 	items := map[string]registration{}
 	if data, err := os.ReadFile(path); err == nil {
 		_ = json.Unmarshal(data, &items)
+		// Email e dati di chi non ha mai completato la registrazione non servono: si cancellano dopo 30 giorni.
+		cleaned := false
+		for call, item := range items {
+			if item.Status != regDone && item.Status != regQueued && time.Since(item.RequestedAt) > 30*24*time.Hour {
+				delete(items, call)
+				cleaned = true
+			}
+		}
+		if cleaned {
+			_ = saveRegistrations(path, items)
+		}
 	}
 	var lock sync.Mutex
 	save := func() {
