@@ -196,9 +196,16 @@ func wrap76(s string) string {
 	return out.String() + s + "\r\n"
 }
 
+// headerSafe toglie a capo e caratteri nulli dai valori che finiscono nelle intestazioni dell'email.
+func headerSafe(v string) string {
+	return strings.NewReplacer("\r", "", "\n", "", "\x00", "").Replace(v)
+}
+
 // buildMessage produce le alternative testo e HTML, con l'icona incorporata nella parte HTML.
 func buildMessage(from, to, replyTo string, c mailContent) string {
 	boundary := "dxregia-" + fmt.Sprintf("%x", len(c.HTML)*31+len(c.Text))
+	// Nelle intestazioni non può entrare un a capo: chiuderebbe la riga e permetterebbe di aggiungerne altre (Bcc, ecc.).
+	from, to, replyTo = headerSafe(from), headerSafe(to), headerSafe(replyTo)
 	var m strings.Builder
 	fmt.Fprintf(&m, "From: %s\r\nTo: %s\r\n", from, to)
 	if replyTo != "" {

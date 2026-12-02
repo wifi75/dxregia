@@ -35,10 +35,10 @@ Il certificato HTTPS sta sul proxy, non su DXRegia. Perché DXRegia sappia che i
 
 | Intestazione | Serve per | HAProxy |
 | --- | --- | --- |
-| `X-Forwarded-For` (o `CF-Connecting-IP`) | Limite di richieste per indirizzo e registro della pagina Sicurezza | `option forwardfor`; in OPNsense la spunta «X-Forwarded-For header» del Backend Pool |
+| `X-Forwarded-For` | Limite di richieste per indirizzo e registro della pagina Sicurezza | `option forwardfor`; in OPNsense la spunta «X-Forwarded-For header» del Backend Pool |
 | `X-Forwarded-Proto: https` | Cookie sysop Secure, HSTS e controllo HTTPS in Gestione > Sicurezza | Regola `http-request set-header` con `X-Forwarded-Proto https`, agganciata al backend (campo «Select Rules») |
 
-Senza il primo il limite per indirizzo non si applica; senza il secondo i cookie non sono marcati Secure. Dopo la modifica, Gestione > Sicurezza deve mostrare «Connessione cifrata (HTTPS)» in verde.
+DXRegia legge solo l'ultimo valore di `X-Forwarded-For`, cioè quello aggiunto dal proxy. Dietro Cloudflare imposta `DXREGIA_TRUST_CLOUDFLARE=on` in `/etc/dxregia.env`: solo allora si usa `CF-Connecting-IP` (con un proxy qualsiasi sarebbe falsificabile). Senza il primo il limite per indirizzo non si applica; senza il secondo i cookie non sono marcati Secure. Dopo la modifica, Gestione > Sicurezza deve mostrare «Connessione cifrata (HTTPS)» in verde.
 
 ## Glossario
 

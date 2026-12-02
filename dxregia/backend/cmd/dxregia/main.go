@@ -21,6 +21,17 @@ import (
 	"time"
 )
 
+// noDirectoryListing non mostra l'elenco dei file di una cartella (per esempio /assets/): serve solo i file veri.
+func noDirectoryListing(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if strings.HasSuffix(r.URL.Path, "/") && r.URL.Path != "/" {
+			http.NotFound(w, r)
+			return
+		}
+		next.ServeHTTP(w, r)
+	})
+}
+
 type listenerStatus struct {
 	Address   string    `json:"address"`
 	State     string    `json:"state"`
@@ -188,7 +199,7 @@ func main() {
 	mux.HandleFunc("GET /{$}", func(w http.ResponseWriter, r *http.Request) {
 		http.Redirect(w, r, "/spots", http.StatusFound)
 	})
-	files := http.FileServer(http.Dir(*web))
+	files := noDirectoryListing(http.FileServer(http.Dir(*web)))
 	// I file in /assets hanno il codice nel nome e non cambiano mai; il resto va ricontrollato ad ogni apertura.
 	mux.HandleFunc("GET /", func(w http.ResponseWriter, r *http.Request) {
 		if strings.HasSuffix(r.URL.Path, ".webmanifest") {

@@ -59,6 +59,18 @@ func writeAutoPartner(root string, settings autoPartnerSettings) error {
 	return os.Rename(tmp.Name(), autoPartnerPath(root))
 }
 
+// reservedBlocks sono gli intervalli che non sono Internet pubblica: rete locale «this», documentazione, test, riservati,
+// broadcast e le forme IPv6 che contengono un indirizzo IPv4 (traduzione NAT64, 6to4, Teredo).
+var reservedBlocks = func() []*net.IPNet {
+	var blocks []*net.IPNet
+	for _, cidr := range []string{"0.0.0.0/8", "192.0.0.0/24", "192.0.2.0/24", "198.18.0.0/15", "198.51.100.0/24", "203.0.113.0/24", "240.0.0.0/4",
+		"64:ff9b::/96", "64:ff9b:1::/48", "100::/64", "2001::/32", "2001:db8::/32", "2002::/16"} {
+		_, block, _ := net.ParseCIDR(cidr)
+		blocks = append(blocks, block)
+	}
+	return blocks
+}()
+
 // partnerHostLookup risolve i nomi: si cambia nei test.
 var partnerHostLookup = net.LookupIP
 
@@ -79,6 +91,11 @@ func publicPartnerHost(host string) bool {
 		}
 		if v4 := ip.To4(); v4 != nil && v4[0] == 100 && v4[1]&0xC0 == 64 { // 100.64.0.0/10, rete condivisa degli operatori
 			return false
+		}
+		for _, block := range reservedBlocks {
+			if block.Contains(ip) {
+				return false
+			}
 		}
 	}
 	return true

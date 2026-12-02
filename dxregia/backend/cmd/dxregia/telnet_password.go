@@ -139,7 +139,7 @@ func (a *sysopAuth) registerWebPasswordChange(mux *http.ServeMux) {
 		}
 		a.session, a.pendingKey, a.factorOK = "", "", false
 		http.SetCookie(w, &http.Cookie{Name: sysopCookie, Path: "/", MaxAge: -1, HttpOnly: true,
-			Secure: r.TLS != nil, SameSite: http.SameSiteStrictMode})
+			Secure: secureRequest(r), SameSite: http.SameSiteStrictMode})
 		w.WriteHeader(http.StatusNoContent)
 	})
 }

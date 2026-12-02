@@ -35,13 +35,50 @@ func TestSecurityHeadersAndHSTSBehindProxy(t *testing.T) {
 func TestClientIPOnlyTrustsLocalProxies(t *testing.T) {
 	request := httptest.NewRequest("GET", "/", nil)
 	request.RemoteAddr = "10.0.0.2:1"
-	request.Header.Set("CF-Connecting-IP", "198.51.100.7")
+	request.Header.Set("X-Forwarded-For", "192.0.2.1, 198.51.100.7")
 	if got, known := clientIP(request); got != "198.51.100.7" || !known {
-		t.Fatalf("behind a proxy: %s", got)
+		t.Fatalf("behind a proxy only the address added by the proxy counts: %s", got)
 	}
 	request.RemoteAddr = "203.0.113.9:1"
 	if got, known := clientIP(request); got != "203.0.113.9" || !known {
 		t.Fatalf("spoofed header must be ignored: %s", got)
+	}
+}
+
+func TestClientIPIgnoresSpoofableHeaders(t *testing.T) {
+	request := httptest.NewRequest("GET", "/", nil)
+	request.RemoteAddr = "10.0.0.2:1"
+	request.Header.Set("CF-Connecting-IP", "198.51.100.7")
+	request.Header.Set("X-Real-IP", "198.51.100.8")
+	request.Header.Set("X-Forwarded-For", "203.0.113.5")
+	if got, _ := clientIP(request); got != "203.0.113.5" {
+		t.Fatalf("CF-Connecting-IP and X-Real-IP must be ignored by default: %s", got)
+	}
+	t.Setenv("DXREGIA_TRUST_CLOUDFLARE", "on")
+	if got, _ := clientIP(request); got != "198.51.100.7" {
+		t.Fatalf("CF-Connecting-IP is trusted only when enabled: %s", got)
+	}
+}
+
+func TestMailHeadersCannotCarryLineBreaks(t *testing.T) {
+	crlf := "\r\n"
+	message := buildMessage("a@b.test", "x@y.test"+crlf+"Bcc: evil@z.test", "r@y.test\nX: 1", mailContent{Subject: "s" + crlf + "Bcc: e@z.test", Text: "t", HTML: "h"})
+	head := message[:strings.Index(message, crlf+crlf)]
+	for _, line := range strings.Split(head, crlf) {
+		if strings.HasPrefix(line, "Bcc:") || strings.HasPrefix(line, "X:") {
+			t.Fatalf("header injected: %q", line)
+		}
+	}
+}
+
+func TestPublicPartnerHostRefusesReservedRanges(t *testing.T) {
+	for _, host := range []string{"127.0.0.1", "10.1.2.3", "0.1.2.3", "240.0.0.1", "198.18.0.5", "::1", "fd00::1", "2002:c0a8:101::1", "64:ff9b::7f00:1", "::ffff:10.0.0.1"} {
+		if publicPartnerHost(host) {
+			t.Errorf("%s must not count as public", host)
+		}
+	}
+	if !publicPartnerHost("8.8.8.8") {
+		t.Error("8.8.8.8 is public")
 	}
 }
 

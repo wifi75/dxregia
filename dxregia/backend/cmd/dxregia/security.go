@@ -5,6 +5,7 @@ import (
 	"net"
 	"net/http"
 	"net/url"
+	"os"
 	"strings"
 	"sync"
 	"time"
@@ -28,7 +29,7 @@ func trustedProxy(r *http.Request) bool {
 	return ip != nil && (ip.IsLoopback() || ip.IsPrivate() || ip.IsLinkLocalUnicast())
 }
 
-// clientIP è l'indirizzo del visitatore, anche dietro un proxy fidato (HAProxy, Cloudflare, nginx). Il secondo valore
+// clientIP è l'indirizzo del visitatore, anche dietro un proxy fidato (HAProxy, nginx, Cloudflare con DXREGIA_TRUST_CLOUDFLARE=on). Il secondo valore
 // è falso quando la richiesta viene da un proxy che non dichiara l'indirizzo del visitatore: in quel caso l'unico
 // indirizzo noto è quello del proxy, uguale per tutti, e non si può usare per limitare le richieste.
 func clientIP(r *http.Request) (string, bool) {
@@ -37,11 +38,14 @@ func clientIP(r *http.Request) (string, bool) {
 		host = r.RemoteAddr
 	}
 	if trustedProxy(r) {
-		for _, name := range []string{"CF-Connecting-IP", "X-Real-IP"} {
-			if ip := net.ParseIP(strings.TrimSpace(r.Header.Get(name))); ip != nil {
+		// CF-Connecting-IP è fidato solo se il sito sta davvero dietro Cloudflare (DXREGIA_TRUST_CLOUDFLARE=on): un proxy
+		// comune non lo toglie dalle richieste, e chiunque potrebbe scegliersi l'indirizzo per aggirare i limiti.
+		if os.Getenv("DXREGIA_TRUST_CLOUDFLARE") == "on" {
+			if ip := net.ParseIP(strings.TrimSpace(r.Header.Get("CF-Connecting-IP"))); ip != nil {
 				return ip.String(), true
 			}
 		}
+		// Si legge l'ultimo valore di X-Forwarded-For: è quello aggiunto dal proxy fidato, mentre i precedenti li scrive il client.
 		parts := strings.Split(r.Header.Get("X-Forwarded-For"), ",")
 		if ip := net.ParseIP(strings.TrimSpace(parts[len(parts)-1])); ip != nil {
 			return ip.String(), true
