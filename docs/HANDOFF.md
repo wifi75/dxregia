@@ -664,7 +664,7 @@ Verificato: file dei segreti creati 0600 in cartella 0700 (`StateDirectoryMode`,
 
 ## 2026-12-02 — Revisione del codice e correzioni
 
-Revisione dei commit `85ec755e..HEAD` (suffisso del nodo, orologi, verifica di sicurezza) con sei angoli di ricerca e verifica dei candidati. Correzioni fatte nell'albero di lavoro, **non ancora committate né rilasciate**:
+Revisione dei commit `85ec755e..HEAD` (suffisso del nodo, orologi, verifica di sicurezza) con sei angoli di ricerca e verifica dei candidati. Correzioni rilasciate nella 0.19.15:
 
 - `security.go`: `X-Forwarded-For` si legge su tutte le righe. HAProxy (`option forwardfor`) aggiunge la propria riga dopo quella del client e `Header.Get` leggeva la prima, quindi il visitatore sceglieva il proprio indirizzo e poteva spegnere i limiti. Prova: `TestClientIPReadsEveryForwardedForLine`.
 - `partner_rename.go`: la rinomina richiede il suffisso come la creazione (prima aggirava la regola).
@@ -685,4 +685,4 @@ Limiti e scelte lasciate al proprietario:
 - Non toccati perché lievi: l'indirizzo del motore, nascosto prima dell'accesso, compare nella scheda Telnet della dashboard solo al controllo successivo (fino a 30 secondi dopo l'accesso); una richiesta automatica messa in coda da una versione precedente senza suffisso viene scartata senza avviso (finestra di pochi secondi all'aggiornamento).
 - `dxregia.exe` resta nella cronologia dei tag `v0.19.13` e `v0.19.14`: toglierlo richiede di riscrivere la storia e rifare il force push dei tag, non fatto.
 
-Prossimo passo: committare le correzioni, collaudo Linux, release 0.19.15; provare nel browser il modulo con uno spazio dopo il suffisso e la registrazione con il locator.
+Prossimo passo: aggiornare il server dal pannello; provare nel browser il modulo con uno spazio dopo il suffisso e la registrazione con il locator.
