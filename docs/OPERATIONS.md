@@ -85,6 +85,10 @@ Per impostare la conservazione sulla versione nativa, aggiungi le variabili desi
 
 La conservazione lascia fuori l’archivio spot, il database utenti, le configurazioni, le email ancora in coda e il file di avvio attivo. Prima di abilitare la cancellazione, salva le copie dei periodi che vuoi conservare.
 
+Due cancellazioni non si possono spegnere, perché riguardano dati di chi non è utente del nodo: le richieste del modulo di contatto (email e messaggio) si eliminano dopo 180 giorni, anche se ancora «In coda», e le registrazioni mai completate dopo 30 giorni, all’avvio e poi ogni giorno. Le registrazioni completate e quelle in attesa di Mojo restano.
+
+Dietro un proxy locale (HAProxy, nginx) l’indirizzo del visitatore, usato per i limiti di richieste e per il registro Sicurezza, si legge da `X-Forwarded-For` (vale l’ultimo valore di tutte le righe). `X-Real-IP` non si legge. Dietro Cloudflare imposta `DXREGIA_TRUST_CLOUDFLARE=on` per usare `CF-Connecting-IP`. Se il proxy non dichiara l’indirizzo, i limiti per indirizzo non si applicano.
+
 Il flusso live amministrativo usa ID con epoca e sequenza. Alla riconnessione con Last-Event-ID, invia subito un aggiornamento se il client è indietro e la dashboard rilegge la fotografia corrente. Il feed pubblico usa un ETag e risponde 304 quando la fotografia è identica. Le sequenze ripartono a ogni processo e la ripresa restituisce lo stato disponibile al momento della richiesta.
 
 
