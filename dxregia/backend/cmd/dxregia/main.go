@@ -32,6 +32,36 @@ func noDirectoryListing(next http.Handler) http.Handler {
 	})
 }
 
+// uncachedErrors toglie la cache a ogni risposta d'errore: la cache lunga dei file in /assets non deve far restare per un anno un 404.
+type uncachedErrors struct{ http.ResponseWriter }
+
+func (w uncachedErrors) WriteHeader(code int) {
+	if code >= 400 {
+		w.Header().Set("Cache-Control", "no-store")
+	}
+	w.ResponseWriter.WriteHeader(code)
+}
+
+// Unwrap lascia a http.ResponseController l'accesso al writer vero.
+func (w uncachedErrors) Unwrap() http.ResponseWriter { return w.ResponseWriter }
+
+// staticFiles serve il sito compilato. I file in /assets hanno il codice nel nome e non cambiano mai; il resto va ricontrollato
+// ad ogni apertura.
+func staticFiles(dir string) http.HandlerFunc {
+	files := noDirectoryListing(http.FileServer(http.Dir(dir)))
+	return func(w http.ResponseWriter, r *http.Request) {
+		if strings.HasSuffix(r.URL.Path, ".webmanifest") {
+			w.Header().Set("Content-Type", "application/manifest+json")
+		}
+		if strings.HasPrefix(r.URL.Path, "/assets/") {
+			w.Header().Set("Cache-Control", "public, max-age=31536000, immutable")
+		} else {
+			w.Header().Set("Cache-Control", "no-cache")
+		}
+		files.ServeHTTP(uncachedErrors{w}, r)
+	}
+}
+
 type listenerStatus struct {
 	Address   string    `json:"address"`
 	State     string    `json:"state"`
@@ -203,19 +233,7 @@ func main() {
 	mux.HandleFunc("GET /{$}", func(w http.ResponseWriter, r *http.Request) {
 		http.Redirect(w, r, "/spots", http.StatusFound)
 	})
-	files := noDirectoryListing(http.FileServer(http.Dir(*web)))
-	// I file in /assets hanno il codice nel nome e non cambiano mai; il resto va ricontrollato ad ogni apertura.
-	mux.HandleFunc("GET /", func(w http.ResponseWriter, r *http.Request) {
-		if strings.HasSuffix(r.URL.Path, ".webmanifest") {
-			w.Header().Set("Content-Type", "application/manifest+json")
-		}
-		if strings.HasPrefix(r.URL.Path, "/assets/") {
-			w.Header().Set("Cache-Control", "public, max-age=31536000, immutable")
-		} else {
-			w.Header().Set("Cache-Control", "no-cache")
-		}
-		files.ServeHTTP(w, r)
-	})
+	mux.HandleFunc("GET /", staticFiles(*web))
 	httpPort, err := loadWebPort(*webPortFile, *port)
 	if err != nil {
 		log.Fatalf("Load HTTP port: %v", err)

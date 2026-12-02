@@ -4,3 +4,5 @@
 **/.dxregia-sysop
 **/local
 **/local_data
+**/*.exe
+dxregia/backend/dxregia

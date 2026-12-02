@@ -60,11 +60,11 @@ func writeAutoPartner(root string, settings autoPartnerSettings) error {
 }
 
 // reservedBlocks sono gli intervalli che non sono Internet pubblica: rete locale «this», documentazione, test, riservati,
-// broadcast e le forme IPv6 che contengono un indirizzo IPv4 (traduzione NAT64, 6to4, Teredo).
+// broadcast e le forme IPv6 che contengono un indirizzo IPv4 (traduzione NAT64, 6to4, Teredo, IPv4 compatibile, SIIT).
 var reservedBlocks = func() []*net.IPNet {
 	var blocks []*net.IPNet
 	for _, cidr := range []string{"0.0.0.0/8", "192.0.0.0/24", "192.0.2.0/24", "198.18.0.0/15", "198.51.100.0/24", "203.0.113.0/24", "240.0.0.0/4",
-		"64:ff9b::/96", "64:ff9b:1::/48", "100::/64", "2001::/32", "2001:db8::/32", "2002::/16"} {
+		"64:ff9b::/96", "64:ff9b:1::/48", "100::/64", "2001::/32", "2001:db8::/32", "2002::/16", "::/96", "::ffff:0:0:0/96", "fec0::/10"} {
 		_, block, _ := net.ParseCIDR(cidr)
 		blocks = append(blocks, block)
 	}

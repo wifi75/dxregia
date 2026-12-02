@@ -2,6 +2,16 @@
 
 All notable changes to DXRegia (the `dxregia/` folder) are recorded here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/). The upstream engine keeps its own history in `Changes`.
 
+## Non rilasciato
+
+- Sicurezza (verifica del 2 dicembre): l'indirizzo del visitatore si legge solo da `X-Forwarded-For` (tutte le righe, vale l'ultimo valore, quello del proxy) e, dietro Cloudflare, da `CF-Connecting-IP` con `DXREGIA_TRUST_CLOUDFLARE=on`. `X-Real-IP` non si legge più: un proxy che manda l'indirizzo solo lì (ad esempio nginx) deve scriverlo in `X-Forwarded-For`, altrimenti i limiti per indirizzo non si applicano.
+- Sicurezza: niente elenco delle cartelle, intestazioni email senza a capo, indirizzi riservati esclusi dai nodi con collegamento automatico (ora anche `::/96`, SIIT e `fec0::/10`), `Cache-Control: no-store` su `/api/`, indirizzo interno del motore nascosto ai visitatori. Un 404 su `/assets/` non resta più in cache per un anno.
+- Dati personali: le richieste del modulo di contatto si cancellano dopo 180 giorni (anche se ancora «In coda») e le registrazioni mai completate dopo 30 giorni, all'avvio e poi ogni giorno.
+- Il pannello non perde più l'avviso «richieste nuove» dopo la pulizia automatica delle richieste vecchie.
+- Rinominare un nodo non aggira più la regola del suffisso.
+- Modulo pubblico: il suffisso del nodo può essere seguito da uno spazio (tastiere del telefono). I campi «password che chiede il mio nodo» e «locator» della registrazione non bloccano più l'invio: il controllo HTML era scritto in un modo che Svelte alterava.
+- Tolto dal repository `dxregia/backend/dxregia.exe` (17 MB, finito per errore nel commit della 0.19.13); un `go build` nella cartella backend non lo rimette in Git.
+
 ## 0.19.14 - 2026-12-01
 
 - Intestazione pubblica: orologio UTC e orologio locale del visitatore.

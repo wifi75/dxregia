@@ -46,7 +46,9 @@ func clientIP(r *http.Request) (string, bool) {
 			}
 		}
 		// Si legge l'ultimo valore di X-Forwarded-For: è quello aggiunto dal proxy fidato, mentre i precedenti li scrive il client.
-		parts := strings.Split(r.Header.Get("X-Forwarded-For"), ",")
+		// HAProxy (option forwardfor) aggiunge il proprio valore come riga di intestazione separata, dopo quella del client:
+		// Header.Get leggerebbe la prima riga, cioè quella falsificabile, quindi si uniscono tutte le righe.
+		parts := strings.Split(strings.Join(r.Header.Values("X-Forwarded-For"), ","), ",")
 		if ip := net.ParseIP(strings.TrimSpace(parts[len(parts)-1])); ip != nil {
 			return ip.String(), true
 		}

@@ -58,6 +58,10 @@ func renamePartner(root, path string, partners map[string]partner, from, to stri
 		return partner{}, http.StatusBadRequest, "Indicativo non valido."
 	}
 	to = d.Call
+	if !hasNodeSuffix(to) {
+		// Rinominare non deve aggirare la regola del suffisso: un nodo con l'indicativo dell'utente non si crea nemmeno così.
+		return partner{}, http.StatusBadRequest, "Il nuovo indicativo deve avere il suffisso del nodo, ad esempio VE9SC-1."
+	}
 	entry, ok := partners[from]
 	if !ok || !callsign.MatchString(from) || len(from) > 12 {
 		return partner{}, http.StatusNotFound, "Nodo non trovato."

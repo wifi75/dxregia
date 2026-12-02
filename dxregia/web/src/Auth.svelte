@@ -108,6 +108,12 @@
       if (requests.ok) {
         requestList = (await requests.json()) ?? []
         requestsTotal = requestList.length
+        // La pulizia automatica toglie le richieste vecchie: le lette non possono superare il totale, altrimenti le prossime
+        // richieste nuove non risulterebbero non lette.
+        if (seen > requestsTotal) {
+          seen = requestsTotal
+          try { localStorage.setItem('dxregia-requests-seen', String(seen)) } catch { /* solo una comodità */ }
+        }
       }
       if (node.ok) nodeCall = (await node.json()).node || ''
       if (listener.ok) listenerOk = (await listener.json()).state === 'ready'

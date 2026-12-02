@@ -148,7 +148,7 @@
         <fieldset>
           <legend>{t('secNode')}</legend>
           <div class="grid four">
-            <label>{t('fNodeCall')} <input bind:value={call} required maxlength="12" autocapitalize="characters" spellcheck="false" placeholder="PA4JJ-3" pattern={'[A-Za-z0-9]+[0-9][A-Za-z0-9]+-([1-9]|1[0-5])'} title={t('errNodeCall')} /></label>
+            <label>{t('fNodeCall')} <input bind:value={call} required maxlength="12" autocapitalize="characters" spellcheck="false" placeholder="PA4JJ-3" pattern={'\\s*[A-Za-z0-9]+[0-9][A-Za-z0-9]+-([1-9]|1[0-5])\\s*'} title={t('errNodeCall')} /></label>
             <label>{t('fNodeName')} <input bind:value={name} maxlength="120" required /></label>
             <label>{t('fHost')} <input bind:value={host} maxlength="253" required spellcheck="false" /></label>
             <label>{t('fPort')} <input type="number" bind:value={port} min="1" max="65535" required /></label>
@@ -156,7 +156,7 @@
           <p class="hint">{t('nodeHelp')}</p>
           <label class="check"><input type="checkbox" bind:checked={nodeAsksPassword} /> {t('fRemotePassAsk')}</label>
           {#if nodeAsksPassword}
-            <label>{t('fRemotePass')} <input type="password" bind:value={remotePassword} required maxlength="72" pattern="[A-Za-z0-9]{1,72}" autocomplete="new-password" spellcheck="false" /></label>
+            <label>{t('fRemotePass')} <input type="password" bind:value={remotePassword} required maxlength="72" pattern={'[A-Za-z0-9]{1,72}'} autocomplete="new-password" spellcheck="false" /></label>
           {/if}
           <p class="hint">{t('fRemotePassHelp')}</p>
         </fieldset>

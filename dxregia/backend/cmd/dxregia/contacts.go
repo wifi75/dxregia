@@ -76,7 +76,9 @@ func registerContacts(ctx context.Context, mux *http.ServeMux, root string, auth
 		lock.Lock()
 		defer lock.Unlock()
 		kept := slices.DeleteFunc(slices.Clone(requests), func(item contactRequest) bool {
-			return time.Since(item.ReceivedAt) > contactRetention && item.MailStatus != "In coda"
+			// Anche quelle ancora «In coda»: restano in coda solo se la posta è stata tolta o le preferenze non si leggono, e i dati
+			// di un estraneo non devono restare per sempre.
+			return time.Since(item.ReceivedAt) > contactRetention
 		})
 		if len(kept) != len(requests) && saveContacts(path, kept) == nil {
 			requests = kept

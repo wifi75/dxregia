@@ -32,6 +32,7 @@ func TestRenamePartner(t *testing.T) {
 	}{
 		{"Q1QQQ-2", "Q1QQQ-2", http.StatusBadRequest},
 		{"Q1QQQ-2", "no good", http.StatusBadRequest},
+		{"Q1QQQ-2", "Q7QQQ", http.StatusBadRequest}, // senza suffisso non si rinomina
 		{"Q1QQQ-2", "Q2QQQ-2", http.StatusConflict},
 		{"Q3QQQ-2", "Q4QQQ-2", http.StatusConflict},
 		{"Q9QQQ-2", "Q4QQQ-2", http.StatusNotFound},

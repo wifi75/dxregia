@@ -1,0 +1,3 @@
+# Eseguibili compilati a mano con «go build» nella cartella backend: non si versionano (le release le costruisce la CI).
+/backend/dxregia
+/backend/dxregia.exe

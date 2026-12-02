@@ -166,6 +166,21 @@ func nodeCallOf(root string) string {
 	return node.Node
 }
 
+// registrationRetention è per quanto si tengono email e dati di chi non ha mai completato la registrazione.
+const registrationRetention = 30 * 24 * time.Hour
+
+// expireRegistrations toglie le registrazioni mai completate dopo registrationRetention e dice se ne ha tolta qualcuna.
+func expireRegistrations(items map[string]registration, now time.Time) bool {
+	removed := false
+	for call, item := range items {
+		if item.Status != regDone && item.Status != regQueued && now.Sub(item.RequestedAt) > registrationRetention {
+			delete(items, call)
+			removed = true
+		}
+	}
+	return removed
+}
+
 func registerUsers(mux *http.ServeMux, root string, auth *sysopAuth) {
 	if root == "" || auth == nil {
 		return
@@ -174,17 +189,6 @@ func registerUsers(mux *http.ServeMux, root string, auth *sysopAuth) {
 	items := map[string]registration{}
 	if data, err := os.ReadFile(path); err == nil {
 		_ = json.Unmarshal(data, &items)
-		// Email e dati di chi non ha mai completato la registrazione non servono: si cancellano dopo 30 giorni.
-		cleaned := false
-		for call, item := range items {
-			if item.Status != regDone && item.Status != regQueued && time.Since(item.RequestedAt) > 30*24*time.Hour {
-				delete(items, call)
-				cleaned = true
-			}
-		}
-		if cleaned {
-			_ = saveRegistrations(path, items)
-		}
 	}
 	var lock sync.Mutex
 	save := func() {
@@ -192,6 +196,18 @@ func registerUsers(mux *http.ServeMux, root string, auth *sysopAuth) {
 			log.Printf("Save registrations: %v", err)
 		}
 	}
+	// Email e dati di chi non ha mai completato la registrazione non servono: si cancellano dopo 30 giorni, all'avvio e poi
+	// ogni giorno, perché il servizio può restare acceso per mesi.
+	var sweep func()
+	sweep = func() {
+		lock.Lock()
+		if expireRegistrations(items, time.Now()) {
+			save()
+		}
+		lock.Unlock()
+		time.AfterFunc(24*time.Hour, sweep)
+	}
+	sweep()
 	decode := func(w http.ResponseWriter, r *http.Request, into any) bool {
 		if r.Header.Get("Content-Type") != "application/json" {
 			http.Error(w, "Formato non valido.", http.StatusUnsupportedMediaType)

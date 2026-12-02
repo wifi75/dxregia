@@ -56,3 +56,7 @@ L'elenco fisso di impronte SHA-256 per decidere se `Local.pm` si può sostituire
 ## 2026-11-22 — Il motore sopravvive al riavvio del servizio web
 
 Per non interrompere Telnet e i collegamenti a ogni aggiornamento del solo pannello, il motore gira in un gruppo di processi proprio e il nuovo servizio lo adotta, invece di spostare il motore in una seconda unità systemd. Scartata la seconda unità: il pannello non gira come root e non potrebbe riavviarla, e avvio, sorveglianza e impostazioni vanno riscritti. Il motore si lascia attivo solo se l'aggiornamento non cambia il motore o il suo hook (`keep-engine`); in ogni altro caso tutto si riavvia come prima. Windows e Docker non cambiano.
+
+## 2026-12-02 — Dati personali dei moduli e indirizzo del visitatore
+
+Le richieste del modulo di contatto (email e messaggio di estranei) si cancellano dopo 180 giorni e le registrazioni mai completate dopo 30, all'avvio e poi ogni giorno, senza un'impostazione per spegnerle: sono dati di chi non è un utente del nodo e non servono oltre il tempo utile a rispondere. La conservazione facoltativa del 2026-11-19 resta, e riguarda solo log, debug e storico email. L'indirizzo del visitatore, per i limiti di richieste e per il registro Sicurezza, si legge solo da `X-Forwarded-For` (ultimo valore di tutte le righe) e da `CF-Connecting-IP` quando `DXREGIA_TRUST_CLOUDFLARE=on`; `X-Real-IP` non si legge più perché un proxy comune non lo toglie e chiunque potrebbe sceglierselo. Scartato: fidarsi di tutte le intestazioni, che permetteva di aggirare i limiti.

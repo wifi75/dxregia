@@ -60,6 +60,26 @@ func TestClientIPIgnoresSpoofableHeaders(t *testing.T) {
 	}
 }
 
+func TestClientIPReadsEveryForwardedForLine(t *testing.T) {
+	// HAProxy aggiunge il proprio X-Forwarded-For come riga separata dopo quella scritta dal client.
+	request := httptest.NewRequest("GET", "/", nil)
+	request.RemoteAddr = "10.0.0.2:1"
+	request.Header.Add("X-Forwarded-For", "6.6.6.6")
+	request.Header.Add("X-Forwarded-For", "203.0.113.50")
+	if got, known := clientIP(request); got != "203.0.113.50" || !known {
+		t.Fatalf("the line added by the proxy must win over the client's own: %s %v", got, known)
+	}
+	request.Header.Set("X-Forwarded-For", "not an address")
+	request.Header.Add("X-Forwarded-For", "203.0.113.51")
+	if got, known := clientIP(request); got != "203.0.113.51" || !known {
+		t.Fatalf("junk in the client's line must not switch the limit off: %s %v", got, known)
+	}
+	request.Header.Del("X-Forwarded-For")
+	if got, known := clientIP(request); got != "10.0.0.2" || known {
+		t.Fatalf("a proxy that declares nothing leaves the visitor unknown: %s %v", got, known)
+	}
+}
+
 func TestMailHeadersCannotCarryLineBreaks(t *testing.T) {
 	crlf := "\r\n"
 	message := buildMessage("a@b.test", "x@y.test"+crlf+"Bcc: evil@z.test", "r@y.test\nX: 1", mailContent{Subject: "s" + crlf + "Bcc: e@z.test", Text: "t", HTML: "h"})
@@ -72,13 +92,16 @@ func TestMailHeadersCannotCarryLineBreaks(t *testing.T) {
 }
 
 func TestPublicPartnerHostRefusesReservedRanges(t *testing.T) {
-	for _, host := range []string{"127.0.0.1", "10.1.2.3", "0.1.2.3", "240.0.0.1", "198.18.0.5", "::1", "fd00::1", "2002:c0a8:101::1", "64:ff9b::7f00:1", "::ffff:10.0.0.1"} {
+	for _, host := range []string{"127.0.0.1", "10.1.2.3", "0.1.2.3", "240.0.0.1", "198.18.0.5", "::1", "fd00::1", "2002:c0a8:101::1", "64:ff9b::7f00:1", "::ffff:10.0.0.1",
+		"::7f00:1", "::a00:1", "::ffff:0:7f00:1", "fec0::1"} {
 		if publicPartnerHost(host) {
 			t.Errorf("%s must not count as public", host)
 		}
 	}
-	if !publicPartnerHost("8.8.8.8") {
-		t.Error("8.8.8.8 is public")
+	for _, host := range []string{"8.8.8.8", "2606:4700:4700::1111", "::ffff:8.8.8.8"} {
+		if !publicPartnerHost(host) {
+			t.Errorf("%s is public", host)
+		}
 	}
 }
 

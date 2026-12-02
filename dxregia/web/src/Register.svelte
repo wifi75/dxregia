@@ -65,7 +65,7 @@
           <input bind:value={qth} required maxlength="100" autocomplete="address-level2" disabled={busy} />
         </label>
         <label>{t('regLocator')}
-          <input bind:value={locator} required maxlength="6" pattern="[A-Ra-r]{2}[0-9]{2}([A-Xa-x]{2})?" placeholder="JN55TE" autocapitalize="characters" spellcheck="false" style:text-transform="uppercase" disabled={busy} />
+          <input bind:value={locator} required maxlength="6" pattern={'[A-Ra-r]{2}[0-9]{2}([A-Xa-x]{2})?'} placeholder="JN55TE" autocapitalize="characters" spellcheck="false" style:text-transform="uppercase" disabled={busy} />
         </label>
       </div>
       <label>{t('regEmail')}
