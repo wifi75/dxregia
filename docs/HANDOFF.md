@@ -689,7 +689,7 @@ Limiti e scelte lasciate al proprietario:
 - `X-Real-IP` non si legge più (scelta della verifica di sicurezza): chi ha un proxy che manda l'indirizzo solo lì perde i limiti per indirizzo. Documentato nel CHANGELOG, il codice non cambia.
 - I prefissi NAT64, 6to4 e Teredo restano rifiutati per intero: su una rete DNS64 un nodo con il solo indirizzo IPv4 perde il collegamento automatico in uscita (registrato nel log). Caso raro, non toccato.
 - Non toccati perché lievi: l'indirizzo del motore, nascosto prima dell'accesso, compare nella scheda Telnet della dashboard solo al controllo successivo (fino a 30 secondi dopo l'accesso); una richiesta automatica messa in coda da una versione precedente senza suffisso viene scartata senza avviso (finestra di pochi secondi all'aggiornamento).
-- `dxregia.exe` resta nella cronologia dei tag `v0.19.13` e `v0.19.14`: toglierlo richiede di riscrivere la storia e rifare il force push dei tag, non fatto.
+- `dxregia.exe` nella cronologia: tolto il 2026-12-04, vedi la sezione «Cronologia riscritta» in fondo.
 
 Prossimo passo: aggiornare il server dal pannello; provare nel browser il modulo con uno spazio dopo il suffisso e la registrazione con il locator.
 
@@ -698,3 +698,7 @@ Prossimo passo: aggiornare il server dal pannello; provare nel browser il modulo
 DXRegia 0.20.1 (tag v0.20.1, commit af49199e) è in produzione su dxregia.iu3wjq.com. Gli elementi della 0.20.0 (continenti, filtri rapidi, striscia solare, barra notizie, stella, tema, Nodi partner in uscita/ingresso) sono verificati online con dati reali; l'errore CSP in console è risolto. **Ancora da provare:** stella, filtri e barra notizie da telefono e col tema scuro.
 
 Aperti: togliere `dxregia.exe` dai tag v0.19.13 e v0.19.14 (riscrive la storia, serve conferma); Stephen (VE9SC) deve rinviare il modulo da /contatti con nominativo e suffisso del nodo, poi il sysop cancella la vecchia scheda VE9SC.
+
+## 2026-12-04 — Cronologia riscritta (dxregia.exe)
+
+`dxregia/backend/dxregia.exe` (17 MB, entrato con la 0.19.13) è stato tolto da tutta la cronologia con `git filter-repo --path dxregia/backend/dxregia.exe --invert-paths`, poi force push di `main`, `verifica/sicurezza` e di tutti i tag (v0.19.13–v0.20.1). Il repository passa da 23 a 15 MB. **Gli hash dei commit da `d0085c7c` in poi sono cambiati**: `v0.20.1` ora è `29a5c228` (prima `af49199e`), HEAD `1f9be2bc`. Le vecchie citazioni degli hash in questi documenti riguardano la cronologia precedente. Gli altri rami `dxregia-*-validation` non contenevano il file e non sono cambiati. Un clone esistente va riallineato con `git fetch --all --tags --force` e `git reset --hard origin/main`. Il server di produzione (`sudo dxregia-update`) si è aggiornato a `1f9be2bc6c96` senza problemi, solo pannello, senza riavvio.
