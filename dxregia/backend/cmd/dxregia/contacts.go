@@ -191,6 +191,7 @@ func registerContacts(ctx context.Context, mux *http.ServeMux, root string, auth
 			return
 		}
 		requests = append(requests, item)
+		go notifyTelegramRequest(root, item)
 		w.Header().Set("Cache-Control", "no-store")
 		w.Header().Set("Content-Type", "application/json")
 		w.WriteHeader(http.StatusAccepted)

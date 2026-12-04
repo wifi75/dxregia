@@ -2,12 +2,13 @@
   import { onMount } from 'svelte'
 
   type Command = { Name: string; Description: string; Action: string; Text: string }
-  type View = { Enabled: boolean; TokenSet: boolean; TokenEnd: string; ChatIDs: number[]; Commands: Command[]; Builtins: { Name: string; Description: string }[]; Actions: Record<string, string> }
+  type View = { Enabled: boolean; NotifyDown: boolean; NotifyBack: boolean; NotifyRequest: boolean; NotifySummary: boolean; TokenSet: boolean; TokenEnd: string; ChatIDs: number[]; Commands: Command[]; Builtins: { Name: string; Description: string }[]; Actions: Record<string, string> }
   let { section }: { section: 'config' | 'comandi' } = $props()
 
   let view = $state<View>()
   let enabled = $state(false)
   let token = $state('')
+  let notify = $state({ NotifyDown: false, NotifyBack: false, NotifyRequest: false, NotifySummary: false })
   let chatIDs = $state<number[]>([])
   let commands = $state<Command[]>([])
   let newChat = $state('')
@@ -24,6 +25,7 @@
       if (!response.ok) throw new Error()
       view = await response.json() as View
       enabled = view.Enabled
+      notify = { NotifyDown: view.NotifyDown, NotifyBack: view.NotifyBack, NotifyRequest: view.NotifyRequest, NotifySummary: view.NotifySummary }
       chatIDs = [...view.ChatIDs]
       commands = view.Commands.map(command => ({ ...command, Text: command.Text ?? '' }))
     } catch {
@@ -49,7 +51,7 @@
     busy = true
     message = error = ''
     try {
-      await request('/api/telegram', 'PUT', { Enabled: enabled, Token: token, ChatIDs: chatIDs, Commands: commands }, 8000)
+      await request('/api/telegram', 'PUT', { Enabled: enabled, Token: token, ChatIDs: chatIDs, Commands: commands, ...notify }, 8000)
       token = ''
       message = 'Salvato.'
       await load()
@@ -132,6 +134,14 @@
           {#each found as chat (chat.ID)}
             <p class="found"><span>{chat.Name || 'Chat'} · {chat.ID}</span> <button type="button" class="secondary" onclick={() => addChat(chat.ID)}>Autorizza</button></p>
           {/each}
+        </fieldset>
+        <fieldset disabled={busy}>
+          <legend>Avvisi su Telegram</legend>
+          <label class="choice"><input type="checkbox" bind:checked={notify.NotifyDown} /> Un nodo partner resta scollegato</label>
+          <label class="choice"><input type="checkbox" bind:checked={notify.NotifyBack} /> Un nodo partner torna collegato</label>
+          <label class="choice"><input type="checkbox" bind:checked={notify.NotifyRequest} /> Nuova richiesta o messaggio dal portale</label>
+          <label class="choice"><input type="checkbox" bind:checked={notify.NotifySummary} /> Riepilogo giornaliero del nodo (dopo le 06:00 UTC)</label>
+          <p class="hint">Si sommano alle email e funzionano anche senza server di posta. Gli avvisi partner usano l'attesa in minuti scelta in Server di posta › Email. Servono il bot attivo e una chat autorizzata.</p>
         </fieldset>
         <label class="choice"><input type="checkbox" bind:checked={enabled} /> Bot attivo (risponde ai comandi delle chat autorizzate)</label>
         <div class="row">

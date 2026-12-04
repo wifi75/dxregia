@@ -76,7 +76,7 @@ func summaryMail(partners []string, down []string, counts summaryCounts, now tim
 
 func processDailySummary(root string, snapshot presence, now time.Time) {
 	prefs, err := readEmailPreferences(root)
-	if err != nil || !prefs.DailySummary || !snapshot.PartnerConnect {
+	if err != nil || !snapshot.PartnerConnect || !(prefs.DailySummary || telegramWants(root, "summary")) {
 		return
 	}
 	path := filepath.Join(root, "local_data", "dxregia-summary.json")
@@ -97,7 +97,9 @@ func processDailySummary(root string, snapshot presence, now time.Time) {
 		_ = json.Unmarshal(data, &node)
 	}
 	destination := prefs.destination(node.Email)
-	if mailer == nil || destination == "" {
+	emailWanted := prefs.DailySummary && mailer != nil && destination != ""
+	telegramWanted := telegramWants(root, "summary")
+	if !emailWanted && !telegramWanted {
 		return
 	}
 	var saved map[string]partner
@@ -117,7 +119,15 @@ func processDailySummary(root string, snapshot presence, now time.Time) {
 	}
 	sort.Strings(all)
 	sort.Strings(down)
-	if mailer.sendContent(destination, summaryMail(all, down, countSummaryEvents(root, now), now)) != nil {
+	content := summaryMail(all, down, countSummaryEvents(root, now), now)
+	delivered := false
+	if emailWanted && mailer.sendContent(destination, content) == nil {
+		delivered = true
+	}
+	if telegramWanted && telegramNotify(root, "summary", telegramMailText(content)) {
+		delivered = true
+	}
+	if !delivered {
 		state.RetryAfter = now.Add(30 * time.Minute)
 	} else {
 		state = summaryState{Date: now.UTC().Format("2006-01-02")}

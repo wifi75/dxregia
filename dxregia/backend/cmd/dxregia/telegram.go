@@ -32,6 +32,8 @@ type telegramConfig struct {
 	Token    string
 	ChatIDs  []int64
 	Commands []telegramCommand
+	// Avvisi del nodo: si aggiungono a quelli per email, ciascuno col suo interruttore.
+	NotifyDown, NotifyBack, NotifyRequest, NotifySummary bool
 }
 
 type telegramBuiltin struct{ Name, Description, Action string }
@@ -325,6 +327,7 @@ type telegramView struct {
 	Commands []telegramCommand
 	Builtins []telegramBuiltin
 	Actions  map[string]string
+	NotifyDown, NotifyBack, NotifyRequest, NotifySummary bool
 }
 
 func registerTelegram(ctx context.Context, mux *http.ServeMux, root string, auth *sysopAuth) {
@@ -349,7 +352,8 @@ func registerTelegram(ctx context.Context, mux *http.ServeMux, root string, auth
 			http.Error(w, "Impossibile leggere la configurazione Telegram.", http.StatusInternalServerError)
 			return
 		}
-		view := telegramView{Enabled: cfg.Enabled, TokenSet: cfg.Token != "", ChatIDs: cfg.ChatIDs, Commands: cfg.Commands, Builtins: telegramBuiltins, Actions: telegramActions}
+		view := telegramView{Enabled: cfg.Enabled, TokenSet: cfg.Token != "", ChatIDs: cfg.ChatIDs, Commands: cfg.Commands, Builtins: telegramBuiltins, Actions: telegramActions,
+			NotifyDown: cfg.NotifyDown, NotifyBack: cfg.NotifyBack, NotifyRequest: cfg.NotifyRequest, NotifySummary: cfg.NotifySummary}
 		if view.ChatIDs == nil {
 			view.ChatIDs = []int64{}
 		}
@@ -467,4 +471,77 @@ func nodeSuffix(root string) string {
 		return " " + call
 	}
 	return ""
+}
+
+// telegramNotify invia un avviso alle chat autorizzate se il bot è attivo e l'avviso di quel tipo è acceso.
+// Restituisce true solo se almeno una chat l'ha ricevuto. kind: down, back, request, summary.
+func telegramNotify(root, kind, text string) bool {
+	cfg, err := readTelegramConfig(root)
+	if err != nil || !cfg.Enabled || cfg.Token == "" || len(cfg.ChatIDs) == 0 {
+		return false
+	}
+	if !cfg.wants(kind) {
+		return false
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
+	defer cancel()
+	sent := false
+	for _, chat := range cfg.ChatIDs {
+		if err := telegramSend(ctx, cfg.Token, chat, text); err != nil {
+			log.Printf("Telegram: avviso %s non inviato: %v", kind, err)
+			continue
+		}
+		sent = true
+	}
+	return sent
+}
+
+func (c telegramConfig) wants(kind string) bool {
+	switch kind {
+	case "down":
+		return c.NotifyDown
+	case "back":
+		return c.NotifyBack
+	case "request":
+		return c.NotifyRequest
+	case "summary":
+		return c.NotifySummary
+	}
+	return false
+}
+
+// telegramWants dice se un avviso di quel tipo andrebbe a Telegram (bot attivo e interruttore acceso).
+func telegramWants(root, kind string) bool {
+	cfg, err := readTelegramConfig(root)
+	return err == nil && cfg.Enabled && cfg.Token != "" && len(cfg.ChatIDs) > 0 && cfg.wants(kind)
+}
+
+// telegramMailText ricava il testo dell'avviso dal contenuto già preparato per l'email.
+func telegramMailText(content mailContent) string {
+	text := strings.TrimSpace(content.Subject + "\n\n" + content.Text)
+	if len(text) > 1500 {
+		text = text[:1500] + "…"
+	}
+	return text
+}
+
+func notifyTelegramRequest(root string, request contactRequest) {
+	kind := "Messaggio al sysop"
+	if request.Kind == "partner" {
+		kind = "Richiesta di collegamento tra nodi"
+	}
+	lines := []string{"DXRegia · nuova richiesta", kind, "Indicativo: " + request.Call, "Referente: " + request.Contact}
+	if request.Country != "" {
+		lines = append(lines, "Paese: "+request.Country)
+	}
+	if request.Kind == "partner" {
+		lines = append(lines, fmt.Sprintf("Nodo: %s (%s:%d)", request.Name, request.Host, request.Port))
+	}
+	if message := strings.TrimSpace(request.Message); message != "" {
+		if len(message) > 500 {
+			message = message[:500] + "…"
+		}
+		lines = append(lines, "", message)
+	}
+	telegramNotify(root, "request", strings.Join(lines, "\n"))
 }

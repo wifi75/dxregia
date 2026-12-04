@@ -22,6 +22,10 @@ func processPartnerAlerts(root string, snapshot presence, now time.Time) {
 	if err != nil {
 		return
 	}
+	emailDown, emailBack := prefs.PartnerDown, prefs.PartnerRecovered
+	// Gli avvisi di Telegram accendono lo stesso controllo dei partner, con i loro interruttori.
+	prefs.PartnerDown = prefs.PartnerDown || telegramWants(root, "down")
+	prefs.PartnerRecovered = prefs.PartnerRecovered || telegramWants(root, "back")
 	path := filepath.Join(root, "local_data", "dxregia-partner-outages.json")
 	if !prefs.PartnerDown {
 		if err := os.Remove(path); err != nil && !os.IsNotExist(err) {
@@ -53,10 +57,21 @@ func processPartnerAlerts(root string, snapshot presence, now time.Time) {
 		return
 	}
 	send := func(content mailContent) error {
-		if mailer == nil || destination == "" {
-			return fmt.Errorf("SMTP o destinatario non configurato")
+		kind, emailWanted := "down", emailDown
+		if strings.Contains(content.Subject, "di nuovo collegato") {
+			kind, emailWanted = "back", emailBack
 		}
-		return mailer.sendContent(destination, content)
+		delivered := false
+		if emailWanted && mailer != nil && destination != "" && mailer.sendContent(destination, content) == nil {
+			delivered = true
+		}
+		if telegramWants(root, kind) && telegramNotify(root, kind, telegramMailText(content)) {
+			delivered = true
+		}
+		if !delivered {
+			return fmt.Errorf("avviso non consegnato")
+		}
+		return nil
 	}
 	if advancePartnerAlerts(root, snapshot, now, prefs, partners, outages, send) {
 		if err := writePrivateJSON(path, outages); err != nil {
