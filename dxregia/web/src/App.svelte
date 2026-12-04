@@ -13,6 +13,10 @@
   let themeOpen = $state(false)
   let moreOpen = $state(false)
   const phone = window.matchMedia('(max-width: 640px)').matches
+  // Su schermi larghi i pulsanti di navigazione stanno nella colonna di sinistra della pagina spot.
+  const wideQuery = window.matchMedia('(min-width: 901px)')
+  let wide = $state(wideQuery.matches)
+  wideQuery.addEventListener('change', event => { wide = event.matches })
   // Tira verso il basso dall'inizio della pagina per aggiornarla: nell'app installata (iPhone) il gesto di sistema non c'è.
   let pull = $state(0)
   let pullFrom = 0
@@ -72,6 +76,7 @@
   // Il pannello sysop è solo su /admin; ogni altra pagina è il portale pubblico.
   const publicPortal = !(window.location.pathname === '/admin' || window.location.pathname.startsWith('/admin/') || mobilePage)
   if (publicPortal) trackPortalPresence()
+  const sideNav = $derived(wide && publicPortal && !toolPage)
   const titles = { feed: 'spotsTitle', research: 'spotResearch', alerts: 'radioAlerts', propagation: 'navPropagation', rbn: 'rbnTitle' } as const
   const portalTitle = $derived(t(titles[spotView]))
 
@@ -116,6 +121,21 @@
 {#if pull > 0 && publicPortal}
   <div class="pull" aria-hidden="true" style:transform={'translateY(' + Math.min(pull, 70) / 2 + 'px)'}>{pull >= pullLimit ? 'Rilascia per aggiornare' : 'Tira per aggiornare'}</div>
 {/if}
+{#snippet portalNav()}
+  <nav aria-label="Portale" class="portal-nav" class:vertical={sideNav} class:more-open={moreOpen}>
+    <a href="/spots" aria-current={publicPortal && !toolPage && spotView === 'feed' ? 'page' : undefined} onclick={event => openSpotView(event, 'feed')}>{publicPortal ? t('navSpots') : 'Spot in diretta'}</a>
+    {#if publicPortal}
+      <a class="extra" href="/spots?view=research" aria-current={!toolPage && spotView === 'research' ? 'page' : undefined} onclick={event => openSpotView(event, 'research')}>{t('spotResearch')}</a>
+      <a class="extra" href="/spots?view=alerts" aria-current={!toolPage && spotView === 'alerts' ? 'page' : undefined} onclick={event => openSpotView(event, 'alerts')}>{t('radioAlerts')}</a>
+      <a class="extra" href="/spots?view=propagation" aria-current={!toolPage && spotView === 'propagation' ? 'page' : undefined} onclick={event => openSpotView(event, 'propagation')}>{t('navPropagation')}</a>
+      <a href="/spots?view=rbn" aria-current={!toolPage && spotView === 'rbn' ? 'page' : undefined} onclick={event => openSpotView(event, 'rbn')} class="extra">RBN</a>
+    {/if}
+    {#if publicPortal}<a class="stats-link extra" href="/statistiche" aria-current={statsPage ? 'page' : undefined}>{t('navStats')}</a>{/if}
+    <a href="/contatti" aria-current={contactPage ? 'page' : undefined}>{publicPortal ? t('navContact') : 'Contatti'}</a>
+    {#if publicPortal && registrationOpen}<a href="/registrazione" aria-current={registerPage || confirmPage ? 'page' : undefined}>{t('navRegister')}</a>{/if}
+  </nav>
+{/snippet}
+
 {#if !mobilePage}
 <header>
   <div class="brandline">
@@ -130,18 +150,7 @@
     {/if}
   </div>
   <div class="tools">
-  <nav aria-label="Portale" class:more-open={moreOpen}>
-    <a href="/spots" aria-current={publicPortal && !toolPage && spotView === 'feed' ? 'page' : undefined} onclick={event => openSpotView(event, 'feed')}>{publicPortal ? t('navSpots') : 'Spot in diretta'}</a>
-    {#if publicPortal}
-      <a class="extra" href="/spots?view=research" aria-current={!toolPage && spotView === 'research' ? 'page' : undefined} onclick={event => openSpotView(event, 'research')}>{t('spotResearch')}</a>
-      <a class="extra" href="/spots?view=alerts" aria-current={!toolPage && spotView === 'alerts' ? 'page' : undefined} onclick={event => openSpotView(event, 'alerts')}>{t('radioAlerts')}</a>
-      <a class="extra" href="/spots?view=propagation" aria-current={!toolPage && spotView === 'propagation' ? 'page' : undefined} onclick={event => openSpotView(event, 'propagation')}>{t('navPropagation')}</a>
-      <a href="/spots?view=rbn" aria-current={!toolPage && spotView === 'rbn' ? 'page' : undefined} onclick={event => openSpotView(event, 'rbn')} class="extra">RBN</a>
-    {/if}
-    {#if publicPortal}<a class="stats-link extra" href="/statistiche" aria-current={statsPage ? 'page' : undefined}>{t('navStats')}</a>{/if}
-    <a href="/contatti" aria-current={contactPage ? 'page' : undefined}>{publicPortal ? t('navContact') : 'Contatti'}</a>
-    {#if publicPortal && registrationOpen}<a href="/registrazione" aria-current={registerPage || confirmPage ? 'page' : undefined}>{t('navRegister')}</a>{/if}
-  </nav>
+  {#if !sideNav}{@render portalNav()}{/if}
   {#if publicPortal}<Clocks />{/if}
   {#if publicPortal && !toolPage}
     <button class="tool" type="button" aria-pressed={soundOn()} title={soundOn() ? t('soundOn') : t('soundOff')} aria-label={soundOn() ? t('soundOn') : t('soundOff')} onclick={toggleSound}>
@@ -215,7 +224,7 @@
 {:else if statsPage}
   <ClusterStats />
 {:else if publicPortal}
-  <Spots activePage={spotView} />
+  <Spots activePage={spotView} nav={sideNav ? portalNav : undefined} />
 {:else}
 <main class:phone-main={mobilePage}>
   {#snippet phoneApp()}<Mobile />{/snippet}
@@ -267,6 +276,10 @@
   .page { margin: 0; font-size: 1.25rem; font-weight: 650; line-height: 1; color: #2a516f; white-space: nowrap; }
   .tools { display: flex; align-items: center; gap: .5rem; margin-left: auto; min-width: 0; }
   .more { display: none; }
+  .portal-nav.vertical { display: grid; gap: 4px; padding: 8px; border: 1px solid #b9cbd9; border-radius: 12px; background: #ffffffa8; }
+  .portal-nav.vertical a { display: block; padding: .6rem .85rem; border-radius: 10px; font-weight: 650; color: #234968; text-decoration: none; }
+  .portal-nav.vertical a:hover, .portal-nav.vertical a[aria-current=page] { background: #e7f0f7; color: #143a60; }
+  .portal-nav.vertical .stats-link { background: transparent; }
   .pull { position: fixed; z-index: 60; top: 0; left: 50%; margin: 6px 0 0 -80px; width: 160px; padding: 6px 10px; border-radius: 999px; background: #143a60e6; color: #fff; font-size: .85rem; font-weight: 650; text-align: center; pointer-events: none; }
   @media (max-width: 640px) {
     header { position: relative; flex-wrap: wrap; gap: 2px 6px; padding: calc(5px + env(safe-area-inset-top)) calc(10px + env(safe-area-inset-right)) 5px calc(10px + env(safe-area-inset-left)); backdrop-filter: none; }

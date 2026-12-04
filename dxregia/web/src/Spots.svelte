@@ -19,7 +19,7 @@
   let saveExpiry = $state('')
   let showSave = $state(false)
   let saveError = $state(false)
-  let { activePage }: { activePage: SpotView } = $props()
+  let { activePage, nav }: { activePage: SpotView; nav?: any } = $props()
   let researchOpened = $state(false)
   let RadioAlerts = $state<typeof import('./RadioAlerts.svelte').default>()
   let alertsFailed = $state(false)
@@ -360,37 +360,10 @@
 </script>
 
 <main aria-labelledby="spots-title">
-  <div class="sponsor-slot"><Sponsor /></div>
-  <div hidden={activePage !== 'alerts'}>
-    {#if RadioAlerts}<RadioAlerts {spots} {available} />
-    {:else}<p role="status">{alertsFailed ? t('archiveDown') : t('loading')}</p>{/if}
-  </div>
-  {#if researchOpened}<div hidden={activePage !== 'research'}><SpotResearch {spots} /></div>{/if}
-  {#if activePage === 'rbn'}
-    {#await import('./ReverseBeacon.svelte')}
-      <p role="status">{t('loading')}</p>
-    {:then section}
-      <section.default />
-    {:catch}
-      <p role="status">{t('rbnUnavailable')}</p>
-    {/await}
-  {/if}
-  {#if activePage === 'propagation'}
-    {#await import('./SolarConditions.svelte')}
-      <p role="status">{t('loading')}</p>
-    {:then section}
-      <section.default />
-    {:catch}
-      <p role="status">{t('solarUnavailable')}</p>
-    {/await}
-  {/if}
-  <div hidden={activePage !== 'feed'}>
-  {#if !phone}
-  <div class="infoline">
-  <SolarStrip onOpen={event => { if (event.button === 0 && !event.ctrlKey && !event.metaKey && !event.shiftKey) { event.preventDefault(); history.pushState(null, '', '/spots?view=propagation'); window.dispatchEvent(new PopStateEvent('popstate')) } }} />
-  <NewsTicker expeditions={adxo?.Entries ?? []} />
-  </div>
-  {/if}
+  <div class="shell">
+  <aside class="side">
+    {#if nav}{@render nav()}{/if}
+    <div class="filter-block" hidden={activePage !== 'feed'}>
   <section class="filters glass-panel glass-enter" aria-label={t('filters')}>
     <div class="chip-row">
       <div class="chips" role="group" aria-label={t('bands')}>
@@ -459,7 +432,6 @@
       </div>
     </div>
   </section>
-  {#if watchNote}<p class="spot-timing" role="status">{watchNote}</p>{/if}
   <div class="feed-controls glass-panel" class:folded={!filtersOpen}>
     <label>{t('spotSavedFilters')}
       <select class="button-select" value={selectedFilter} onchange={event => restoreFilter(event.currentTarget.value)}>
@@ -499,6 +471,41 @@
     {/if}
     {#if saveError}<p role="status">{t('spotStorageUnavailable')}</p>{/if}
   </div>
+    </div>
+  </aside>
+  <div class="content">
+  <div class="sponsor-slot"><Sponsor /></div>
+  <div hidden={activePage !== 'alerts'}>
+    {#if RadioAlerts}<RadioAlerts {spots} {available} />
+    {:else}<p role="status">{alertsFailed ? t('archiveDown') : t('loading')}</p>{/if}
+  </div>
+  {#if researchOpened}<div hidden={activePage !== 'research'}><SpotResearch {spots} /></div>{/if}
+  {#if activePage === 'rbn'}
+    {#await import('./ReverseBeacon.svelte')}
+      <p role="status">{t('loading')}</p>
+    {:then section}
+      <section.default />
+    {:catch}
+      <p role="status">{t('rbnUnavailable')}</p>
+    {/await}
+  {/if}
+  {#if activePage === 'propagation'}
+    {#await import('./SolarConditions.svelte')}
+      <p role="status">{t('loading')}</p>
+    {:then section}
+      <section.default />
+    {:catch}
+      <p role="status">{t('solarUnavailable')}</p>
+    {/await}
+  {/if}
+  <div hidden={activePage !== 'feed'}>
+  {#if !phone}
+  <div class="infoline">
+  <SolarStrip onOpen={event => { if (event.button === 0 && !event.ctrlKey && !event.metaKey && !event.shiftKey) { event.preventDefault(); history.pushState(null, '', '/spots?view=propagation'); window.dispatchEvent(new PopStateEvent('popstate')) } }} />
+  <NewsTicker expeditions={adxo?.Entries ?? []} />
+  </div>
+  {/if}
+  {#if watchNote}<p class="spot-timing" role="status">{watchNote}</p>{/if}
   {#if !paused && !reviewing && (automaticCount || automaticPartial)}
     <p class="spot-timing" role="status">
       {#if automaticCount}{t('spotAutoRecovered', { n: automaticCount })}{/if}
@@ -572,6 +579,8 @@
     </section>
   </div>
   </div>
+  </div>
+  </div>
   <div class="foot-gap" aria-hidden="true"></div>
   <footer class="foot">
     {#if views !== undefined}
@@ -606,6 +615,24 @@
 </main>
 
 <style>
+  .shell { display: block; }
+  .side { min-width: 0; }
+  @media (min-width: 901px) {
+    main { max-width: 1700px; }
+    .shell { display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 16px; align-items: start; }
+    .side { position: sticky; top: 10px; max-height: calc(100dvh - 20px); overflow-y: auto; display: grid; gap: 10px; padding-right: 2px; }
+    .filter-block { display: grid; gap: 10px; }
+    .filter-block[hidden] { display: none; }
+    .filters { display: grid; gap: 10px; padding: 10px; margin: 0; }
+    .chip-row { display: grid; gap: 8px; }
+    .chips { flex-wrap: wrap; gap: 5px; }
+    .search { display: block; }
+    .search input { width: 100%; }
+    .feed-controls { margin: 0; }
+    .feed-controls select { width: 100%; }
+    .feed-controls label { width: 100%; }
+    .feed-controls > button { flex: 1 1 auto; }
+  }
   .feed-controls { display: flex; flex-wrap: wrap; align-items: end; gap: 8px; padding: 8px 10px; margin-bottom: 8px; }
   .feed-controls label { display: grid; max-width: 100%; gap: 3px; font-size: .8rem; font-weight: 650; min-width: 0; }
   .feed-controls select, .feed-controls input:not([type=checkbox]), .feed-controls button { min-height: 34px; min-width: 0; }
