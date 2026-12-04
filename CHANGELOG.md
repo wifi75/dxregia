@@ -2,6 +2,10 @@
 
 All notable changes to DXRegia (the `dxregia/` folder) are recorded here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/). The upstream engine keeps its own history in `Changes`.
 
+## 0.22.5 - 2026-12-04
+
+- Pagina spot su PC: la colonna di sinistra è più stretta (188 px) e compatta (pulsanti e filtri più piccoli) e la pagina non ha più il limite di larghezza, così la tabella degli spot usa tutto lo spazio rimasto.
+
 ## 0.22.4 - 2026-12-04
 
 - Pagina spot su PC (schermi da 901 px): i pulsanti Spot in diretta, Ricerca, Allarmi, Propagazione, RBN, Statistiche, Contatti e Registrati e tutti i filtri stanno nella colonna di sinistra; la tabella degli spot usa tutta la larghezza a destra. Sulle altre pagine (Contatti, Registrati, Statistiche) la navigazione resta in alto.
