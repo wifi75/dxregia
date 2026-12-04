@@ -2,6 +2,10 @@
 
 All notable changes to DXRegia (the `dxregia/` folder) are recorded here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/). The upstream engine keeps its own history in `Changes`.
 
+## 0.22.2 - 2026-12-04
+
+- Bot Telegram: scrive nel registro quando inizia ad ascoltare, quando si ferma, quando non riesce a leggere i messaggi e quando ne riceve da una chat non autorizzata.
+
 ## 0.22.1 - 2026-12-04
 
 - Pagina Telegram: campi di testo, elenchi e caselle con lo stesso stile degli altri moduli del pannello (prima comparivano piccoli e senza bordo).
