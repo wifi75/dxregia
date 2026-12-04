@@ -2,6 +2,11 @@
 
 All notable changes to DXRegia (the `dxregia/` folder) are recorded here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/). The upstream engine keeps its own history in `Changes`.
 
+## 0.22.7 - 2026-12-04
+
+- Pagina spot su PC: il banner è largo quanto menu e tabella insieme e sta sopra a entrambi; il menu parte all'altezza della tabella.
+- Bot Telegram, comando /stato: ora conta gli utenti collegati (prima mostrava sempre 0).
+
 ## 0.22.6 - 2026-12-04
 
 - Pagina spot su PC: colonna di sinistra più larga (224 px); la colonna LoTW/eQSL non va più a capo; il banner pubblicitario è più piccolo e centrato.

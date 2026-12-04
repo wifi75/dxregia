@@ -362,7 +362,8 @@
 </script>
 
 <main aria-labelledby="spots-title">
-  <div class="shell">
+  <div class="sponsor-slot"><Sponsor /></div>
+<div class="shell">
   <aside class="side">
     {#if nav}{@render nav()}{/if}
     {#if wide}<SolarStrip onOpen={event => { if (event.button === 0 && !event.ctrlKey && !event.metaKey && !event.shiftKey) { event.preventDefault(); history.pushState(null, '', '/spots?view=propagation'); window.dispatchEvent(new PopStateEvent('popstate')) } }} />{/if}
@@ -477,7 +478,6 @@
     </div>
   </aside>
   <div class="content">
-  <div class="sponsor-slot"><Sponsor /></div>
   <div hidden={activePage !== 'alerts'}>
     {#if RadioAlerts}<RadioAlerts {spots} {available} />
     {:else}<p role="status">{alertsFailed ? t('archiveDown') : t('loading')}</p>{/if}
@@ -623,7 +623,7 @@
   @media (min-width: 901px) {
     main { max-width: none; }
     .shell { display: grid; grid-template-columns: 224px minmax(0, 1fr); gap: 12px; align-items: start; }
-    .side { position: sticky; top: 8px; max-height: calc(100dvh - 16px); overflow-y: auto; display: grid; gap: 8px; scrollbar-width: thin; }
+    .side { margin-top: 26px; position: sticky; top: 8px; max-height: calc(100dvh - 16px); overflow-y: auto; display: grid; gap: 8px; scrollbar-width: thin; }
     .filter-block { display: grid; gap: 8px; }
     .filter-block[hidden] { display: none; }
     .filters { display: grid; gap: 6px; padding: 8px; margin: 0; }

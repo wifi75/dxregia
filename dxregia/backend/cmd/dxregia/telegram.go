@@ -197,7 +197,7 @@ func telegramStatus(root string) string {
 			if channel.State == "normal" {
 				nodes++
 			}
-		case "user":
+		case "user", "telnet", "web":
 			users++
 		}
 	}

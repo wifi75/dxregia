@@ -45,7 +45,7 @@
 {/if}
 
 <style>
-  .sponsor { position: relative; display: flex; align-items: center; gap: 14px; width: min(100%, 720px); margin: 0 auto 10px; padding: 8px 50px 8px 14px; border-radius: 12px; color: #fff; background: linear-gradient(100deg, #0b4a52 0%, #1f7a6d 55%, #38a878 100%); border: 1px solid #ffffff33; box-shadow: 0 6px 18px #0b2a3a40; }
+  .sponsor { position: relative; display: flex; align-items: center; gap: 14px; width: 100%; box-sizing: border-box; margin: 0 0 10px; padding: 8px 50px 8px 14px; border-radius: 12px; color: #fff; background: linear-gradient(100deg, #0b4a52 0%, #1f7a6d 55%, #38a878 100%); border: 1px solid #ffffff33; box-shadow: 0 6px 18px #0b2a3a40; }
   .icon { flex: none; border-radius: 14px; box-shadow: 0 3px 10px #0006; }
   .body { flex: 1; min-width: 0; }
   .head { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin: 0 0 4px; }
