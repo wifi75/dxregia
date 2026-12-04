@@ -17,6 +17,7 @@
   import BackupVerify from './BackupVerify.svelte'
   import Updates from './Updates.svelte'
   import EmailSettings from './EmailSettings.svelte'
+  import Telegram from './Telegram.svelte'
   import PartnerMailHistory from './PartnerMailHistory.svelte'
   import NodeMessage from './NodeMessage.svelte'
   import NodeStartup from './NodeStartup.svelte'
@@ -38,12 +39,13 @@
     { label: 'Nodo', items: [['stato', 'Stato e sessioni'], ['accessi', 'Accessi al nodo'], ['configurazione', 'Configurazione'], ['accesso-web', 'Accesso web'], ['console', 'Console Telnet'], ['opzioni-telnet', 'Opzioni Telnet'], ['messaggio', 'Messaggio e pianificazione'], ['avvio', 'Script di avvio'], ['liste', 'Liste di blocco'], ['hop', 'Hop e filtri']] },
     { label: 'Diagnostica', items: [['log-dxspider', 'Log DXSpider']] },
     { label: 'Collegamenti', items: [['partner', 'Nodi partner'], ['rbn', 'Reverse Beacon Network'], ['email-partner', 'Storico email partner'], ['richieste', 'Richieste ricevute'], ['utenti', 'Utenti registrati']] },
+    { label: 'Telegram', items: [['telegram-config', 'Configurazione'], ['telegram-comandi', 'Gestione comandi']] },
     { label: 'Gestione', items: [['analytics', 'Analytics'], ['posta', 'Server di posta'], ['backup', 'Backup'], ['aggiornamenti', 'Aggiornamenti'], ['sicurezza', 'Sicurezza'], ['password', 'Password']] },
   ] as const
   type Page = typeof groups[number]['items'][number][0]
   let page = $state<Page>('stato')
 
-  const groupColor: Record<string, string> = { Nodo: '#4a9be0', Collegamenti: '#2fc58a', Gestione: '#f0a23a' }
+  const groupColor: Record<string, string> = { Nodo: '#4a9be0', Collegamenti: '#2fc58a', Telegram: '#2aabee', Gestione: '#f0a23a' }
   const readJson = (key: string): Record<string, boolean> => {
     try { return JSON.parse(localStorage.getItem(key) ?? '{}') } catch { return {} }
   }
@@ -389,6 +391,10 @@
           <NodeLists />
         {:else if page === 'hop'}
           <NodeHops />
+        {:else if page === 'telegram-config'}
+          <Telegram section="config" />
+        {:else if page === 'telegram-comandi'}
+          <Telegram section="comandi" />
         {:else if page === 'posta'}
           <EmailSettings />
         {:else if page === 'backup'}

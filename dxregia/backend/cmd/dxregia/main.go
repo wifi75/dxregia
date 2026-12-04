@@ -147,6 +147,7 @@ func main() {
 	registerConnections(mux, *setupRoot, auth)
 	registerPartnerMailHistory(mux, *setupRoot, auth)
 	registerEmailPreferences(mux, *setupRoot, auth)
+	registerTelegram(service, mux, *setupRoot, auth)
 	registerUsers(mux, *setupRoot, auth)
 	registerAutoPartner(mux, *setupRoot, auth)
 	registerLive(mux, *setupRoot, auth)
