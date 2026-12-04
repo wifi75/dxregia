@@ -2,6 +2,10 @@
 
 All notable changes to DXRegia (the `dxregia/` folder) are recorded here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/). The upstream engine keeps its own history in `Changes`.
 
+## 0.22.8 - 2026-12-04
+
+- Pagina spot su PC: tolto davvero il limite di larghezza (1240 px) che teneva stretta la tabella; ora usa tutto lo schermo e le colonne non sono più tagliate.
+
 ## 0.22.7 - 2026-12-04
 
 - Pagina spot su PC: il banner è largo quanto menu e tabella insieme e sta sopra a entrambi; il menu parte all'altezza della tabella.

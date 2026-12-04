@@ -621,7 +621,6 @@
   .shell { display: block; }
   .side { min-width: 0; }
   @media (min-width: 901px) {
-    main { max-width: none; }
     .shell { display: grid; grid-template-columns: 224px minmax(0, 1fr); gap: 12px; align-items: start; }
     .side { margin-top: 26px; position: sticky; top: 8px; max-height: calc(100dvh - 16px); overflow-y: auto; display: grid; gap: 8px; scrollbar-width: thin; }
     .filter-block { display: grid; gap: 8px; }
@@ -662,6 +661,7 @@
   @media (max-width: 900px) { .comparison.paired { grid-template-columns: minmax(0, 1fr); } }
   .spot-timing { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 6px 2px; color: #385569; font-size: .82rem; font-variant-numeric: tabular-nums; }
   main { position: relative; display: flex; flex-direction: column; width: 100%; max-width: 1240px; min-height: calc(100dvh - 60px); margin: 0 auto; padding: 14px clamp(12px, 2vw, 32px) 24px; }
+  @media (min-width: 901px) { main { max-width: none; } }
   .foot-gap { flex: 1 0 22px; }
   @media (prefers-reduced-motion: reduce) { tbody tr.fresh, tbody tr.fresh:nth-child(even) { animation: none; background: #fff1a0; } }
   .filters { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; padding: 7px 10px; margin-bottom: 12px; min-width: 0; }
