@@ -618,20 +618,23 @@
   .shell { display: block; }
   .side { min-width: 0; }
   @media (min-width: 901px) {
-    main { max-width: 1700px; }
-    .shell { display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 16px; align-items: start; }
-    .side { position: sticky; top: 10px; max-height: calc(100dvh - 20px); overflow-y: auto; display: grid; gap: 10px; padding-right: 2px; }
-    .filter-block { display: grid; gap: 10px; }
+    main { max-width: none; }
+    .shell { display: grid; grid-template-columns: 188px minmax(0, 1fr); gap: 12px; align-items: start; }
+    .side { position: sticky; top: 8px; max-height: calc(100dvh - 16px); overflow-y: auto; display: grid; gap: 8px; scrollbar-width: thin; }
+    .filter-block { display: grid; gap: 8px; }
     .filter-block[hidden] { display: none; }
-    .filters { display: grid; gap: 10px; padding: 10px; margin: 0; }
-    .chip-row { display: grid; gap: 8px; }
-    .chips { flex-wrap: wrap; gap: 5px; }
+    .filters { display: grid; gap: 6px; padding: 8px; margin: 0; }
+    .chip-row { display: grid; gap: 6px; }
+    .chips { flex-wrap: wrap; gap: 3px; }
+    .side .chip { min-height: 26px; padding: 0 8px; font-size: .75rem; }
+    .side .band-color { display: none; }
+    .search input { min-height: 32px; padding: 3px 8px; font-size: .85rem; }
     .search { display: block; }
     .search input { width: 100%; }
-    .feed-controls { margin: 0; }
-    .feed-controls select { width: 100%; }
-    .feed-controls label { width: 100%; }
-    .feed-controls > button { flex: 1 1 auto; }
+    .feed-controls { margin: 0; padding: 8px; gap: 6px; }
+    .feed-controls select { width: 100%; height: 32px; font-size: .8rem; }
+    .feed-controls label { width: 100%; font-size: .72rem; }
+    .feed-controls > button { flex: 1 1 auto; height: 32px; min-height: 32px; padding: 0 8px; font-size: .8rem; }
   }
   .feed-controls { display: flex; flex-wrap: wrap; align-items: end; gap: 8px; padding: 8px 10px; margin-bottom: 8px; }
   .feed-controls label { display: grid; max-width: 100%; gap: 3px; font-size: .8rem; font-weight: 650; min-width: 0; }

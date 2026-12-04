@@ -276,8 +276,8 @@
   .page { margin: 0; font-size: 1.25rem; font-weight: 650; line-height: 1; color: #2a516f; white-space: nowrap; }
   .tools { display: flex; align-items: center; gap: .5rem; margin-left: auto; min-width: 0; }
   .more { display: none; }
-  .portal-nav.vertical { display: grid; gap: 4px; padding: 8px; border: 1px solid #b9cbd9; border-radius: 12px; background: #ffffffa8; }
-  .portal-nav.vertical a { display: block; padding: .6rem .85rem; border-radius: 10px; font-weight: 650; color: #234968; text-decoration: none; }
+  .portal-nav.vertical { display: grid; gap: 1px; padding: 5px; border: 1px solid #b9cbd9; border-radius: 10px; background: #ffffffa8; }
+  .portal-nav.vertical a { display: block; padding: .3rem .6rem; border-radius: 7px; font-size: .84rem; font-weight: 650; color: #234968; text-decoration: none; }
   .portal-nav.vertical a:hover, .portal-nav.vertical a[aria-current=page] { background: #e7f0f7; color: #143a60; }
   .portal-nav.vertical .stats-link { background: transparent; }
   .pull { position: fixed; z-index: 60; top: 0; left: 50%; margin: 6px 0 0 -80px; width: 160px; padding: 6px 10px; border-radius: 999px; background: #143a60e6; color: #fff; font-size: .85rem; font-weight: 650; text-align: center; pointer-events: none; }
