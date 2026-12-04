@@ -2,6 +2,10 @@
 
 All notable changes to DXRegia (the `dxregia/` folder) are recorded here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/). The upstream engine keeps its own history in `Changes`.
 
+## 0.23.2 - 2026-12-04
+
+- Smartphone: tolta la striscia degli indici solari (SFI, K, SSN) sotto l'intestazione; le notizie scorrevoli non compaiono su telefono.
+
 ## 0.23.1 - 2026-12-04
 
 - Pagina spot su PC: ancora più stretta di 200 px (150 px di margine per lato).

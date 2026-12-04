@@ -41,7 +41,6 @@
   import ClusterStats from './ClusterStats.svelte'
   import Contact from './Contact.svelte'
   import Clocks from './Clocks.svelte'
-  import SolarStrip from './SolarStrip.svelte'
   import NewsTicker from './NewsTicker.svelte'
   import EffectsLayer from './EffectsLayer.svelte'
   import { loadEffects } from './fx.svelte'
@@ -211,9 +210,6 @@
     </div>
   {/if}
   </div>
-  {#if phone && publicPortal && !toolPage}
-    <div class="solar-row"><SolarStrip compact onOpen={event => { if (event.button === 0 && !event.ctrlKey && !event.metaKey && !event.shiftKey) openSpotView(event, 'propagation') }} /></div>
-  {/if}
 </header>
 {/if}
 {#if iosHint && publicPortal}
@@ -299,7 +295,6 @@
     header nav.more-open { display: flex; }
     header nav a { padding: .7rem .9rem; font-size: 1rem; text-align: left; }
     header nav a.extra { display: none; }
-    .solar-row { order: 3; flex: 0 0 100%; min-width: 0; padding: 0 2px 3px; }
   }
   header a { color: #234968; font-weight: 650; padding: .55rem .8rem; border-radius: .5rem; text-decoration: none; }
   header a:hover, header a[aria-current=page] { background: #e7f0f7; color: #143a60; }
