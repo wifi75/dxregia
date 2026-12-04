@@ -2,6 +2,11 @@
 
 All notable changes to DXRegia (the `dxregia/` folder) are recorded here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/). The upstream engine keeps its own history in `Changes`.
 
+## 0.22.0 - 2026-12-04
+
+- Menu Telegram nel pannello admin, con Configurazione (token del bot, chat autorizzate, messaggio di prova) e Gestione comandi. Il bot risponde solo alle chat autorizzate: comandi `/aiuto`, `/stato`, `/partner` e comandi propri con azioni a elenco chiuso (testo fisso, stato, partner), mai comandi di shell.
+- Avvisi su Telegram, ciascuno col suo interruttore e in aggiunta alle email: nodo partner scollegato o tornato collegato, nuova richiesta dal portale, riepilogo giornaliero.
+
 ## 0.21.0 - 2026-12-04
 
 - Pagina spot compatta su smartphone (fino a 700 px): barra in alto di una riga, barra di navigazione in basso (Spot, Ricerca, Allarmi, Propagazione, Altro), striscia solare e notizie DX sulla stessa riga, banner Aurora nascosto, filtri a scomparsa dietro il pulsante azzurro. LoTW ed eQSL diventano le lettere L ed E sulla stessa riga dello spot.
