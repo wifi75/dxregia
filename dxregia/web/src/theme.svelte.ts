@@ -1,21 +1,36 @@
-// Tema chiaro o scuro: la scelta resta nel browser; senza scelta si segue quello del sistema.
+// Tema chiaro, scuro o automatico: la scelta resta nel browser; in automatico si segue quello del sistema.
 const key = 'dxregia-theme'
+export type ThemePreference = 'auto' | 'light' | 'dark'
 
-function initial(): 'light' | 'dark' {
+function saved(): ThemePreference {
   try {
-    const saved = localStorage.getItem(key)
-    if (saved === 'light' || saved === 'dark') return saved
+    const value = localStorage.getItem(key)
+    if (value === 'light' || value === 'dark') return value
   } catch { /* si usa il tema del sistema */ }
-  return matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
+  return 'auto'
 }
 
-let theme = $state<'light' | 'dark'>(initial())
-document.documentElement.dataset.theme = theme
+const system = matchMedia('(prefers-color-scheme: dark)')
+let preference = $state<ThemePreference>(saved())
+let systemDark = $state(system.matches)
+const effective = () => preference === 'auto' ? (systemDark ? 'dark' : 'light') : preference
+document.documentElement.dataset.theme = effective()
+system.addEventListener('change', event => {
+  systemDark = event.matches
+  document.documentElement.dataset.theme = effective()
+})
 
-export const currentTheme = () => theme
+export const currentTheme = () => effective()
+export const themePreference = () => preference
 
-export function toggleTheme() {
-  theme = theme === 'dark' ? 'light' : 'dark'
-  document.documentElement.dataset.theme = theme
-  try { localStorage.setItem(key, theme) } catch { /* solo una comodità */ }
+export function setThemePreference(next: ThemePreference) {
+  preference = next
+  document.documentElement.dataset.theme = effective()
+  try {
+    if (next === 'auto') localStorage.removeItem(key)
+    else localStorage.setItem(key, next)
+  } catch { /* solo una comodità */ }
 }
+
+// Per il pannello telefono: passa da chiaro a scuro e viceversa.
+export const toggleTheme = () => setThemePreference(effective() === 'dark' ? 'light' : 'dark')

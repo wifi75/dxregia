@@ -2,6 +2,14 @@
 
 All notable changes to DXRegia (the `dxregia/` folder) are recorded here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/). The upstream engine keeps its own history in `Changes`.
 
+## 0.20.0 - 2026-12-04
+
+- Pagina pubblica degli spot, idee dal cluster 9M2PJU-2: filtro per continente del DX (EU, NA, SA, AS, AF, OC, AN), filtri rapidi «Solo DX» (altro continente rispetto a chi lo segnala), «Ultimi 15 min», «LoTW» e «Spedizioni» (stazioni annunciate su NG3K), striscia degli indici solari (SFI, A, K, SSN, dati HamQSL già scaricati dal nodo) che apre la propagazione, barra di notizie con le spedizioni DX e l'ultimo bollettino WWV (si ferma al passaggio del mouse; con «riduci movimento» resta ferma).
+- Stella accanto al nominativo del DX: crea un allarme radio per quella stazione, nello stesso archivio della pagina Allarmi radio (massimo 20 allarmi).
+- Selettore del tema: Automatico (segue il sistema), Chiaro o Scuro. Le lingue sono sei.
+- Il filtro salvato ricorda anche i continenti scelti.
+- Pannello sysop, Nodi partner: la tabella separa le uscite dagli ingressi, con intestazione e conteggio per gruppo; la colonna «Direzione» non serve più.
+
 ## 0.19.15 - 2026-12-02
 
 - Sicurezza (verifica del 2 dicembre): l'indirizzo del visitatore si legge solo da `X-Forwarded-For` (tutte le righe, vale l'ultimo valore, quello del proxy) e, dietro Cloudflare, da `CF-Connecting-IP` con `DXREGIA_TRUST_CLOUDFLARE=on`. `X-Real-IP` non si legge più: un proxy che manda l'indirizzo solo lì (ad esempio nginx) deve scriverlo in `X-Forwarded-For`, altrimenti i limiti per indirizzo non si applicano.

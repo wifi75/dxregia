@@ -8,8 +8,10 @@
   import { startAdminTranslation, translate } from './adminI18n'
   import { canInstall, needsManualInstall, installApp } from './install.svelte'
   import { soundOn, toggleSound } from './sound.svelte'
-  import { currentTheme, toggleTheme } from './theme.svelte'
+  import { currentTheme, themePreference, setThemePreference, type ThemePreference } from './theme.svelte'
   let langOpen = $state(false)
+  let themeOpen = $state(false)
+  const themeChoices: [ThemePreference, 'themeAuto' | 'themeLightName' | 'themeDarkName'][] = [['auto', 'themeAuto'], ['light', 'themeLightName'], ['dark', 'themeDarkName']]
   import Spots from './Spots.svelte'
   import ClusterStats from './ClusterStats.svelte'
   import Contact from './Contact.svelte'
@@ -87,7 +89,7 @@
   })
 </script>
 
-<svelte:window onclick={() => { langOpen = false }} onpopstate={() => { spotView = viewFromURL() }} onkeydown={event => { if (event.key === 'Escape') langOpen = false }} />
+<svelte:window onclick={() => { langOpen = false; themeOpen = false }} onpopstate={() => { spotView = viewFromURL() }} onkeydown={event => { if (event.key === 'Escape') { langOpen = false; themeOpen = false } }} />
 
 {#if !mobilePage}
 <header>
@@ -126,15 +128,27 @@
       <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M12 8v6m0 0l-2.5-2.5M12 14l2.5-2.5"/></svg>
     </button>
   {/if}
-  <button class="tool" type="button" title={currentTheme() === 'dark' ? t('themeLight') : t('themeDark')} aria-label={currentTheme() === 'dark' ? t('themeLight') : t('themeDark')} onclick={toggleTheme}>
-    <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-      {#if currentTheme() === 'dark'}<circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.5M12 19v2.5M2.5 12H5M19 12h2.5M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M5.3 18.7l1.8-1.8M16.9 7.1l1.8-1.8"/>{:else}<path d="M20 14.5A8.5 8.5 0 0 1 9.5 4 8.5 8.5 0 1 0 20 14.5z"/>{/if}
-    </svg>
-  </button>
+  <div class="lang">
+    <button class="tool" type="button" aria-haspopup="menu" aria-expanded={themeOpen} title={t('themeMenu')} aria-label={t('themeMenu')}
+      onclick={event => { event.stopPropagation(); langOpen = false; themeOpen = !themeOpen }}>
+      <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        {#if currentTheme() === 'dark'}<path d="M20 14.5A8.5 8.5 0 0 1 9.5 4 8.5 8.5 0 1 0 20 14.5z"/>{:else}<circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.5M12 19v2.5M2.5 12H5M19 12h2.5M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M5.3 18.7l1.8-1.8M16.9 7.1l1.8-1.8"/>{/if}
+      </svg>
+    </button>
+    {#if themeOpen}
+      <ul class="lang-menu" role="menu" aria-label={t('themeMenu')}>
+        {#each themeChoices as [value, label] (value)}
+          <li role="none">
+            <button type="button" role="menuitemradio" aria-checked={themePreference() === value} onclick={() => { setThemePreference(value); themeOpen = false }}>{t(label)}</button>
+          </li>
+        {/each}
+      </ul>
+    {/if}
+  </div>
   {#if true}
     <div class="lang">
       <button class="lang-btn" type="button" aria-haspopup="menu" aria-expanded={langOpen} title={t('langLabel')} aria-label={t('langLabel')}
-        onclick={event => { event.stopPropagation(); langOpen = !langOpen }}>
+        onclick={event => { event.stopPropagation(); themeOpen = false; langOpen = !langOpen }}>
         <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
           <circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3c2.6 2.6 3.9 5.6 3.9 9s-1.3 6.4-3.9 9c-2.6-2.6-3.9-5.6-3.9-9S9.4 5.6 12 3z"/>
         </svg>

@@ -6,9 +6,12 @@
   import { soundOn, chirp, unlockAudio } from './sound.svelte'
 
   import SpotResearch from './SpotResearch.svelte'
+  import SolarStrip from './SolarStrip.svelte'
+  import NewsTicker from './NewsTicker.svelte'
+  import { emptyRule, readAlertBook } from './radioAlerts'
   import { alertStorageKey, bandFor, bands, localDay, migrateSpotSearch, spotMatcher, corroboratedSpots, groupOf, modeInfo, exportSpotCSV, spotKey, type Spot, type SpotView } from './spotTools'
 
-  type SavedFilter = { name: string; bands: string[]; modes: string[]; noFt8: boolean; query: string; comment?: string; confirmed: boolean; expires?: string }
+  type SavedFilter = { name: string; bands: string[]; modes: string[]; conts?: string[]; noFt8: boolean; query: string; comment?: string; confirmed: boolean; expires?: string }
   const filterKey = 'dxregia-spot-filters'
   let savedFilters = $state<SavedFilter[]>([])
   let selectedFilter = $state('')
@@ -63,14 +66,14 @@
     const name = saveName.trim()
     if (!name || (saveExpiry && saveExpiry < localDay(new Date()))) return
     const next = savedFilters.filter(filter => filter.name !== name).slice(-19)
-    next.push({ name, bands: [...bandSel], modes: [...modeSel], noFt8, query, confirmed: onlyConfirmed, expires: saveExpiry })
+    next.push({ name, bands: [...bandSel], modes: [...modeSel], conts: [...contSel], noFt8, query, confirmed: onlyConfirmed, expires: saveExpiry })
     if (persistFilters(next)) { selectedFilter = name; showSave = false; saveName = ''; saveExpiry = '' }
   }
   function restoreFilter(name: string) {
     selectedFilter = name
     const filter = savedFilters.find(filter => filter.name === name)
     if (!filter || (filter.expires && filter.expires < localDay(new Date()))) return
-    bandSel = [...filter.bands]; modeSel = [...filter.modes]; noFt8 = filter.noFt8
+    bandSel = [...filter.bands]; modeSel = [...filter.modes]; contSel = [...(filter.conts ?? [])]; noFt8 = filter.noFt8
     query = migrateSpotSearch(filter.query, filter.comment ?? ''); onlyConfirmed = filter.confirmed
   }
   async function recoverArchive(cursor: string): Promise<{ Spots: Spot[]; Complete: boolean }> {
@@ -122,6 +125,14 @@
   let bandSel = $state<string[]>([])
   let modeSel = $state<string[]>([])
   let noFt8 = $state(false)
+  // Continente del DX (codici DXSpider) e filtri rapidi: gli spot senza continente noto restano fuori solo se ne scegli uno.
+  const continents = ['EU', 'NA', 'SA', 'AS', 'AF', 'OC', 'AN']
+  let contSel = $state<string[]>([])
+  let onlyDx = $state(false)
+  let onlyRecent = $state(false)
+  let onlyLotw = $state(false)
+  let onlyExped = $state(false)
+  let watchNote = $state('')
   const toggle = (list: string[], value: string) => list.includes(value) ? list.filter(item => item !== value) : [...list, value]
   let query = $state('')
   let freshKeys = $state<Set<string>>(new Set())
@@ -186,6 +197,11 @@
     (!bandSel.length || bandSel.includes(bandFor(spot.Frequency))) &&
     (!modeSel.length || modeSel.includes(groupOf(modeInfo(spot).mode))) &&
     (!noFt8 || modeInfo(spot).mode !== 'FT8') &&
+    (!contSel.length || contSel.includes(spot.Continent ?? '')) &&
+    (!onlyDx || Boolean(spot.Continent && spot.SpotterContinent && spot.Continent !== spot.SpotterContinent)) &&
+    (!onlyRecent || spotClock / 1000 - spot.At <= 900) &&
+    (!onlyLotw || spot.LoTW) &&
+    (!onlyExped || adxoFor(spot.Call)) &&
     (!onlyConfirmed || confirmedKeys.has(spotKey(spot))) &&
     matchesSearch(spot)
   ))
@@ -193,6 +209,21 @@
   const comparisonBands = $derived(view === 'compare' ? [...new Set([bandA, bandB])] : view === 'band' ? [bandA] : [])
   const displayed = $derived(comparisonBands.length ? filtered.filter(spot => comparisonBands.includes(bandFor(spot.Frequency))) : filtered)
 
+  // Crea un allarme radio per un nominativo, nello stesso archivio della pagina Allarmi radio.
+  async function watchCall(call: string) {
+    const name = call.toUpperCase()
+    const apply = () => {
+      const book = readAlertBook()
+      if (book.rules.some(rule => rule.calls.toUpperCase().split(/[\s,;]+/).includes(name))) return t('watchExists', { call: name })
+      if (book.rules.length >= 20) return t('watchFull')
+      book.rules.push({ ...emptyRule(), id: crypto.randomUUID?.() ?? String(Date.now()), label: name, calls: name })
+      const json = JSON.stringify(book)
+      try { localStorage.setItem(alertStorageKey, json) } catch { return t('spotStorageUnavailable') }
+      window.dispatchEvent(new StorageEvent('storage', { key: alertStorageKey, newValue: json }))
+      return t('watchAdded', { call: name })
+    }
+    watchNote = navigator.locks ? await navigator.locks.request(alertStorageKey, apply) : apply()
+  }
   async function refresh() {
     if (reading) return
     reading = true
@@ -351,6 +382,8 @@
     {/await}
   {/if}
   <div hidden={activePage !== 'feed'}>
+  <SolarStrip onOpen={event => { if (event.button === 0 && !event.ctrlKey && !event.metaKey && !event.shiftKey) { event.preventDefault(); history.pushState(null, '', '/spots?view=propagation'); window.dispatchEvent(new PopStateEvent('popstate')) } }} />
+  <NewsTicker expeditions={adxo?.Entries ?? []} />
   <section class="filters glass-panel glass-enter" aria-label={t('filters')}>
     <div class="chip-row">
       <div class="chips" role="group" aria-label={t('bands')}>
@@ -405,7 +438,21 @@
         <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="currentColor"><path d="M3 4h18l-7 8.5V19l-4 2v-8.5z" /></svg>
       </button>
     </div>
+    <div class="quick-row">
+      <div class="chips" role="group" aria-label={t('continents')}>
+        {#each continents as code (code)}
+          <button class="chip" type="button" aria-pressed={contSel.includes(code)} onclick={() => contSel = toggle(contSel, code)}>{code}</button>
+        {/each}
+      </div>
+      <div class="chips" role="group" aria-label={t('filters')}>
+        <button class="chip" type="button" aria-pressed={onlyDx} title={t('quickDxHint')} onclick={() => onlyDx = !onlyDx}>{t('quickDx')}</button>
+        <button class="chip" type="button" aria-pressed={onlyRecent} onclick={() => onlyRecent = !onlyRecent}>{t('quickRecent')}</button>
+        <button class="chip" type="button" aria-pressed={onlyLotw} title={t('quickLotwHint')} onclick={() => onlyLotw = !onlyLotw}>LoTW</button>
+        <button class="chip" type="button" aria-pressed={onlyExped} title={t('quickExpedHint')} onclick={() => onlyExped = !onlyExped}>{t('quickExped')}</button>
+      </div>
+    </div>
   </section>
+  {#if watchNote}<p class="spot-timing" role="status">{watchNote}</p>{/if}
   <div class="feed-controls glass-panel">
     <label>{t('spotSavedFilters')}
       <select class="button-select" value={selectedFilter} onchange={event => restoreFilter(event.currentTarget.value)}>
@@ -482,7 +529,7 @@
               <td><span class="callcell"><button class="lens" type="button" title={t('lens')} aria-label={t('lens') + ': ' + spot.Spotter} onclick={() => query = spot.Spotter}><svg viewBox="0 0 20 20" width="15" height="15" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M13 13l5 5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>{spot.Spotter}</span></td>
               <td><strong class="frequency" style:--c={colors[bandFor(spot.Frequency)] || '#edf3f9'}>{khz.format(spot.Frequency)}</strong></td>
               <td data-empty={!m.mode || undefined}><span class="mode" data-mode={m.mode} data-inferred={m.inferred && m.mode ? '' : undefined} title={m.inferred && m.mode ? t('modeInferred') : undefined}>{m.mode || '—'}</span></td>
-              <td><span class="callcell"><button class="lens" type="button" title={t('lens')} aria-label={t('lens') + ': ' + spot.Call} onclick={() => query = spot.Call}><svg viewBox="0 0 20 20" width="15" height="15" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M13 13l5 5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button><strong>{spot.Call}</strong>{#if confirmedKeys.has(id)}<span class="confirmed" role="img" aria-label={t('spotConfirmedHint')} title={t('spotConfirmedHint')}>✓</span>{/if}{#if adxoFor(spot.Call)}{@const entry = adxoFor(spot.Call)!}<button class="info" type="button" title={t('adxoTitle') + ': ' + entry.Entity} aria-label={t('adxoTitle') + ': ' + entry.Entity} onmouseenter={event => openInfo(event, entry)} onfocus={event => openInfo(event, entry)} onmouseleave={hideInfoSoon} onblur={hideInfoSoon} onclick={event => openInfo(event, entry)}><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3c2.6 2.6 3.9 5.6 3.9 9s-1.3 6.4-3.9 9c-2.6-2.6-3.9-5.6-3.9-9S9.4 5.6 12 3z"/></svg></button>{/if}</span></td>
+              <td><span class="callcell"><button class="lens" type="button" title={t('lens')} aria-label={t('lens') + ': ' + spot.Call} onclick={() => query = spot.Call}><svg viewBox="0 0 20 20" width="15" height="15" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M13 13l5 5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button><strong>{spot.Call}</strong><button class="lens watch" type="button" title={t('watchCall', { call: spot.Call })} aria-label={t('watchCall', { call: spot.Call })} onclick={() => watchCall(spot.Call)}><svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 3l2.6 5.6 6.1.7-4.5 4.2 1.2 6L12 16.5 6.6 19.5l1.2-6L3.3 9.3l6.1-.7z"/></svg></button>{#if confirmedKeys.has(id)}<span class="confirmed" role="img" aria-label={t('spotConfirmedHint')} title={t('spotConfirmedHint')}>✓</span>{/if}{#if adxoFor(spot.Call)}{@const entry = adxoFor(spot.Call)!}<button class="info" type="button" title={t('adxoTitle') + ': ' + entry.Entity} aria-label={t('adxoTitle') + ': ' + entry.Entity} onmouseenter={event => openInfo(event, entry)} onfocus={event => openInfo(event, entry)} onmouseleave={hideInfoSoon} onblur={hideInfoSoon} onclick={event => openInfo(event, entry)}><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3c2.6 2.6 3.9 5.6 3.9 9s-1.3 6.4-3.9 9c-2.6-2.6-3.9-5.6-3.9-9S9.4 5.6 12 3z"/></svg></button>{/if}</span></td>
               <td>
                 {#if dxccFlags[spot.DXCC]}
                   <img src={'/flags/' + dxccFlags[spot.DXCC] + '.svg'} alt="" width="26" height="19" loading="lazy" />
@@ -578,7 +625,7 @@
   .foot-gap { flex: 1 0 22px; }
   @media (prefers-reduced-motion: reduce) { tbody tr.fresh, tbody tr.fresh:nth-child(even) { animation: none; background: #fff1a0; } }
   .filters { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; padding: 7px 10px; margin-bottom: 12px; min-width: 0; }
-  .chip-row, .search-row { display: contents; }
+  .chip-row, .search-row, .quick-row { display: contents; }
   .chips { display: flex; flex-wrap: wrap; gap: 4px; }
   .chips + .chips { padding-left: 10px; border-left: 1px solid #b6c9d7; }
   .chip { display: inline-flex; align-items: center; gap: .3rem; min-height: 26px; padding: 0 .5rem; border-radius: 999px; font-size: .78rem; --button-face: #fff; --button-edge: #a4bccb; --button-ink: #274760; box-shadow: none; }
@@ -630,6 +677,7 @@
   .pickers { display: none; }
   @media (max-width: 700px) {
     .chip-row { display: none; }
+    .quick-row { display: flex; flex-wrap: wrap; gap: 8px; }
     .filters { position: relative; z-index: 20; overflow: visible; }
     .pickers { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; position: relative; }
     .picker { position: relative; min-width: 0; }
@@ -659,7 +707,7 @@
     th { width: auto !important; position: sticky; top: 0; padding: 7px 3px; font-size: .58rem; letter-spacing: 0; }
     td { padding: 3px 3px; font-size: .76rem; }
     th:first-child, td:first-child { padding-left: 8px; }
-    td:nth-child(1) .lens { display: none; }
+    td:nth-child(1) .lens, .watch { display: none; }
     td:nth-child(2), td:nth-child(3) { overflow: visible; text-overflow: clip; }
     th.comment, td.comment { display: none; }
     td:nth-child(5) { font-size: 0; padding-left: 2px; padding-right: 2px; }
