@@ -258,3 +258,4 @@ Da Linux, il sysop configura il nodo via browser, collega un partner Mojo, ricev
 - Aperto: ED1ZAJ-5 non risponde sulla porta 8000 (lato suo); controllare se torna.
 - Aperto: Stephen (VE9SC) deve collegarsi lui; verificare l'ingresso.
 - 0.22.0 Telegram (rilasciato, non provato con un bot vero): fatti menu Telegram con Configurazione e Gestione comandi, bot con /aiuto /stato /partner e comandi propri a testo fisso. Fatti anche gli avvisi (partner spenti/tornati, nuove richieste, riepilogo giornaliero). Da fare: comandi con dati (ultimi spot di un nominativo), allarmi radio (oggi solo nel browser). Non provato con un bot vero: servono token e chat del sysop.
+- 0.22.4: colonna di sinistra su PC (navigazione e filtri). Visto nel browser a 1440 px con spot reali; da provare a larghezze intermedie (901-1100 px) e dal vivo sul sito.

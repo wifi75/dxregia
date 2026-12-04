@@ -2,6 +2,10 @@
 
 All notable changes to DXRegia (the `dxregia/` folder) are recorded here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/). The upstream engine keeps its own history in `Changes`.
 
+## 0.22.4 - 2026-12-04
+
+- Pagina spot su PC (schermi da 901 px): i pulsanti Spot in diretta, Ricerca, Allarmi, Propagazione, RBN, Statistiche, Contatti e Registrati e tutti i filtri stanno nella colonna di sinistra; la tabella degli spot usa tutta la larghezza a destra. Sulle altre pagine (Contatti, Registrati, Statistiche) la navigazione resta in alto.
+
 ## 0.22.3 - 2026-12-04
 
 - Smartphone, solo spot: tolta la barra di navigazione in basso (finiva sotto l'angolo arrotondato dell'iPhone). Accanto al logo c'è un menu con Spot, Contatti e Registrati; Ricerca, Allarmi, Propagazione, RBN e Statistiche restano sul PC. Banner solare e notizie DX tolti: gli indici SFI, A, K e SSN stanno in una riga sotto il logo.
