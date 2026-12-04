@@ -18,6 +18,7 @@
   import Updates from './Updates.svelte'
   import EmailSettings from './EmailSettings.svelte'
   import Telegram from './Telegram.svelte'
+  import Effects from './Effects.svelte'
   import PartnerMailHistory from './PartnerMailHistory.svelte'
   import NodeMessage from './NodeMessage.svelte'
   import NodeStartup from './NodeStartup.svelte'
@@ -40,7 +41,7 @@
     { label: 'Diagnostica', items: [['log-dxspider', 'Log DXSpider']] },
     { label: 'Collegamenti', items: [['partner', 'Nodi partner'], ['rbn', 'Reverse Beacon Network'], ['email-partner', 'Storico email partner'], ['richieste', 'Richieste ricevute'], ['utenti', 'Utenti registrati']] },
     { label: 'Telegram', items: [['telegram-config', 'Configurazione'], ['telegram-comandi', 'Gestione comandi']] },
-    { label: 'Gestione', items: [['analytics', 'Analytics'], ['posta', 'Server di posta'], ['backup', 'Backup'], ['aggiornamenti', 'Aggiornamenti'], ['sicurezza', 'Sicurezza'], ['password', 'Password']] },
+    { label: 'Gestione', items: [['analytics', 'Analytics'], ['effetti', 'Effetti grafici'], ['posta', 'Server di posta'], ['backup', 'Backup'], ['aggiornamenti', 'Aggiornamenti'], ['sicurezza', 'Sicurezza'], ['password', 'Password']] },
   ] as const
   type Page = typeof groups[number]['items'][number][0]
   let page = $state<Page>('stato')
@@ -391,6 +392,8 @@
           <NodeLists />
         {:else if page === 'hop'}
           <NodeHops />
+        {:else if page === 'effetti'}
+          <Effects />
         {:else if page === 'telegram-config'}
           <Telegram section="config" />
         {:else if page === 'telegram-comandi'}

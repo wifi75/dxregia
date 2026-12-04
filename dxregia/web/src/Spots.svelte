@@ -1,3 +1,6 @@
+<script module lang="ts">
+  declare const __DXREGIA_VERSION__: string
+</script>
 <script lang="ts">
   import { dxccFlags } from './dxccFlags'
   import { onMount } from 'svelte'
@@ -8,6 +11,8 @@
   import SpotResearch from './SpotResearch.svelte'
   import SolarStrip from './SolarStrip.svelte'
   import NewsTicker from './NewsTicker.svelte'
+  import Santa from './Santa.svelte'
+  import { effects } from './fx.svelte'
   import { emptyRule, readAlertBook } from './radioAlerts'
   import { alertStorageKey, bandFor, bands, localDay, migrateSpotSearch, spotMatcher, corroboratedSpots, groupOf, modeInfo, exportSpotCSV, spotKey, type Spot, type SpotView } from './spotTools'
 
@@ -175,6 +180,19 @@
   let arrivalDelay = $state<number>()
   let archiveUpdatedAt = 0
   let views = $state<number>()
+  let visitsOpen = $state(false)
+  let visitCountries = $state<{ Code: string; Count: number }[]>()
+  async function toggleVisits() {
+    visitsOpen = !visitsOpen
+    if (!visitsOpen || visitCountries) return
+    try {
+      const response = await fetch('/api/visits/countries', { cache: 'no-store', signal: AbortSignal.timeout(8000) })
+      visitCountries = response.ok ? (await response.json()).Countries ?? [] : []
+    } catch { visitCountries = [] }
+  }
+  const countryName = (code: string) => {
+    try { return new Intl.DisplayNames([lang()], { type: 'region' }).of(code) ?? code } catch { return code }
+  }
   const colors: Record<string, string> = {
     '160 m': '#f1bfae', '80 m': '#f6cf9b', '60 m': '#f2dbaf', '40 m': '#f2e39a',
     '30 m': '#cbe19c', '20 m': '#ffd48a', '17 m': '#dfcbf7', '15 m': '#aee1ed',
@@ -329,7 +347,7 @@
     void refresh()
     void loadAdxo()
     const adxoTimer = setInterval(loadAdxo, 30 * 60 * 1000)
-    const closePopup = () => { popup = undefined; menu = undefined }
+    const closePopup = () => { popup = undefined; menu = undefined; visitsOpen = false }
     window.addEventListener('click', closePopup)
     window.addEventListener('keydown', event => { if (event.key === 'Escape') popup = undefined })
     void fetch('/api/visits').then(async response => {
@@ -526,6 +544,7 @@
     </p>
   {/if}
   <div class="desk glass-enter">
+    {#if effects.Santa && !phone}<Santa />{/if}
     <section class="log glass-panel" aria-label="Registro degli spot">
   {#if available === false}
     <p role="status">{t('archiveDown')}</p>
@@ -586,26 +605,48 @@
   </div>
   <div class="foot-gap" aria-hidden="true"></div>
   <footer class="foot">
-    {#if views !== undefined}
-      <span class="stat" title={t('visitsLabel')}>
-        <svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>
-        <strong>{khz.format(views)}</strong> {t('visitsShort')}
-      </span>
-      <span class="dot" aria-hidden="true"></span>
+    <div class="foot-brand">
+      <strong class="foot-name">DXRegia <span>v{__DXREGIA_VERSION__}</span></strong>
+      <span class="foot-by">{t('developedBy')} <b>IU3WJQ</b> · Tiziano Cassone</span>
+    </div>
+    <div class="foot-side">
+      {#if engine}
+        <span class="stat">
+          <a class="engine-link" href="https://github.com/EA3CV/dxspider/tree/mojo" target="_blank" rel="noopener noreferrer" title="DXSpider Mojo, Dirk Koopman G1TLH and contributors">DXSpider Mojo</a>
+          <strong>{engine}</strong>
+        </span>
+      {/if}
+      {#if views !== undefined}
+        <button type="button" class="stat visits-btn secondary" aria-expanded={visitsOpen} title={t('visitsCountries')} onclick={event => { event.stopPropagation(); void toggleVisits() }}>
+          <svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>
+          <strong>{khz.format(views)}</strong> {t('visitsShort')}
+        </button>
+      {/if}
+      <a class="project" href="https://github.com/wifi75/dxregia" target="_blank" rel="noopener noreferrer" title={t('projectNote')}>
+        <svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 7l-5 5 5 5M16 7l5 5-5 5M14 4l-4 16"/></svg>
+        {t('projectLink')}
+      </a>
+    </div>
+    {#if visitsOpen}
+      <div class="visits-pop" role="dialog" tabindex="-1" aria-label={t('visitsCountries')} onclick={event => event.stopPropagation()} onkeydown={event => { if (event.key === 'Escape') visitsOpen = false }}>
+        <h4>{t('visitsCountries')} <small>· {t('visitsPeriod')}</small></h4>
+        {#if visitCountries === undefined}
+          <p>{t('loading')}</p>
+        {:else if visitCountries.length === 0}
+          <p>{t('visitsCountriesEmpty')}</p>
+        {:else}
+          <ul>
+            {#each visitCountries.slice(0, 40) as row (row.Code)}
+              <li>
+                <span class="vname">{countryName(row.Code)}</span>
+                <span class="vbar"><i style:width={Math.max(3, Math.round(row.Count / visitCountries[0].Count * 100)) + '%'}></i></span>
+                <b>{khz.format(row.Count)}</b>
+              </li>
+            {/each}
+          </ul>
+        {/if}
+      </div>
     {/if}
-    {#if engine}
-      <span class="stat">
-        <a class="engine-link" href="https://github.com/EA3CV/dxspider/tree/mojo" target="_blank" rel="noopener noreferrer" title="DXSpider Mojo, Dirk Koopman G1TLH and contributors">DXSpider Mojo</a>
-        <strong>{engine}</strong>
-      </span>
-      <span class="dot" aria-hidden="true"></span>
-    {/if}
-    <a class="project" href="https://github.com/wifi75/dxregia" target="_blank" rel="noopener noreferrer" title={t('projectNote')}>
-      <svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 7l-5 5 5 5M16 7l5 5-5 5M14 4l-4 16"/></svg>
-      {t('projectLink')}
-    </a>
-    <span class="dot" aria-hidden="true"></span>
-    <span class="author">By IU3WJQ - Tiziano Cassone</span>
   </footer>
   {#if popup}
     <div class="popup" role="dialog" aria-label={t('adxoTitle')} style:left={popup.x + 'px'} style:top={popup.y + 'px'} onclick={event => event.stopPropagation()} onmouseenter={keepInfo} onmouseleave={hideInfoSoon}>
@@ -674,7 +715,7 @@
   .search { position: relative; flex: 1 1 17ch; min-width: 0; }
   .search input { width: 100%; min-height: 28px; padding: 3px 26px 3px 9px; font-size: .85rem; }
   .clear { position: absolute; right: 2px; top: 2px; width: 26px; min-height: 26px; padding: 0; border-radius: 6px; font-size: 1.1rem; line-height: 1; --button-face: transparent; --button-edge: transparent; --button-ink: #4c6374; box-shadow: none; }
-  .desk { min-width: 0; }
+  .desk { position: relative; min-width: 0; }
   .log { min-width: 0; padding: 0; overflow: hidden; }
   .log > p { margin: 14px 16px; }
   input { width: min(100%, 350px); min-height: 40px; border: 1px solid #acbfce; border-radius: 6px; background: #fff; color: #173653; padding: 6px 10px; font: inherit; }
@@ -783,14 +824,30 @@
   .popup .dates { font-weight: 600; }
   .popup .src { margin: 8px 0 0; font-size: .82rem; }
   .popup a { color: #175c82; font-weight: 600; }
-  .foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px 14px; margin: 0 auto; flex: none; padding: 9px 18px; width: fit-content; max-width: 100%; border: 1px solid #b9cbd9; border-radius: 999px; background: #ffffffb3; backdrop-filter: blur(10px); color: #274760; font-size: .88rem; }
+  .foot { position: relative; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 24px; margin: 0 auto; flex: none; padding: 12px 22px; width: 100%; max-width: 920px; box-sizing: border-box; border: 1px solid #b9cbd9; border-radius: 14px; background: #ffffffc4; backdrop-filter: blur(10px); color: #274760; font-size: .88rem; }
+  .foot-brand { display: grid; gap: 2px; }
+  .foot-name { font-size: 1.15rem; font-weight: 800; color: #143a60; letter-spacing: .01em; }
+  .foot-name span { margin-left: 4px; padding: 1px 8px; border-radius: 999px; background: #dcecf8; color: #1d5d8c; font-size: .78rem; font-weight: 700; vertical-align: 2px; }
+  .foot-by { color: #3a566c; }
+  .foot-by b { color: #143a60; font-weight: 800; }
+  .foot-side { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 18px; }
   .stat, .project { display: inline-flex; align-items: center; gap: 7px; white-space: nowrap; }
   .stat strong { font-variant-numeric: tabular-nums; color: #143a60; font-weight: 800; }
+  .visits-btn { min-height: 34px; padding: 0 12px; font-size: .88rem; }
   .engine-link { color: inherit; text-decoration: none; }
   .engine-link:hover, .engine-link:focus-visible { text-decoration: underline; }
   .stat svg, .project svg { color: #3a82c0; }
   .project { color: #175c82; font-weight: 650; text-decoration: none; }
   .project:hover { text-decoration: underline; }
-  .dot { width: 4px; height: 4px; border-radius: 50%; background: #8aa3b5; }
-  .author { color: inherit; opacity: .85; white-space: nowrap; }
+  .visits-pop { position: absolute; right: 12px; bottom: calc(100% + 8px); z-index: 30; width: min(340px, calc(100vw - 24px)); max-height: 60vh; overflow: auto; padding: 12px 14px; border: 1px solid #9db8cc; border-radius: 12px; background: #fffffff2; backdrop-filter: blur(10px); box-shadow: 0 14px 34px #143a5940; color: #14293a; }
+  .visits-pop h4 { margin: 0 0 8px; font-size: .95rem; }
+  .visits-pop h4 small { font-weight: 500; color: #4a6174; }
+  .visits-pop p { margin: 0; }
+  .visits-pop ul { display: grid; gap: 5px; margin: 0; padding: 0; list-style: none; }
+  .visits-pop li { display: grid; grid-template-columns: minmax(0, 8.5rem) minmax(0, 1fr) auto; align-items: center; gap: 8px; font-size: .84rem; }
+  .vname { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .vbar { height: 8px; border-radius: 4px; background: #e1edf5; overflow: hidden; }
+  .vbar i { display: block; height: 100%; border-radius: 4px; background: #2f7fb8; }
+  .visits-pop b { font-variant-numeric: tabular-nums; color: #143a60; }
+  @media (max-width: 700px) { .foot { justify-content: center; text-align: center; } .foot-brand { justify-items: center; } .visits-pop { right: 50%; transform: translateX(50%); } }
 </style>

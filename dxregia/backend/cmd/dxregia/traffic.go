@@ -7,14 +7,16 @@ import (
 	"encoding/json"
 	"io"
 	"log"
-	"net"
 	"net/http"
 	"net/url"
 	"os"
 	"path/filepath"
+	"sort"
 	"strings"
 	"sync"
 	"time"
+
+	"github.com/oschwald/maxminddb-golang"
 )
 
 type trafficDay struct {
@@ -25,6 +27,7 @@ type trafficDay struct {
 	Languages map[string]uint64 `json:",omitempty"`
 	Devices   map[string]uint64 `json:",omitempty"`
 	Hours     []uint64          `json:",omitempty"` // 24 fasce orarie UTC
+	Countries map[string]uint64 `json:",omitempty"` // visite per Stato (codice ISO), dall'indirizzo del visitatore: l'indirizzo non si salva
 }
 
 type trafficData struct {
@@ -40,6 +43,8 @@ type traffic struct {
 	nextSweep time.Time
 	salt      [16]byte
 	seen      map[string]map[[16]byte]struct{} // visitatori già contati oggi, solo in memoria
+	geoOnce   sync.Once
+	geo       *maxminddb.Reader
 }
 
 func registerTraffic(mux *http.ServeMux, root string, auth *sysopAuth) (*traffic, error) {
@@ -68,6 +73,28 @@ func registerTraffic(mux *http.ServeMux, root string, auth *sysopAuth) (*traffic
 		w.Header().Set("Content-Type", "application/json")
 		w.Header().Set("Cache-Control", "no-store")
 		json.NewEncoder(w).Encode(map[string]uint64{"Views": t.data.Views})
+	})
+	mux.HandleFunc("GET /api/visits/countries", func(w http.ResponseWriter, r *http.Request) {
+		t.mu.Lock()
+		defer t.mu.Unlock()
+		total := make(map[string]uint64)
+		for _, day := range t.data.Days {
+			for code, n := range day.Countries {
+				total[code] += n
+			}
+		}
+		type row struct {
+			Code  string
+			Count uint64
+		}
+		rows := make([]row, 0, len(total))
+		for code, n := range total {
+			rows = append(rows, row{code, n})
+		}
+		sort.Slice(rows, func(i, j int) bool { return rows[i].Count > rows[j].Count || rows[i].Count == rows[j].Count && rows[i].Code < rows[j].Code })
+		w.Header().Set("Content-Type", "application/json")
+		w.Header().Set("Cache-Control", "no-store")
+		json.NewEncoder(w).Encode(map[string]any{"Views": t.data.Views, "Days": len(t.data.Days), "Countries": rows})
 	})
 	if root != "" {
 		mux.HandleFunc("POST /api/visits/heartbeat", t.heartbeat)
@@ -215,9 +242,21 @@ func (t *traffic) countAudience(day *trafficDay, r *http.Request, now time.Time,
 	if device == "Bot" {
 		return
 	}
-	host, _, err := net.SplitHostPort(r.RemoteAddr)
-	if err != nil {
-		host = r.RemoteAddr
+	host, _ := clientIP(r)
+	t.geoOnce.Do(func() {
+		if t.path != "" {
+			if db, err := maxminddb.Open(filepath.Join(filepath.Dir(t.path), "dbip-country.mmdb")); err == nil {
+				t.geo = db
+			}
+		}
+	})
+	if t.geo != nil {
+		if code := accessCountry(t.geo, host); code != "" {
+			if day.Countries == nil {
+				day.Countries = make(map[string]uint64)
+			}
+			day.Countries[code]++
+		}
 	}
 	sum := sha256.Sum256([]byte(string(t.salt[:]) + "|" + host + "|" + r.UserAgent() + "|" + date))
 	var id [16]byte

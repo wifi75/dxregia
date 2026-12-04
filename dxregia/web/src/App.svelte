@@ -43,6 +43,8 @@
   import Clocks from './Clocks.svelte'
   import SolarStrip from './SolarStrip.svelte'
   import NewsTicker from './NewsTicker.svelte'
+  import EffectsLayer from './EffectsLayer.svelte'
+  import { loadEffects } from './fx.svelte'
   import Mobile from './Mobile.svelte'
   import { trackPortalPresence } from './portalPresence'
   import type { SpotView } from './spotTools'
@@ -104,7 +106,7 @@
   const onInstall = () => { if (needsManualInstall()) iosHint = !iosHint; else void installApp() }
   let adminTranslator: ReturnType<typeof startAdminTranslation> | undefined
   onMount(() => {
-    if (publicPortal) return
+    if (publicPortal) { void loadEffects(); return }
     void refresh()
     adminTranslator = startAdminTranslation(document.getElementById('app')!)
     adminTranslator.setLanguage(lang())
@@ -137,6 +139,7 @@
   </nav>
 {/snippet}
 
+{#if publicPortal}<EffectsLayer />{/if}
 {#if !mobilePage}
 <header>
   <div class="brandline">

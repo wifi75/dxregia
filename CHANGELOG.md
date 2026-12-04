@@ -2,25 +2,31 @@
 
 All notable changes to DXRegia (the `dxregia/` folder) are recorded here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/). The upstream engine keeps its own history in `Changes`.
 
+## 0.23.0 - 2026-12-04
+
+- Piè di pagina del portale rifatto: in evidenza DXRegia con la versione e «Sviluppato da IU3WJQ · Tiziano Cassone», poi la versione di DXSpider Mojo, il conteggio visite e il collegamento a GitHub.
+- Il conteggio visite è cliccabile: mostra le visite per Stato degli ultimi 90 giorni. Il Paese si ricava dall'indirizzo del visitatore con il database già presente sul nodo (dbip-country.mmdb); l'indirizzo non si salva. Il conteggio parte dalle prime visite dopo l'aggiornamento.
+- Nuova pagina del pannello «Effetti grafici» (Gestione): neve, luci di Natale, Babbo Natale che cammina sul bordo alto della tabella e slitta con la renna, ognuno attivabile a parte. Sono spenti finché non si accendono e si fermano con «riduci animazioni».
+
 ## 0.22.9 - 2026-12-04
 
 - Pagina spot su PC: larghezza ridotta di 100 px rispetto a tutto lo schermo (50 px di margine per lato).
 
 ## 0.22.8 - 2026-12-04
 
-- Pagina spot su PC: tolto davvero il limite di larghezza (1240 px) che teneva stretta la tabella; ora usa tutto lo schermo e le colonne non sono pi� tagliate.
+- Pagina spot su PC: tolto davvero il limite di larghezza (1240 px) che teneva stretta la tabella; ora usa tutto lo schermo e le colonne non sono più tagliate.
 
 ## 0.22.7 - 2026-12-04
 
-- Pagina spot su PC: il banner � largo quanto menu e tabella insieme e sta sopra a entrambi; il menu parte all'altezza della tabella.
+- Pagina spot su PC: il banner è largo quanto menu e tabella insieme e sta sopra a entrambi; il menu parte all'altezza della tabella.
 - Bot Telegram, comando /stato: ora conta gli utenti collegati (prima mostrava sempre 0).
 
 ## 0.22.6 - 2026-12-04
 
-- Pagina spot su PC: colonna di sinistra pi� larga (224 px); la colonna LoTW/eQSL non va pi� a capo; il banner pubblicitario � pi� piccolo e centrato.
+- Pagina spot su PC: colonna di sinistra più larga (224 px); la colonna LoTW/eQSL non va più a capo; il banner pubblicitario è più piccolo e centrato.
 - Le notizie (spedizioni e bollettino WWV) passano al centro dell'intestazione; gli indici solari passano nella colonna di sinistra.
 - Pulsanti ridisegnati: piatti, senza ombra e senza sollevamento al passaggio del mouse.
-- Pagina Telegram � Configurazione: campo token e chat autorizzate a tutta larghezza, chat mostrate come riquadri con una piccola � senza cornice.
+- Pagina Telegram › Configurazione: campo token e chat autorizzate a tutta larghezza, chat mostrate come riquadri con una piccola × senza cornice.
 
 ## 0.22.5 - 2026-12-04
 
