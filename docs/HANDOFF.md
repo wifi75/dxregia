@@ -13,7 +13,7 @@
 
 - Directory: D:/progetti/dxregia.
 - Branch di lavoro: dxregia/main.
-- Baseline upstream: mojo, commit 30e57466864c369787542b786a867a0216d85f31 (DXSpider 1.57 build 931, allineata il 2026-11-23, con due commit applicati sopra la base 5e4139b5 build 929; la base precedente era 9b55f03f, build 688).
+- Baseline upstream: mojo, commit 83bb1495 (EA3CV/dxspider, ramo mojo; `engine/` già allineato; prima 30e57466, DXSpider 1.57 build 931, allineata il 2026-11-23, con due commit applicati sopra la base 5e4139b5 build 929; la base precedente era 9b55f03f, build 688).
 - Documentazione e struttura iniziali create. Il motore e i file di licenza del clone sono conservati.
 - Su questo host il controllo iniziale ha trovato Node, ma go, npm e docker non risultavano disponibili nel PATH. Nessuna verifica runtime Linux è stata eseguita.
 - Requisiti visivi e flussi per pagina pubblica e area sysop: docs/INTERFACES.md.
@@ -692,3 +692,9 @@ Limiti e scelte lasciate al proprietario:
 - `dxregia.exe` resta nella cronologia dei tag `v0.19.13` e `v0.19.14`: toglierlo richiede di riscrivere la storia e rifare il force push dei tag, non fatto.
 
 Prossimo passo: aggiornare il server dal pannello; provare nel browser il modulo con uno spazio dopo il suffisso e la registrazione con il locator.
+
+## 2026-12-04 — Verifica in produzione (0.20.0 e 0.20.1)
+
+DXRegia 0.20.1 (tag v0.20.1, commit af49199e) è in produzione su dxregia.iu3wjq.com. Gli elementi della 0.20.0 (continenti, filtri rapidi, striscia solare, barra notizie, stella, tema, Nodi partner in uscita/ingresso) sono verificati online con dati reali; l'errore CSP in console è risolto. **Ancora da provare:** stella, filtri e barra notizie da telefono e col tema scuro.
+
+Aperti: togliere `dxregia.exe` dai tag v0.19.13 e v0.19.14 (riscrive la storia, serve conferma); Stephen (VE9SC) deve rinviare il modulo da /contatti con nominativo e suffisso del nodo, poi il sysop cancella la vecchia scheda VE9SC.
