@@ -18,6 +18,12 @@
     Number(isOnline(b)) - Number(isOnline(a)) || a.Call.localeCompare(b.Call)))
   let onlyInbound = $state(false)
   let inboundPartners = $derived(sortedPartners.filter(partner => isOnline(partner) && partner.Direction === 'Ingresso'))
+  const outgoingPartners = $derived(sortedPartners.filter(partner => partner.Direction !== 'Ingresso'))
+  const incomingPartners = $derived(sortedPartners.filter(partner => partner.Direction === 'Ingresso'))
+  const groups = $derived(onlyInbound
+    ? [{ key: 'in', label: 'In ingresso ↙ (avviato dal partner)', items: inboundPartners }]
+    : [{ key: 'out', label: 'In uscita ↗ (avviato da te)', items: outgoingPartners },
+       { key: 'in', label: 'In ingresso ↙ (avviato dal partner)', items: incomingPartners }].filter(group => group.items.length))
   let selected = $state<Partner>()
   let form = $state<Details>(empty())
   let editing = $state(false)
@@ -554,9 +560,11 @@
     {:else}
       <div class="table-wrap">
         <table>
-          <thead><tr><th>Indicativo</th><th scope="col">Paese</th><th>Nome nodo</th><th>Referente</th><th scope="col">Stato</th><th scope="col" title="Chi ha avviato il collegamento">Direzione</th><th>Registrato il</th></tr></thead>
+          <thead><tr><th>Indicativo</th><th scope="col">Paese</th><th>Nome nodo</th><th>Referente</th><th scope="col">Stato</th><th>Registrato il</th></tr></thead>
           <tbody>
-            {#each (onlyInbound ? inboundPartners : sortedPartners) as partner (partner.Call)}
+            {#each groups as group (group.key)}
+            <tr class="group-row" data-group={group.key}><th colspan="6" scope="colgroup">{group.label} <span class="muted">({group.items.length})</span></th></tr>
+            {#each group.items as partner (partner.Call)}
               {@const flag = dxccFlags[partner.DXCC ?? 0]}
               {@const country = flag ? dxccFlagName(flag, regionNames, partner.DXCC) : '—'}
               {@const waiting = !statusError && !partner.Locked && partner.Connection !== 'Attivo' && !partner.FirstConnectedAt && (partner.Provisioning === 'Abilitato in Mojo' || Boolean(partner.InboundTestUntil))}
@@ -576,9 +584,9 @@
                     {state}
                   </span>
                 </td>
-                <td>{directionLabel(partner.Direction)}</td>
                 <td>{date.format(new Date(partner.RegisteredAt))}</td>
               </tr>
+            {/each}
             {/each}
           </tbody>
         </table>
@@ -959,6 +967,8 @@
   th { background: #edf3f9; }
   .partner-country { display: inline-flex; align-items: center; gap: 8px; }
   .partner-country img { flex: none; object-fit: cover; border: 1px solid #17384c26; border-radius: 2px; }
+  tr.group-row th { padding-top: 12px; background: #dbe8f4; font-size: .95rem; }
+  tr.group-row[data-group='in'] th { background: #dff0e6; }
   tr.current td { background: #e4eef7; }
   .detail { margin-top: 18px; display: grid; gap: 14px; }
   .detail-head { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 14px; }
