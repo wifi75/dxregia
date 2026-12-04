@@ -281,7 +281,9 @@ func authorizedChat(cfg telegramConfig, id int64) bool {
 
 func runTelegramBot(ctx context.Context, root string) {
 	var offset int64
-	var lastToken string
+	var lastToken, lastProblem string
+	log.Printf("Telegram: ascolto dei comandi avviato")
+	defer log.Printf("Telegram: ascolto dei comandi fermato")
 	for ctx.Err() == nil {
 		cfg, err := readTelegramConfig(root)
 		if err != nil || !cfg.Enabled || cfg.Token == "" || len(cfg.ChatIDs) == 0 {
@@ -298,6 +300,10 @@ func runTelegramBot(ctx context.Context, root string) {
 		}
 		updates, err := telegramUpdates(ctx, cfg.Token, offset, 25)
 		if err != nil {
+			if err.Error() != lastProblem {
+				lastProblem = err.Error()
+				log.Printf("Telegram: lettura dei messaggi non riuscita: %v", err)
+			}
 			select {
 			case <-ctx.Done():
 				return
@@ -305,9 +311,14 @@ func runTelegramBot(ctx context.Context, root string) {
 			}
 			continue
 		}
+		lastProblem = ""
 		for _, update := range updates {
 			offset = update.UpdateID + 1
-			if update.Message == nil || !authorizedChat(cfg, update.Message.Chat.ID) {
+			if update.Message == nil {
+				continue
+			}
+			if !authorizedChat(cfg, update.Message.Chat.ID) {
+				log.Printf("Telegram: messaggio ignorato da una chat non autorizzata (%d)", update.Message.Chat.ID)
 				continue
 			}
 			if answer := telegramAnswer(root, cfg, update.Message.Text); answer != "" {
