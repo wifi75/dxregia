@@ -208,19 +208,21 @@
   form { display: grid; gap: .85rem; justify-items: start; }
   .steps { margin: 0 0 1rem; padding-left: 1.2rem; display: grid; gap: .3rem; }
   .field, label { display: grid; gap: .3rem; }
-  input:not([type=checkbox]), select, textarea { min-width: 0; min-height: 44px; padding: 8px 12px; color: #182636; background: #fff; border: 1px solid #a7bdcd; border-radius: 8px; font: inherit; }
+  input:not([type=checkbox]), select, textarea { min-width: 0; min-height: 40px; padding: 8px 12px; color: #182636; background: #fff; border: 1px solid #9fb8ca; border-radius: 8px; font: inherit; }
   input:not([type=checkbox]):focus-visible, select:focus-visible, textarea:focus-visible, button:focus-visible { outline: 2px solid #214e80; outline-offset: 2px; }
   input[type=checkbox] { width: 20px; height: 20px; accent-color: #1f6fa8; }
-  .field input { width: min(100%, 34rem); }
-  .row input[type=text] { width: min(100%, 15rem); }
+  .field { width: 100%; }
+  .field input { width: 100%; }
+  .row input[type=text] { width: min(100%, 22rem); }
   textarea { resize: vertical; }
-  fieldset { min-width: 0; width: 100%; margin: 0; padding: .75rem 1rem; border: 1px solid #b7cad7; border-radius: 8px; display: grid; gap: .6rem; }
+  fieldset { min-width: 0; width: 100%; box-sizing: border-box; margin: 0; padding: .75rem 1rem; border: 1px solid #b7cad7; border-radius: 8px; display: grid; gap: .6rem; }
   legend { font-weight: 700; padding: 0 .35rem; }
   .row { display: flex; flex-wrap: wrap; align-items: end; gap: .5rem; }
   .choice { display: flex; align-items: center; gap: .55rem; }
   .chips { display: flex; flex-wrap: wrap; gap: .4rem; margin: 0; padding: 0; list-style: none; }
-  .chips li { display: inline-flex; align-items: center; gap: .35rem; padding: .15rem .3rem .15rem .65rem; border: 1px solid #a8bfce; border-radius: 999px; background: #f4faff; }
-  .chips button { min-height: 28px; padding: 0 .5rem; }
+  .chips li { display: inline-flex; align-items: center; gap: .4rem; padding: 0 .3rem 0 .75rem; min-height: 40px; border: 1px solid #9fb8ca; border-radius: 8px; background: #fff; font-variant-numeric: tabular-nums; }
+  .chips li button.secondary { min-height: 28px; width: 28px; padding: 0; border: 0; border-radius: 6px; background: transparent; color: #5b7487; font-size: 1.1rem; line-height: 1; }
+  .chips li button.secondary:hover:not(:disabled) { background: #e6f0f7; color: #a02527; }
   .found { display: flex; align-items: center; justify-content: space-between; gap: .5rem; margin: 0; }
   .command textarea, .command input[type=text] { width: 100%; }
   .command label { width: 100%; }

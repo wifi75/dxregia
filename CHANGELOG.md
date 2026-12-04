@@ -7,6 +7,7 @@ All notable changes to DXRegia (the `dxregia/` folder) are recorded here. The fo
 - Pagina spot su PC: colonna di sinistra più larga (224 px); la colonna LoTW/eQSL non va più a capo; il banner pubblicitario è più piccolo e centrato.
 - Le notizie (spedizioni e bollettino WWV) passano al centro dell'intestazione; gli indici solari passano nella colonna di sinistra.
 - Pulsanti ridisegnati: piatti, senza ombra e senza sollevamento al passaggio del mouse.
+- Pagina Telegram › Configurazione: campo token e chat autorizzate a tutta larghezza, chat mostrate come riquadri con una piccola × senza cornice.
 
 ## 0.22.5 - 2026-12-04
 
