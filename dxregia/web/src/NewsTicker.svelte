@@ -4,8 +4,15 @@
 
   // Barra di notizie: spedizioni DX annunciate (già caricate dalla pagina) e ultimo bollettino WWV dell'archivio del nodo.
   type Expedition = { Call: string; Entity: string; Dates: string }
-  let { expeditions = [] }: { expeditions?: Expedition[] } = $props()
+  let { expeditions, inline = false }: { expeditions?: Expedition[]; inline?: boolean } = $props()
+  let own = $state<Expedition[]>([])
   let wwv = $state('')
+  async function loadOwn() {
+    try {
+      const response = await fetch('/api/adxo', { signal: AbortSignal.timeout(6000) })
+      if (response.ok) own = (await response.json()).Entries ?? []
+    } catch { /* resta solo il bollettino */ }
+  }
   async function load() {
     try {
       const response = await fetch('/api/cluster-bulletins/wwv', { signal: AbortSignal.timeout(6000) })
@@ -17,18 +24,19 @@
   }
   onMount(() => {
     void load()
+    if (!expeditions) void loadOwn()
     const timer = setInterval(load, 15 * 60 * 1000)
     return () => clearInterval(timer)
   })
   const items = $derived([
-    ...expeditions.slice(0, 20).map(entry => entry.Call + ' · ' + entry.Entity + ' · ' + entry.Dates),
+    ...(expeditions ?? own).slice(0, 20).map(entry => entry.Call + ' · ' + entry.Entity + ' · ' + entry.Dates),
     ...(wwv ? [wwv] : []),
   ])
   const seconds = $derived(Math.max(30, items.join('').length * 0.22))
 </script>
 
 {#if items.length}
-  <div class="ticker glass-panel" role="region" aria-label={t('newsLabel')}>
+  <div class="ticker glass-panel" class:inline role="region" aria-label={t('newsLabel')}>
     <strong>{t('newsLabel')}</strong>
     <div class="track">
       <ul style:animation-duration={seconds + 's'}>
@@ -40,6 +48,7 @@
 {/if}
 
 <style>
+  .ticker.inline { margin: 0; padding: 4px 12px; }
   .ticker { display: flex; align-items: center; gap: 12px; padding: 5px 12px; margin-bottom: 8px; min-width: 0; font-size: .85rem; color: #1f3a4e; }
   strong { flex: none; font-size: .72rem; letter-spacing: .08em; text-transform: uppercase; color: #1d5d8c; }
   .track { flex: 1; min-width: 0; overflow: hidden; }

@@ -300,6 +300,8 @@
   let filtersOpen = $state(false)
   // Su smartphone niente banner solare e notizie: gli indici stanno nell'intestazione.
   const phone = typeof window !== 'undefined' && window.matchMedia('(max-width: 700px)').matches
+  // Su PC le notizie stanno nell'intestazione e gli indici solari nella colonna di sinistra.
+  const wide = typeof window !== 'undefined' && window.matchMedia('(min-width: 901px)').matches
   let menu = $state<'bands' | 'modes' | undefined>()
   let engine = $state('')
   onMount(async () => {
@@ -363,6 +365,7 @@
   <div class="shell">
   <aside class="side">
     {#if nav}{@render nav()}{/if}
+    {#if wide}<SolarStrip onOpen={event => { if (event.button === 0 && !event.ctrlKey && !event.metaKey && !event.shiftKey) { event.preventDefault(); history.pushState(null, '', '/spots?view=propagation'); window.dispatchEvent(new PopStateEvent('popstate')) } }} />{/if}
     <div class="filter-block" hidden={activePage !== 'feed'}>
   <section class="filters glass-panel glass-enter" aria-label={t('filters')}>
     <div class="chip-row">
@@ -499,7 +502,7 @@
     {/await}
   {/if}
   <div hidden={activePage !== 'feed'}>
-  {#if !phone}
+  {#if !phone && !wide}
   <div class="infoline">
   <SolarStrip onOpen={event => { if (event.button === 0 && !event.ctrlKey && !event.metaKey && !event.shiftKey) { event.preventDefault(); history.pushState(null, '', '/spots?view=propagation'); window.dispatchEvent(new PopStateEvent('popstate')) } }} />
   <NewsTicker expeditions={adxo?.Entries ?? []} />
@@ -619,7 +622,7 @@
   .side { min-width: 0; }
   @media (min-width: 901px) {
     main { max-width: none; }
-    .shell { display: grid; grid-template-columns: 188px minmax(0, 1fr); gap: 12px; align-items: start; }
+    .shell { display: grid; grid-template-columns: 224px minmax(0, 1fr); gap: 12px; align-items: start; }
     .side { position: sticky; top: 8px; max-height: calc(100dvh - 16px); overflow-y: auto; display: grid; gap: 8px; scrollbar-width: thin; }
     .filter-block { display: grid; gap: 8px; }
     .filter-block[hidden] { display: none; }
@@ -681,7 +684,7 @@
   @media (min-width: 701px) {
     th:nth-child(1) { width: 12%; } th:nth-child(2) { width: 13%; } th:nth-child(3) { width: 9%; }
     th:nth-child(4) { width: 16%; } th:nth-child(5) { width: 17%; }
-    th.qsl-column { width: 10%; } th:last-child { width: 8%; }
+    th.qsl-column { width: 13%; min-width: 96px; } th:last-child { width: 8%; }
     th:nth-child(4), td:nth-child(4) { padding-left: calc(clamp(10px, 1.15vw, 20px) + 12px); }
     th:nth-child(5), td:nth-child(5) { padding-left: calc(clamp(10px, 1.15vw, 20px) + 3px); }
     th.comment, td.comment { padding-left: calc(clamp(10px, 1.15vw, 20px) - 2px); }
@@ -694,7 +697,7 @@
   tbody tr:nth-child(even) { background: #d6e8f3; }
   tbody tr.fresh, tbody tr.fresh:nth-child(even) { animation: fresh 14s ease-out both; }
   @keyframes fresh { 0%, 71% { background: #fff1a0; box-shadow: inset 4px 0 #e0a020; } 100% { background: transparent; box-shadow: inset 4px 0 transparent; } }
-  .qsl-marks { display: flex; flex-wrap: wrap; gap: 3px; }
+  .qsl-marks { display: flex; flex-wrap: nowrap; white-space: nowrap; gap: 3px; }
   .qsl-mark { border-radius: 3px; padding: 1px 3px; background: #dfedf6; color: #244d68; font-size: .65rem; line-height: 1.25; font-weight: 700; }
   .callcell { display: inline-flex; align-items: center; gap: 6px; }
   .lens { display: inline-grid; place-items: center; width: 26px; min-height: 26px; padding: 0; border-radius: 6px; --button-face: transparent; --button-edge: transparent; --button-ink: #3d5a70; box-shadow: none; }

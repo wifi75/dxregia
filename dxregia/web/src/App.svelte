@@ -42,6 +42,7 @@
   import Contact from './Contact.svelte'
   import Clocks from './Clocks.svelte'
   import SolarStrip from './SolarStrip.svelte'
+  import NewsTicker from './NewsTicker.svelte'
   import Mobile from './Mobile.svelte'
   import { trackPortalPresence } from './portalPresence'
   import type { SpotView } from './spotTools'
@@ -149,6 +150,7 @@
       {:else}<h1 id="spots-title" class="page">{t('spotsTitle')}</h1>{/if}
     {/if}
   </div>
+  {#if sideNav}<div class="head-news"><NewsTicker inline /></div>{/if}
   <div class="tools">
   {#if !sideNav}{@render portalNav()}{/if}
   {#if publicPortal}<Clocks />{/if}
@@ -276,6 +278,7 @@
   .page { margin: 0; font-size: 1.25rem; font-weight: 650; line-height: 1; color: #2a516f; white-space: nowrap; }
   .tools { display: flex; align-items: center; gap: .5rem; margin-left: auto; min-width: 0; }
   .more { display: none; }
+  .head-news { flex: 1 1 0; min-width: 0; max-width: 760px; margin: 0 auto; }
   .portal-nav.vertical { display: grid; gap: 1px; padding: 5px; border: 1px solid #b9cbd9; border-radius: 10px; background: #ffffffa8; }
   .portal-nav.vertical a { display: block; padding: .3rem .6rem; border-radius: 7px; font-size: .84rem; font-weight: 650; color: #234968; text-decoration: none; }
   .portal-nav.vertical a:hover, .portal-nav.vertical a[aria-current=page] { background: #e7f0f7; color: #143a60; }

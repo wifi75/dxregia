@@ -2,6 +2,12 @@
 
 All notable changes to DXRegia (the `dxregia/` folder) are recorded here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/). The upstream engine keeps its own history in `Changes`.
 
+## 0.22.6 - 2026-12-04
+
+- Pagina spot su PC: colonna di sinistra più larga (224 px); la colonna LoTW/eQSL non va più a capo; il banner pubblicitario è più piccolo e centrato.
+- Le notizie (spedizioni e bollettino WWV) passano al centro dell'intestazione; gli indici solari passano nella colonna di sinistra.
+- Pulsanti ridisegnati: piatti, senza ombra e senza sollevamento al passaggio del mouse.
+
 ## 0.22.5 - 2026-12-04
 
 - Pagina spot su PC: la colonna di sinistra Ã¨ piÃ¹ stretta (188 px) e compatta (pulsanti e filtri piÃ¹ piccoli) e la pagina non ha piÃ¹ il limite di larghezza, cosÃ¬ la tabella degli spot usa tutto lo spazio rimasto.
