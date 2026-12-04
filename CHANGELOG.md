@@ -2,6 +2,10 @@
 
 All notable changes to DXRegia (the `dxregia/` folder) are recorded here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/). The upstream engine keeps its own history in `Changes`.
 
+## 0.20.1 - 2026-12-04
+
+- Lo script che assegna manifest e icona al pannello `/admin` passa in un file esterno (`admin-manifest.js`): era inline e la politica CSP `script-src 'self'` lo bloccava, con un errore in console e l'app installabile admin senza la sua icona.
+
 ## 0.20.0 - 2026-12-04
 
 - Pagina pubblica degli spot, idee dal cluster 9M2PJU-2: filtro per continente del DX (EU, NA, SA, AS, AF, OC, AN), filtri rapidi «Solo DX» (altro continente rispetto a chi lo segnala), «Ultimi 15 min», «LoTW» e «Spedizioni» (stazioni annunciate su NG3K), striscia degli indici solari (SFI, A, K, SSN, dati HamQSL già scaricati dal nodo) che apre la propagazione, barra di notizie con le spedizioni DX e l'ultimo bollettino WWV (si ferma al passaggio del mouse; con «riduci movimento» resta ferma).
