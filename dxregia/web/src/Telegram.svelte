@@ -208,7 +208,12 @@
   form { display: grid; gap: .85rem; justify-items: start; }
   .steps { margin: 0 0 1rem; padding-left: 1.2rem; display: grid; gap: .3rem; }
   .field, label { display: grid; gap: .3rem; }
-  .field input { width: min(100%, 30rem); }
+  input:not([type=checkbox]), select, textarea { min-width: 0; min-height: 44px; padding: 8px 12px; color: #182636; background: #fff; border: 1px solid #a7bdcd; border-radius: 8px; font: inherit; }
+  input:not([type=checkbox]):focus-visible, select:focus-visible, textarea:focus-visible, button:focus-visible { outline: 2px solid #214e80; outline-offset: 2px; }
+  input[type=checkbox] { width: 20px; height: 20px; accent-color: #1f6fa8; }
+  .field input { width: min(100%, 34rem); }
+  .row input[type=text] { width: min(100%, 15rem); }
+  textarea { resize: vertical; }
   fieldset { min-width: 0; width: 100%; margin: 0; padding: .75rem 1rem; border: 1px solid #b7cad7; border-radius: 8px; display: grid; gap: .6rem; }
   legend { font-weight: 700; padding: 0 .35rem; }
   .row { display: flex; flex-wrap: wrap; align-items: end; gap: .5rem; }
@@ -218,6 +223,8 @@
   .chips button { min-height: 28px; padding: 0 .5rem; }
   .found { display: flex; align-items: center; justify-content: space-between; gap: .5rem; margin: 0; }
   .command textarea, .command input[type=text] { width: 100%; }
+  .command label { width: 100%; }
+  .command .row label { width: auto; }
   table { width: 100%; border-collapse: collapse; }
   th, td { text-align: left; padding: .4rem .5rem; border-bottom: 1px solid #c4d6e3; }
   .hint { margin: 0; color: #4a6174; font-size: .86rem; }
