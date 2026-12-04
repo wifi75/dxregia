@@ -2,6 +2,11 @@
 
 All notable changes to DXRegia (the `dxregia/` folder) are recorded here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/). The upstream engine keeps its own history in `Changes`.
 
+## 0.23.1 - 2026-12-04
+
+- Pagina spot su PC: ancora più stretta di 200 px (150 px di margine per lato).
+- Piè di pagina su una riga sola, largo quanto la pagina: a sinistra DXRegia con versione e autore, a destra DXSpider, visite e GitHub. Sotto i 900 px torna su più righe.
+
 ## 0.23.0 - 2026-12-04
 
 - Piè di pagina del portale rifatto: in evidenza DXRegia con la versione e «Sviluppato da IU3WJQ · Tiziano Cassone», poi la versione di DXSpider Mojo, il conteggio visite e il collegamento a GitHub.

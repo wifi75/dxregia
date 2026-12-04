@@ -702,7 +702,7 @@
   @media (max-width: 900px) { .comparison.paired { grid-template-columns: minmax(0, 1fr); } }
   .spot-timing { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 6px 2px; color: #385569; font-size: .82rem; font-variant-numeric: tabular-nums; }
   main { position: relative; display: flex; flex-direction: column; width: 100%; max-width: 1240px; min-height: calc(100dvh - 60px); margin: 0 auto; padding: 14px clamp(12px, 2vw, 32px) 24px; }
-  @media (min-width: 901px) { main { max-width: none; width: calc(100% - 100px); } }
+  @media (min-width: 901px) { main { max-width: none; width: calc(100% - 300px); } }
   .foot-gap { flex: 1 0 22px; }
   @media (prefers-reduced-motion: reduce) { tbody tr.fresh, tbody tr.fresh:nth-child(even) { animation: none; background: #fff1a0; } }
   .filters { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; padding: 7px 10px; margin-bottom: 12px; min-width: 0; }
@@ -824,8 +824,8 @@
   .popup .dates { font-weight: 600; }
   .popup .src { margin: 8px 0 0; font-size: .82rem; }
   .popup a { color: #175c82; font-weight: 600; }
-  .foot { position: relative; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 24px; margin: 0 auto; flex: none; padding: 12px 22px; width: 100%; max-width: 920px; box-sizing: border-box; border: 1px solid #b9cbd9; border-radius: 14px; background: #ffffffc4; backdrop-filter: blur(10px); color: #274760; font-size: .88rem; }
-  .foot-brand { display: grid; gap: 2px; }
+  .foot { position: relative; display: flex; flex-wrap: nowrap; align-items: center; justify-content: space-between; gap: 10px 24px; margin: 0 auto; flex: none; padding: 10px 22px; width: 100%; max-width: none; box-sizing: border-box; border: 1px solid #b9cbd9; border-radius: 14px; background: #ffffffc4; backdrop-filter: blur(10px); color: #274760; font-size: .88rem; }
+  .foot-brand { display: flex; flex-wrap: nowrap; align-items: baseline; gap: 6px 16px; white-space: nowrap; }
   .foot-name { font-size: 1.15rem; font-weight: 800; color: #143a60; letter-spacing: .01em; }
   .foot-name span { margin-left: 4px; padding: 1px 8px; border-radius: 999px; background: #dcecf8; color: #1d5d8c; font-size: .78rem; font-weight: 700; vertical-align: 2px; }
   .foot-by { color: #3a566c; }
@@ -849,5 +849,5 @@
   .vbar { height: 8px; border-radius: 4px; background: #e1edf5; overflow: hidden; }
   .vbar i { display: block; height: 100%; border-radius: 4px; background: #2f7fb8; }
   .visits-pop b { font-variant-numeric: tabular-nums; color: #143a60; }
-  @media (max-width: 700px) { .foot { justify-content: center; text-align: center; } .foot-brand { justify-items: center; } .visits-pop { right: 50%; transform: translateX(50%); } }
+  @media (max-width: 900px) { .foot { flex-wrap: wrap; justify-content: center; text-align: center; } .foot-brand { flex-wrap: wrap; justify-content: center; white-space: normal; } .visits-pop { right: 50%; transform: translateX(50%); } }
 </style>
