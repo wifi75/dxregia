@@ -2,6 +2,10 @@
 
 All notable changes to DXRegia (the `dxregia/` folder) are recorded here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/). The upstream engine keeps its own history in `Changes`.
 
+## 0.22.1 - 2026-12-04
+
+- Pagina Telegram: campi di testo, elenchi e caselle con lo stesso stile degli altri moduli del pannello (prima comparivano piccoli e senza bordo).
+
 ## 0.22.0 - 2026-12-04
 
 - Menu Telegram nel pannello admin, con Configurazione (token del bot, chat autorizzate, messaggio di prova) e Gestione comandi. Il bot risponde solo alle chat autorizzate: comandi `/aiuto`, `/stato`, `/partner` e comandi propri con azioni a elenco chiuso (testo fisso, stato, partner), mai comandi di shell.
