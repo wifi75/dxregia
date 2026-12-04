@@ -15,8 +15,8 @@
 **Prebuilt release.**
 
 ```sh
-curl -fL -o install-release.sh https://raw.githubusercontent.com/wifi75/dxregia/v0.22.2/dxregia/deploy/install-release.sh
-sh install-release.sh v0.22.2
+curl -fL -o install-release.sh https://raw.githubusercontent.com/wifi75/dxregia/v0.22.3/dxregia/deploy/install-release.sh
+sh install-release.sh v0.22.3
 ```
 
 The script verifies the SHA-256 checksum, installs runtime dependencies and starts the service. It prints the panel address and a temporary password for the first sign-in.
