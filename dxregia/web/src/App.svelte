@@ -12,11 +12,32 @@
   let langOpen = $state(false)
   let themeOpen = $state(false)
   let moreOpen = $state(false)
+  const phone = window.matchMedia('(max-width: 640px)').matches
+  // Tira verso il basso dall'inizio della pagina per aggiornarla: nell'app installata (iPhone) il gesto di sistema non c'è.
+  let pull = $state(0)
+  let pullFrom = 0
+  const pullLimit = 90
+  function pullStart(event: TouchEvent) {
+    pullFrom = window.scrollY <= 0 && event.touches.length === 1 ? event.touches[0].clientY : 0
+  }
+  function pullMove(event: TouchEvent) {
+    if (!pullFrom) return
+    const distance = event.touches[0].clientY - pullFrom
+    if (distance <= 0 || window.scrollY > 0) { pull = 0; return }
+    pull = Math.min(distance, pullLimit * 1.5)
+  }
+  function pullEnd() {
+    const done = pull >= pullLimit
+    pullFrom = 0
+    pull = 0
+    if (done) location.reload()
+  }
   const themeChoices: [ThemePreference, 'themeAuto' | 'themeLightName' | 'themeDarkName'][] = [['auto', 'themeAuto'], ['light', 'themeLightName'], ['dark', 'themeDarkName']]
   import Spots from './Spots.svelte'
   import ClusterStats from './ClusterStats.svelte'
   import Contact from './Contact.svelte'
   import Clocks from './Clocks.svelte'
+  import SolarStrip from './SolarStrip.svelte'
   import Mobile from './Mobile.svelte'
   import { trackPortalPresence } from './portalPresence'
   import type { SpotView } from './spotTools'
@@ -90,12 +111,18 @@
   })
 </script>
 
-<svelte:window onclick={() => { langOpen = false; themeOpen = false; moreOpen = false }} onpopstate={() => { spotView = viewFromURL(); moreOpen = false }} onkeydown={event => { if (event.key === 'Escape') { langOpen = false; themeOpen = false } }} />
+<svelte:window ontouchstart={pullStart} ontouchmove={pullMove} ontouchend={pullEnd} ontouchcancel={() => { pullFrom = 0; pull = 0 }} onclick={() => { langOpen = false; themeOpen = false; moreOpen = false }} onpopstate={() => { spotView = viewFromURL(); moreOpen = false }} onkeydown={event => { if (event.key === 'Escape') { langOpen = false; themeOpen = false } }} />
 
+{#if pull > 0 && publicPortal}
+  <div class="pull" aria-hidden="true" style:transform={'translateY(' + Math.min(pull, 70) / 2 + 'px)'}>{pull >= pullLimit ? 'Rilascia per aggiornare' : 'Tira per aggiornare'}</div>
+{/if}
 {#if !mobilePage}
 <header>
   <div class="brandline">
     <a class="brand" href="/spots"><img class="brand-logo" src={currentTheme() === 'dark' ? '/brand/dxregia-logo-dark.svg' : '/brand/dxregia-logo.svg'} alt="DXRegia" width="112" height="34"></a>
+    {#if publicPortal}<button class="more" type="button" aria-label="Menu" aria-expanded={moreOpen} onclick={event => { event.stopPropagation(); moreOpen = !moreOpen }}>
+      <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+    </button>{/if}
     {#if publicPortal}
       <span class="sep" aria-hidden="true">–</span>
       {#if toolPage}<span class="page">{t('spotsTitle')}</span>
@@ -106,15 +133,14 @@
   <nav aria-label="Portale" class:more-open={moreOpen}>
     <a href="/spots" aria-current={publicPortal && !toolPage && spotView === 'feed' ? 'page' : undefined} onclick={event => openSpotView(event, 'feed')}>{publicPortal ? t('navSpots') : 'Spot in diretta'}</a>
     {#if publicPortal}
-      <a href="/spots?view=research" aria-current={!toolPage && spotView === 'research' ? 'page' : undefined} onclick={event => openSpotView(event, 'research')}>{t('spotResearch')}</a>
-      <a href="/spots?view=alerts" aria-current={!toolPage && spotView === 'alerts' ? 'page' : undefined} onclick={event => openSpotView(event, 'alerts')}>{t('radioAlerts')}</a>
-      <a href="/spots?view=propagation" aria-current={!toolPage && spotView === 'propagation' ? 'page' : undefined} onclick={event => openSpotView(event, 'propagation')}>{t('navPropagation')}</a>
+      <a class="extra" href="/spots?view=research" aria-current={!toolPage && spotView === 'research' ? 'page' : undefined} onclick={event => openSpotView(event, 'research')}>{t('spotResearch')}</a>
+      <a class="extra" href="/spots?view=alerts" aria-current={!toolPage && spotView === 'alerts' ? 'page' : undefined} onclick={event => openSpotView(event, 'alerts')}>{t('radioAlerts')}</a>
+      <a class="extra" href="/spots?view=propagation" aria-current={!toolPage && spotView === 'propagation' ? 'page' : undefined} onclick={event => openSpotView(event, 'propagation')}>{t('navPropagation')}</a>
       <a href="/spots?view=rbn" aria-current={!toolPage && spotView === 'rbn' ? 'page' : undefined} onclick={event => openSpotView(event, 'rbn')} class="extra">RBN</a>
     {/if}
     {#if publicPortal}<a class="stats-link extra" href="/statistiche" aria-current={statsPage ? 'page' : undefined}>{t('navStats')}</a>{/if}
-    <a class="extra" href="/contatti" aria-current={contactPage ? 'page' : undefined}>{publicPortal ? t('navContact') : 'Contatti'}</a>
-    {#if publicPortal && registrationOpen}<a class="extra" href="/registrazione" aria-current={registerPage || confirmPage ? 'page' : undefined}>{t('navRegister')}</a>{/if}
-  {#if publicPortal}<button class="more" type="button" aria-expanded={moreOpen} onclick={event => { event.stopPropagation(); moreOpen = !moreOpen }}>⋯<span>Altro</span></button>{/if}
+    <a href="/contatti" aria-current={contactPage ? 'page' : undefined}>{publicPortal ? t('navContact') : 'Contatti'}</a>
+    {#if publicPortal && registrationOpen}<a href="/registrazione" aria-current={registerPage || confirmPage ? 'page' : undefined}>{t('navRegister')}</a>{/if}
   </nav>
   {#if publicPortal}<Clocks />{/if}
   {#if publicPortal && !toolPage}
@@ -171,6 +197,9 @@
     </div>
   {/if}
   </div>
+  {#if phone && publicPortal && !toolPage}
+    <div class="solar-row"><SolarStrip compact onOpen={event => { if (event.button === 0 && !event.ctrlKey && !event.metaKey && !event.shiftKey) openSpotView(event, 'propagation') }} /></div>
+  {/if}
 </header>
 {/if}
 {#if iosHint && publicPortal}
@@ -202,6 +231,7 @@
   :global(html) { color-scheme: light; scrollbar-gutter: stable; }
   :global(body) {
     margin: 0;
+    padding-bottom: env(safe-area-inset-bottom);
     min-width: 280px;
     min-height: 100vh;
     font: 15px/1.5 system-ui, sans-serif;
@@ -237,24 +267,20 @@
   .page { margin: 0; font-size: 1.25rem; font-weight: 650; line-height: 1; color: #2a516f; white-space: nowrap; }
   .tools { display: flex; align-items: center; gap: .5rem; margin-left: auto; min-width: 0; }
   .more { display: none; }
+  .pull { position: fixed; z-index: 60; top: 0; left: 50%; margin: 6px 0 0 -80px; width: 160px; padding: 6px 10px; border-radius: 999px; background: #143a60e6; color: #fff; font-size: .85rem; font-weight: 650; text-align: center; pointer-events: none; }
   @media (max-width: 640px) {
-    header { flex-wrap: nowrap; gap: 6px; padding: 5px 10px; backdrop-filter: none; }
+    header { position: relative; flex-wrap: wrap; gap: 2px 6px; padding: calc(5px + env(safe-area-inset-top)) calc(10px + env(safe-area-inset-right)) 5px calc(10px + env(safe-area-inset-left)); backdrop-filter: none; }
     .sep, .page { display: none; }
     .brand-logo { height: 28px; }
-    .brandline { flex: none; }
+    .brandline { flex: none; gap: 6px; }
     .tools { flex: 1; min-width: 0; flex-wrap: nowrap; justify-content: flex-end; margin-left: 0; gap: .25rem; }
-    .lang-btn, .tool { width: 34px; min-height: 34px; }
-    header nav { position: fixed; z-index: 40; left: 0; right: 0; bottom: 0; display: flex; flex-wrap: nowrap; justify-content: space-around; gap: 0; padding: 4px 2px calc(4px + env(safe-area-inset-bottom)); background: #ffffffee; backdrop-filter: blur(14px); border-top: 1px solid #a9c3d0; }
-    header nav a, header nav .more { flex: 1 1 0; min-width: 0; padding: .45rem .1rem; font-size: .66rem; line-height: 1.15; white-space: normal; overflow-wrap: normal; text-align: center; border-radius: .5rem; }
-    header nav .more { display: block; border: 0; background: none; box-shadow: none; color: #234968; font-weight: 650; line-height: 1.1; min-height: 0; }
-    header nav .more span { display: block; }
+    .lang-btn, .tool, .more { width: 34px; min-height: 34px; }
+    .more { display: inline-grid; place-items: center; padding: 0; border-radius: 50%; --button-face: #ffffffd9; --button-edge: #a4bccb; --button-ink: #214e80; box-shadow: none; }
+    header nav { display: none; position: absolute; z-index: 40; top: 100%; left: 10px; flex-direction: column; flex-wrap: nowrap; gap: 2px; min-width: 200px; padding: 6px; background: #fffffff5; border: 1px solid #b9c9d7; border-radius: 12px; box-shadow: 0 12px 28px #143a5940; }
+    header nav.more-open { display: flex; }
+    header nav a { padding: .7rem .9rem; font-size: 1rem; text-align: left; }
     header nav a.extra { display: none; }
-    header nav.more-open a.extra { display: block; position: absolute; right: 8px; width: 150px; flex: none; padding: .6rem .8rem; font-size: .95rem; text-align: left; background: #fffffff5; border: 1px solid #b9c9d7; }
-    header nav.more-open a.extra:nth-of-type(6) { bottom: calc(100% + 8px); }
-    header nav.more-open a.extra:nth-of-type(7) { bottom: calc(100% + 54px); }
-    header nav.more-open a.extra:nth-of-type(8) { bottom: calc(100% + 100px); }
-    header nav.more-open a.extra:nth-of-type(9) { bottom: calc(100% + 146px); }
-    :global(body) { padding-bottom: 58px; }
+    .solar-row { order: 3; flex: 0 0 100%; min-width: 0; padding: 0 2px 3px; }
   }
   header a { color: #234968; font-weight: 650; padding: .55rem .8rem; border-radius: .5rem; text-decoration: none; }
   header a:hover, header a[aria-current=page] { background: #e7f0f7; color: #143a60; }

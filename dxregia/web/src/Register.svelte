@@ -87,7 +87,7 @@
     </form>
   {/if}
   </div>
-  <LoggerGuide {connection} />
+  <div class="logger-wrap"><LoggerGuide {connection} /></div>
 </main>
 
 <style>
@@ -96,6 +96,8 @@
   h1 { margin: 0 0 .6rem; font-size: 1.6rem; color: #143a60; }
   .guide-link { margin: 0 0 1rem; }
   @media (min-width: 721px) { .guide-link { display: none; } }
+  /* Sul telefono i dati per il logger non servono: gli spot si inviano dal logger sul PC. */
+  @media (max-width: 720px) { .logger-wrap, .guide-link { display: none; } }
   .intro { margin: 0 0 1rem; color: #3b566d; }
   form, .done { display: grid; gap: 14px; padding: 18px 20px; }
   label { display: grid; gap: 4px; font-weight: 600; min-width: 0; }

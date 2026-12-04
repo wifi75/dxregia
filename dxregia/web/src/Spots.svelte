@@ -298,6 +298,8 @@
     document.querySelector('.table-wrap')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
   }
   let filtersOpen = $state(false)
+  // Su smartphone niente banner solare e notizie: gli indici stanno nell'intestazione.
+  const phone = typeof window !== 'undefined' && window.matchMedia('(max-width: 700px)').matches
   let menu = $state<'bands' | 'modes' | undefined>()
   let engine = $state('')
   onMount(async () => {
@@ -383,10 +385,12 @@
     {/await}
   {/if}
   <div hidden={activePage !== 'feed'}>
+  {#if !phone}
   <div class="infoline">
   <SolarStrip onOpen={event => { if (event.button === 0 && !event.ctrlKey && !event.metaKey && !event.shiftKey) { event.preventDefault(); history.pushState(null, '', '/spots?view=propagation'); window.dispatchEvent(new PopStateEvent('popstate')) } }} />
   <NewsTicker expeditions={adxo?.Entries ?? []} />
   </div>
+  {/if}
   <section class="filters glass-panel glass-enter" aria-label={t('filters')}>
     <div class="chip-row">
       <div class="chips" role="group" aria-label={t('bands')}>
