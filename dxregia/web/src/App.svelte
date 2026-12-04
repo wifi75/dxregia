@@ -11,6 +11,7 @@
   import { currentTheme, themePreference, setThemePreference, type ThemePreference } from './theme.svelte'
   let langOpen = $state(false)
   let themeOpen = $state(false)
+  let moreOpen = $state(false)
   const themeChoices: [ThemePreference, 'themeAuto' | 'themeLightName' | 'themeDarkName'][] = [['auto', 'themeAuto'], ['light', 'themeLightName'], ['dark', 'themeDarkName']]
   import Spots from './Spots.svelte'
   import ClusterStats from './ClusterStats.svelte'
@@ -89,7 +90,7 @@
   })
 </script>
 
-<svelte:window onclick={() => { langOpen = false; themeOpen = false }} onpopstate={() => { spotView = viewFromURL() }} onkeydown={event => { if (event.key === 'Escape') { langOpen = false; themeOpen = false } }} />
+<svelte:window onclick={() => { langOpen = false; themeOpen = false; moreOpen = false }} onpopstate={() => { spotView = viewFromURL(); moreOpen = false }} onkeydown={event => { if (event.key === 'Escape') { langOpen = false; themeOpen = false } }} />
 
 {#if !mobilePage}
 <header>
@@ -102,17 +103,18 @@
     {/if}
   </div>
   <div class="tools">
-  <nav aria-label="Portale">
+  <nav aria-label="Portale" class:more-open={moreOpen}>
     <a href="/spots" aria-current={publicPortal && !toolPage && spotView === 'feed' ? 'page' : undefined} onclick={event => openSpotView(event, 'feed')}>{publicPortal ? t('navSpots') : 'Spot in diretta'}</a>
     {#if publicPortal}
       <a href="/spots?view=research" aria-current={!toolPage && spotView === 'research' ? 'page' : undefined} onclick={event => openSpotView(event, 'research')}>{t('spotResearch')}</a>
       <a href="/spots?view=alerts" aria-current={!toolPage && spotView === 'alerts' ? 'page' : undefined} onclick={event => openSpotView(event, 'alerts')}>{t('radioAlerts')}</a>
       <a href="/spots?view=propagation" aria-current={!toolPage && spotView === 'propagation' ? 'page' : undefined} onclick={event => openSpotView(event, 'propagation')}>{t('navPropagation')}</a>
-      <a href="/spots?view=rbn" aria-current={!toolPage && spotView === 'rbn' ? 'page' : undefined} onclick={event => openSpotView(event, 'rbn')}>RBN</a>
+      <a href="/spots?view=rbn" aria-current={!toolPage && spotView === 'rbn' ? 'page' : undefined} onclick={event => openSpotView(event, 'rbn')} class="extra">RBN</a>
     {/if}
-    {#if publicPortal}<a class="stats-link" href="/statistiche" aria-current={statsPage ? 'page' : undefined}>{t('navStats')}</a>{/if}
-    <a href="/contatti" aria-current={contactPage ? 'page' : undefined}>{publicPortal ? t('navContact') : 'Contatti'}</a>
-    {#if publicPortal && registrationOpen}<a href="/registrazione" aria-current={registerPage || confirmPage ? 'page' : undefined}>{t('navRegister')}</a>{/if}
+    {#if publicPortal}<a class="stats-link extra" href="/statistiche" aria-current={statsPage ? 'page' : undefined}>{t('navStats')}</a>{/if}
+    <a class="extra" href="/contatti" aria-current={contactPage ? 'page' : undefined}>{publicPortal ? t('navContact') : 'Contatti'}</a>
+    {#if publicPortal && registrationOpen}<a class="extra" href="/registrazione" aria-current={registerPage || confirmPage ? 'page' : undefined}>{t('navRegister')}</a>{/if}
+  {#if publicPortal}<button class="more" type="button" aria-expanded={moreOpen} onclick={event => { event.stopPropagation(); moreOpen = !moreOpen }}>⋯<span>Altro</span></button>{/if}
   </nav>
   {#if publicPortal}<Clocks />{/if}
   {#if publicPortal && !toolPage}
@@ -234,20 +236,25 @@
   .sep { color: #8aa3b5; font-size: 1.25rem; line-height: 1; }
   .page { margin: 0; font-size: 1.25rem; font-weight: 650; line-height: 1; color: #2a516f; white-space: nowrap; }
   .tools { display: flex; align-items: center; gap: .5rem; margin-left: auto; min-width: 0; }
+  .more { display: none; }
   @media (max-width: 640px) {
-    header { gap: 4px; padding: 6px 12px; }
-    header .brand { font-size: 1.1rem; }
-    .sep, .page { font-size: 1.05rem; }
-    .tools { width: 100%; flex-wrap: wrap; justify-content: flex-end; margin-left: 0; }
-    header nav { flex: 0 0 100%; }
-    header nav a { padding: .4rem .6rem; font-size: .92rem; }
-    .lang-btn, .tool { width: 36px; min-height: 36px; }
-  }
-  @media (max-width: 420px) {
-    header nav { flex-wrap: wrap; gap: .1rem; }
-    header nav a { padding: .35rem .45rem; font-size: .85rem; white-space: nowrap; }
-    .tools { gap: .3rem; }
-    .lang-btn, .tool { width: 32px; min-height: 32px; }
+    header { flex-wrap: nowrap; gap: 6px; padding: 5px 10px; backdrop-filter: none; }
+    .sep, .page { display: none; }
+    .brand-logo { height: 28px; }
+    .brandline { flex: none; }
+    .tools { flex: 1; min-width: 0; flex-wrap: nowrap; justify-content: flex-end; margin-left: 0; gap: .25rem; }
+    .lang-btn, .tool { width: 34px; min-height: 34px; }
+    header nav { position: fixed; z-index: 40; left: 0; right: 0; bottom: 0; display: flex; flex-wrap: nowrap; justify-content: space-around; gap: 0; padding: 4px 2px calc(4px + env(safe-area-inset-bottom)); background: #ffffffee; backdrop-filter: blur(14px); border-top: 1px solid #a9c3d0; }
+    header nav a, header nav .more { flex: 1 1 0; min-width: 0; padding: .45rem .1rem; font-size: .66rem; line-height: 1.15; white-space: normal; overflow-wrap: normal; text-align: center; border-radius: .5rem; }
+    header nav .more { display: block; border: 0; background: none; box-shadow: none; color: #234968; font-weight: 650; line-height: 1.1; min-height: 0; }
+    header nav .more span { display: block; }
+    header nav a.extra { display: none; }
+    header nav.more-open a.extra { display: block; position: absolute; right: 8px; width: 150px; flex: none; padding: .6rem .8rem; font-size: .95rem; text-align: left; background: #fffffff5; border: 1px solid #b9c9d7; }
+    header nav.more-open a.extra:nth-of-type(6) { bottom: calc(100% + 8px); }
+    header nav.more-open a.extra:nth-of-type(7) { bottom: calc(100% + 54px); }
+    header nav.more-open a.extra:nth-of-type(8) { bottom: calc(100% + 100px); }
+    header nav.more-open a.extra:nth-of-type(9) { bottom: calc(100% + 146px); }
+    :global(body) { padding-bottom: 58px; }
   }
   header a { color: #234968; font-weight: 650; padding: .55rem .8rem; border-radius: .5rem; text-decoration: none; }
   header a:hover, header a[aria-current=page] { background: #e7f0f7; color: #143a60; }

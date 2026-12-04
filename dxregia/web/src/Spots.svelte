@@ -297,6 +297,7 @@
     (document.activeElement as HTMLElement | null)?.blur()
     document.querySelector('.table-wrap')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
   }
+  let filtersOpen = $state(false)
   let menu = $state<'bands' | 'modes' | undefined>()
   let engine = $state('')
   onMount(async () => {
@@ -357,7 +358,7 @@
 </script>
 
 <main aria-labelledby="spots-title">
-  <Sponsor />
+  <div class="sponsor-slot"><Sponsor /></div>
   <div hidden={activePage !== 'alerts'}>
     {#if RadioAlerts}<RadioAlerts {spots} {available} />
     {:else}<p role="status">{alertsFailed ? t('archiveDown') : t('loading')}</p>{/if}
@@ -382,8 +383,10 @@
     {/await}
   {/if}
   <div hidden={activePage !== 'feed'}>
+  <div class="infoline">
   <SolarStrip onOpen={event => { if (event.button === 0 && !event.ctrlKey && !event.metaKey && !event.shiftKey) { event.preventDefault(); history.pushState(null, '', '/spots?view=propagation'); window.dispatchEvent(new PopStateEvent('popstate')) } }} />
   <NewsTicker expeditions={adxo?.Entries ?? []} />
+  </div>
   <section class="filters glass-panel glass-enter" aria-label={t('filters')}>
     <div class="chip-row">
       <div class="chips" role="group" aria-label={t('bands')}>
@@ -401,7 +404,7 @@
         <button class="chip" type="button" aria-pressed={noFt8} onclick={() => noFt8 = !noFt8}>{t('noFt8')}</button>
       </div>
     </div>
-    <div class="pickers">
+    <div class="pickers" class:folded={!filtersOpen}>
       <div class="picker">
         <button type="button" class="pick-btn" aria-haspopup="true" aria-expanded={menu === 'bands'} onclick={event => { event.stopPropagation(); menu = menu === 'bands' ? undefined : 'bands' }}>
           {t('bands')}{#if bandSel.length}&nbsp;· {bandSel.length}{/if}<svg viewBox="0 0 20 20" width="14" height="14" aria-hidden="true" fill="currentColor"><path d="M5 7l5 6 5-6z" /></svg>
@@ -434,11 +437,11 @@
         <input type="search" bind:value={query} aria-label={t('searchLabel')} placeholder={t('searchShort')} title={t('spotSearchSyntax')} maxlength="300" />
         {#if query}<button class="clear" type="button" aria-label={t('clear')} title={t('clear')} onclick={() => query = ''}>×</button>{/if}
       </span>
-      <button class="funnel" type="button" aria-label={t('filters')} title={t('filters')} onclick={showResults}>
+      <button class="funnel" type="button" aria-label={t('filters')} title={t('filters')} aria-expanded={filtersOpen} onclick={() => filtersOpen = !filtersOpen}>
         <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="currentColor"><path d="M3 4h18l-7 8.5V19l-4 2v-8.5z" /></svg>
       </button>
     </div>
-    <div class="quick-row">
+    <div class="quick-row" class:folded={!filtersOpen}>
       <div class="chips" role="group" aria-label={t('continents')}>
         {#each continents as code (code)}
           <button class="chip" type="button" aria-pressed={contSel.includes(code)} onclick={() => contSel = toggle(contSel, code)}>{code}</button>
@@ -453,7 +456,7 @@
     </div>
   </section>
   {#if watchNote}<p class="spot-timing" role="status">{watchNote}</p>{/if}
-  <div class="feed-controls glass-panel">
+  <div class="feed-controls glass-panel" class:folded={!filtersOpen}>
     <label>{t('spotSavedFilters')}
       <select class="button-select" value={selectedFilter} onchange={event => restoreFilter(event.currentTarget.value)}>
         <option value="">{t('spotChooseFilter')}</option>
@@ -539,8 +542,8 @@
               <td class="qsl-column">
                 {#if spot.LoTW || spot.EQSL}
                   <span class="qsl-marks">
-                    {#if spot.LoTW}<span class="qsl-mark" title={t('lotwMember')}>LoTW</span>{/if}
-                    {#if spot.EQSL}<span class="qsl-mark" title={t('eqslMember')}>eQSL</span>{/if}
+                    {#if spot.LoTW}<span class="qsl-mark" title={t('lotwMember')}><span class="qfull">LoTW</span><span class="qshort" aria-hidden="true">L</span></span>{/if}
+                    {#if spot.EQSL}<span class="qsl-mark" title={t('eqslMember')}><span class="qfull">eQSL</span><span class="qshort" aria-hidden="true">E</span></span>{/if}
                   </span>
                 {/if}
               </td>
@@ -710,8 +713,10 @@
     td:nth-child(1) .lens, .watch { display: none; }
     td:nth-child(2), td:nth-child(3) { overflow: visible; text-overflow: clip; }
     th.comment, td.comment { display: none; }
+    td:first-child { max-width: 64px; font-size: .68rem; overflow: hidden; text-overflow: ellipsis; }
+    th.qsl-column, td.qsl-column { padding-left: 1px; padding-right: 1px; }
     td:nth-child(5) { font-size: 0; padding-left: 2px; padding-right: 2px; }
-    td:nth-child(5) img { width: 28px; height: 20px; margin: 0; }
+    td:nth-child(5) img { width: 22px; height: 16px; margin: 0; }
     td:last-child { font-size: .7rem; padding-right: 8px; }
     .callcell { gap: 2px; }
     .frequency { width: auto; min-width: 0; padding: 0 4px; font-size: .74rem; }
@@ -720,9 +725,19 @@
     .lens svg { width: 14px; height: 14px; }
     .info { width: 18px; min-height: 18px; }
   }
-  @media (max-width: 400px) {
-    .qsl-marks { flex-direction: column; align-items: start; gap: 2px; }
-    .qsl-mark { font-size: .6rem; padding: 0 2px; }
+  .qshort { display: none; }
+  .infoline { display: contents; }
+  @media (max-width: 700px) {
+    .sponsor-slot { display: none; }
+    .infoline { display: flex; align-items: stretch; gap: 6px; margin-bottom: 6px; min-width: 0; }
+    .infoline > :global(*) { margin-bottom: 0 !important; }
+    .infoline > :global(.ticker) { flex: 1 1 0; min-width: 0; padding: 4px 8px; }
+    .infoline > :global(.solar-strip) { flex: none; flex-wrap: nowrap; gap: 4px 8px; padding: 4px 8px; font-size: .8rem; }
+    .folded { display: none !important; }
+    .qsl-marks { flex-wrap: nowrap; gap: 2px; }
+    .qfull { display: none; }
+    .qshort { display: inline-block; width: 16px; text-align: center; }
+    .qsl-mark { padding: 0; font-size: .72rem; }
   }
   .info { display: inline-grid; place-items: center; width: 24px; min-height: 24px; padding: 0; border-radius: 50%; --button-face: #e3f0fa; --button-edge: #7fb1d9; --button-ink: #175c82; box-shadow: none; flex: 0 0 auto; }
   .popup { position: absolute; z-index: 30; width: min(380px, calc(100% - 16px)); padding: 12px 14px; border: 1px solid #9db8cc; border-radius: 12px; background: #ffffffee; backdrop-filter: blur(10px); box-shadow: 0 14px 34px #143a5940; color: #14293a; font-size: .88rem; line-height: 1.45; white-space: normal; }
