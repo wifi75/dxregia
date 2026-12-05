@@ -35,6 +35,7 @@ type telegramUser struct {
 	Chat     int64
 	LinkedAt time.Time
 	Watches  []string
+	Lang     string // lingua dei messaggi (vedi telegram_users_i18n.go)
 	// Preferenze personali (vedi telegram_users_prefs.go).
 	Bands       []string
 	QuietOn     bool
@@ -51,6 +52,7 @@ type pendingLink struct {
 	Digest   string
 	Expires  time.Time
 	Attempts int
+	Lang     string
 }
 
 var userState struct {
@@ -156,28 +158,11 @@ func recent(list []time.Time, window time.Duration, now time.Time) []time.Time {
 	return kept
 }
 
-// Elenco dei comandi di un utente collegato; per il resto il bot tace come con chi non è autorizzato.
-func telegramUserHelp(linked bool) string {
-	if !linked {
-		return rich("<b>📡 DXRegia</b>", "",
-			"Puoi collegare questa chat al tuo nominativo registrato sul nodo, per seguire i tuoi nominativi e consultare spot e statistiche.", "",
-			"1. Scrivi <code>/collega IU3XYZ</code> con il tuo nominativo registrato.",
-			"2. Ti arriva un codice per email, all'indirizzo della registrazione.",
-			"3. Scrivi <code>/codice 123456</code> con quel codice.")
-	}
-	return rich("<b>📖 Comandi</b>", "",
-		"/spot — ultimi spot di un nominativo: /spot IU3WJQ",
-		"/allarme — avvisami quando un nominativo viene spottato",
-		"/allarmi — nominativi che segui",
-		"/rimuovi — smetti di seguire un nominativo",
-		"/statistiche — spot delle ultime 24 ore",
-		"/propagazione — indici solari e condizioni HF",
-		"/spedizioni — spedizioni DX annunciate",
-		"/scollega — scollega questa chat")
-}
+// telegramUserHelp è la guida per chi non ha ancora collegato la chat; per gli utenti collegati c'è telegramUserHelpFor.
+func telegramUserHelp(lang string) string { return rich(utr(lang, "help.pre")) }
 
 // telegramUserAnswer risponde a una chat non autorizzata come sysop. Restituisce "" se non va risposto.
-func telegramUserAnswer(root string, chat int64, text string) string {
+func telegramUserAnswer(root string, chat int64, text, langCode string) string {
 	fields := strings.Fields(text)
 	if len(fields) == 0 || !strings.HasPrefix(fields[0], "/") {
 		return ""
@@ -193,54 +178,67 @@ func telegramUserAnswer(root string, chat int64, text string) string {
 	}
 	cfg, _ := readTelegramConfig(root)
 	user, linked := telegramUserByChat(root, chat)
+	detected := normUserLang(langCode)
+	lang := detected
+	if lang == "" {
+		lang = "it"
+	}
+	if linked {
+		if userLangIndex(user.Lang) < 0 {
+			// Utente collegato prima delle lingue: si fissa quella di Telegram (o l'italiano).
+			updateTelegramUser(root, chat, func(u *telegramUser) { u.Lang = lang })
+			user.Lang = lang
+		}
+		lang = user.Lang
+	}
 	switch name {
 	case "start", "aiuto":
 		if linked {
-			return telegramUserHelpFor(cfg)
+			return telegramUserHelpFor(cfg, lang)
 		}
-		return telegramUserHelp(false)
+		return telegramUserHelp(lang)
 	case "collega":
-		return telegramRequestLink(root, chat, arg)
+		return telegramRequestLink(root, chat, arg, lang)
 	case "codice":
-		return telegramConfirmLink(root, chat, arg)
+		return telegramConfirmLink(root, chat, arg, lang)
 	}
 	if !linked {
-		return rich("🔒 Prima collega questa chat: scrivi <code>/collega IU3XYZ</code> con il tuo nominativo registrato.")
+		return rich(utr(lang, "need.link"))
 	}
 	known := false
 	for _, info := range userCommandList {
 		known = known || info.Name == name
 	}
 	if known && !userCmdOn(cfg, name) {
-		return rich("Comando non disponibile su questo nodo. Scrivi /aiuto per l'elenco.")
+		return rich(utr(lang, "cmd.off"))
 	}
 	switch name {
 	case "spot":
-		return telegramSpotsOf(root, arg, time.Now())
+		return telegramSpotsOfL(root, arg, time.Now(), lang)
 	case "statistiche":
-		return telegramSpotStats(root, time.Now())
+		return telegramSpotStatsL(root, time.Now(), lang)
 	case "propagazione":
-		return telegramSolar(root)
+		return telegramSolarL(root, lang)
 	case "spedizioni":
-		return telegramDXpeditions(root)
+		return telegramDXpeditionsL(root, lang)
 	case "allarme", "allarmi", "rimuovi":
 		return telegramUserWatchEdit(root, user, name, arg)
-	case "impostazioni", "bande", "silenzio", "avvisi", "rapporto", "oggi", "ultimi":
+	case "impostazioni", "bande", "silenzio", "avvisi", "rapporto", "oggi", "ultimi", "lingua":
 		return telegramUserPrefs(root, user, name, args)
 	case "scollega":
 		if telegramUnlink(root, chat) {
-			return rich("✅ Chat scollegata. I tuoi allarmi sono stati cancellati.")
+			return rich(utr(lang, "unlink.ok"))
 		}
-		return rich("⚠️ Non è stato possibile scollegare la chat.")
+		return rich(utr(lang, "unlink.fail"))
 	}
-	return rich("Comando non disponibile. Scrivi /aiuto per l'elenco.")
+	return rich(utr(lang, "cmd.unknown"))
 }
 
-func telegramRequestLink(root string, chat int64, call string) string {
-	neutral := rich("📧 Se il nominativo è registrato sul nodo, ti è arrivato un codice per email (vale 10 minuti). Scrivi <code>/codice 123456</code>.")
+func telegramRequestLink(root string, chat int64, call, lang string) string {
+	neutral := rich(utr(lang, "link.neutral"))
 	call = strings.ToUpper(strings.TrimSpace(call))
 	if !userCall.MatchString(call) {
-		return rich("Scrivi il tuo nominativo registrato, per esempio: <code>/collega IU3XYZ</code>")
+		return rich(utr(lang, "link.usage"))
 	}
 	now := time.Now()
 	userState.Lock()
@@ -248,7 +246,7 @@ func telegramRequestLink(root string, chat int64, call string) string {
 	userState.global = recent(userState.global, time.Hour, now)
 	if len(userState.asked[chat]) >= codesPerChatHour || len(userState.global) >= codesPerHour {
 		userState.Unlock()
-		return rich("⏳ Troppe richieste: riprova tra un'ora.")
+		return rich(utr(lang, "link.toomany"))
 	}
 	userState.asked[chat] = append(userState.asked[chat], now)
 	userState.global = append(userState.global, now)
@@ -257,47 +255,47 @@ func telegramRequestLink(root string, chat int64, call string) string {
 	email, ok := registeredEmail(root, call)
 	mailer := currentMailer(root)
 	if ok && mailer == nil {
-		return rich("⚠️ Il nodo non può spedire email: il collegamento non è disponibile.")
+		return rich(utr(lang, "link.nomail"))
 	}
 	if !ok {
 		return neutral // stessa risposta, per non rivelare chi è registrato
 	}
 	number, err := rand.Int(rand.Reader, big.NewInt(1000000))
 	if err != nil {
-		return rich("⚠️ Riprova tra poco.")
+		return rich(utr(lang, "link.retry"))
 	}
 	code := fmt.Sprintf("%06d", number.Int64())
-	content := sysopMail("", "DXRegia · codice per Telegram", "Collega Telegram",
-		"Qualcuno ha chiesto di collegare una chat Telegram al nominativo "+call+" sul nodo"+nodeSuffix(root)+". Se sei stato tu, scrivi al bot il codice qui sotto.",
-		[]mailRow{{Label: "Codice", Value: code}}, "Il codice vale 10 minuti. Se non sei stato tu, ignora questo messaggio: senza il codice non viene collegato nulla.")
+	content := sysopMail("", utr(lang, "mail.subject"), utr(lang, "mail.title"),
+		utr(lang, "mail.intro", call, nodeSuffix(root)),
+		[]mailRow{{Label: utr(lang, "mail.label"), Value: code}}, utr(lang, "mail.note"))
 	if err := mailer.send(email, buildMessage(mailer.from, email, "", content)); err != nil {
 		log.Printf("Telegram: codice di collegamento non spedito: %v", err)
-		return rich("⚠️ Non è stato possibile spedire l'email. Riprova più tardi.")
+		return rich(utr(lang, "link.mailfail"))
 	}
 	userState.Lock()
-	userState.pending[chat] = pendingLink{Call: call, Digest: codeDigest(chat, code), Expires: now.Add(codeValidity)}
+	userState.pending[chat] = pendingLink{Call: call, Digest: codeDigest(chat, code), Expires: now.Add(codeValidity), Lang: lang}
 	userState.Unlock()
 	return neutral
 }
 
-func telegramConfirmLink(root string, chat int64, code string) string {
+func telegramConfirmLink(root string, chat int64, code, lang string) string {
 	userState.Lock()
 	pending, ok := userState.pending[chat]
 	if !ok || time.Now().After(pending.Expires) {
 		delete(userState.pending, chat)
 		userState.Unlock()
-		return rich("Nessun codice in attesa: scrivi prima <code>/collega IU3XYZ</code>.")
+		return rich(utr(lang, "link.nopending"))
 	}
 	pending.Attempts++
 	if pending.Attempts > codeAttempts {
 		delete(userState.pending, chat)
 		userState.Unlock()
-		return rich("⚠️ Troppi tentativi: richiedi un nuovo codice con /collega.")
+		return rich(utr(lang, "link.attempts"))
 	}
 	if subtle.ConstantTimeCompare([]byte(codeDigest(chat, strings.TrimSpace(code))), []byte(pending.Digest)) != 1 {
 		userState.pending[chat] = pending
 		userState.Unlock()
-		return rich("❌ Codice non corretto.")
+		return rich(utr(lang, "link.wrong"))
 	}
 	delete(userState.pending, chat)
 	userState.Unlock()
@@ -306,10 +304,14 @@ func telegramConfirmLink(root string, chat int64, code string) string {
 	defer usersFile.Unlock()
 	next := []telegramUser{}
 	var watches []string
+	userLang := pending.Lang
 	for _, user := range readTelegramUsers(root) {
 		switch {
 		case user.Chat == chat:
 			watches = user.Watches // la chat cambia nominativo: si tengono gli allarmi
+			if userLangIndex(user.Lang) >= 0 {
+				userLang = user.Lang
+			}
 		case strings.EqualFold(user.Call, pending.Call):
 			watches = append(watches, user.Watches...) // il nominativo passa a una nuova chat
 		default:
@@ -319,14 +321,15 @@ func telegramConfirmLink(root string, chat int64, code string) string {
 	if len(watches) > maxUserWatches {
 		watches = watches[:maxUserWatches]
 	}
-	next = append(next, telegramUser{Call: pending.Call, Chat: chat, LinkedAt: time.Now().UTC(), Watches: watches})
+	next = append(next, telegramUser{Call: pending.Call, Chat: chat, LinkedAt: time.Now().UTC(), Watches: watches, Lang: userLang})
 	if err := writeTelegramUsers(root, next); err != nil {
-		return rich("⚠️ Non è stato possibile salvare il collegamento.")
+		return rich(utr(lang, "link.savefail"))
 	}
-	return rich("✅ Chat collegata a <b>"+esc(pending.Call)+"</b>.", "", "Prova <code>/allarme IU3WJQ</code> per seguire un nominativo. Scrivi /aiuto per l'elenco.")
+	return rich(utr(userLang, "link.done", esc(pending.Call)))
 }
 
 func telegramUserWatchEdit(root string, user telegramUser, action, value string) string {
+	lang := user.lang()
 	call := normalizeWatch(value)
 	usersFile.Lock()
 	defer usersFile.Unlock()
@@ -338,24 +341,24 @@ func telegramUserWatchEdit(root string, user telegramUser, action, value string)
 		switch action {
 		case "allarmi":
 			if len(users[i].Watches) == 0 {
-				return rich("🎯 Non segui nessun nominativo. Scrivi <code>/allarme IU3WJQ</code> (o <code>/allarme K1*</code> per un prefisso).")
+				return rich(utr(lang, "w.none"))
 			}
-			lines := []string{"<b>🎯 I tuoi allarmi</b>", ""}
+			lines := []string{utr(lang, "w.list"), ""}
 			for _, item := range users[i].Watches {
 				lines = append(lines, "• <b>"+esc(item)+"</b>")
 			}
 			return rich(lines...)
 		case "allarme":
 			if call == "" {
-				return rich("🎯 Scrivi un nominativo, per esempio: <code>/allarme IU3WJQ</code> oppure <code>/allarme K1*</code>")
+				return rich(utr(lang, "w.usage"))
 			}
 			for _, item := range users[i].Watches {
 				if item == call {
-					return rich("🎯 <b>" + esc(call) + "</b> è già tra i tuoi allarmi.")
+					return rich(utr(lang, "w.already", esc(call)))
 				}
 			}
 			if len(users[i].Watches) >= maxUserWatches {
-				return rich(fmt.Sprintf("⚠️ Puoi seguire al massimo %d nominativi.", maxUserWatches))
+				return rich(utr(lang, "w.max", maxUserWatches))
 			}
 			next := append(append([]string{}, users[i].Watches...), call)
 			if err := validateWatches(next); err != nil {
@@ -370,19 +373,19 @@ func telegramUserWatchEdit(root string, user telegramUser, action, value string)
 				}
 			}
 			if len(next) == len(users[i].Watches) {
-				return rich("🎯 <b>" + esc(call) + "</b> non era tra i tuoi allarmi.")
+				return rich(utr(lang, "w.notin", esc(call)))
 			}
 			users[i].Watches = next
 		}
 		if err := writeTelegramUsers(root, users); err != nil {
-			return rich("⚠️ Non è stato possibile salvare.")
+			return rich(utr(lang, "w.savefail"))
 		}
 		if action == "allarme" {
-			return rich("✅ Ti avviso quando <b>" + esc(call) + "</b> viene spottato.")
+			return rich(utr(lang, "w.added", esc(call)))
 		}
-		return rich("✅ <b>" + esc(call) + "</b> tolto dai tuoi allarmi.")
+		return rich(utr(lang, "w.removed", esc(call)))
 	}
-	return rich("⚠️ Chat non collegata.")
+	return rich(utr(lang, "w.nochat"))
 }
 
 // userAlertAllowed limita gli avvisi per chat a un numero ragionevole all'ora.

@@ -38,6 +38,7 @@ var userCommandList = []userCommandInfo{
 	{"silenzio", "Ore in cui non vuoi avvisi", "Personalizza"},
 	{"rapporto", "Un messaggio al giorno all'ora che vuoi", "Personalizza"},
 	{"impostazioni", "Vedi le tue scelte", "Personalizza"},
+	{"lingua", "Scegli la lingua del bot", "Personalizza"},
 	{"scollega", "Scollega questa chat", "Account"},
 }
 
@@ -45,11 +46,12 @@ func userCmdOn(cfg telegramConfig, name string) bool {
 	return !cfg.UserCommands[name].Off
 }
 
-func userCmdDesc(cfg telegramConfig, info userCommandInfo) string {
+// userCmdDesc: la descrizione scelta dal sysop vale per tutte le lingue; altrimenti quella del catalogo.
+func userCmdDesc(cfg telegramConfig, info userCommandInfo, lang string) string {
 	if text := strings.TrimSpace(cfg.UserCommands[info.Name].Description); text != "" {
 		return text
 	}
-	return info.Description
+	return utr(lang, "cmd."+info.Name)
 }
 
 func validateUserCommands(items map[string]userCommandSetting) error {
@@ -68,12 +70,7 @@ func validateUserCommands(items map[string]userCommandSetting) error {
 	return nil
 }
 
-var digestKinds = map[string]string{
-	"allarmi":      "i tuoi allarmi (spot delle ultime 24 ore)",
-	"propagazione": "indici solari e condizioni HF",
-	"spedizioni":   "spedizioni DX annunciate",
-	"statistiche":  "spot delle ultime 24 ore",
-}
+var digestKinds = map[string]bool{"allarmi": true, "propagazione": true, "spedizioni": true, "statistiche": true}
 
 var (
 	digestOrder = []string{"allarmi", "propagazione", "spedizioni", "statistiche"}
@@ -156,11 +153,12 @@ func userDeliver(ctx context.Context, token string, user telegramUser, mine []pu
 	}
 	batchState.Unlock()
 	if len(kept) > 0 && userAlertAllowed(user.Chat, now) {
-		_ = telegramSend(ctx, token, user.Chat, spotAlertText(kept))
+		_ = telegramSend(ctx, token, user.Chat, spotAlertTextL(kept, user.lang()))
 	}
 }
 
 func userDigestText(root string, user telegramUser, kinds []string, now time.Time) string {
+	lang := user.lang()
 	parts := []string{}
 	strip := func(text string) string { return strings.TrimPrefix(text, richMark) }
 	for _, kind := range digestOrder {
@@ -180,16 +178,16 @@ func userDigestText(root string, user telegramUser, kinds []string, now time.Tim
 				}
 			}
 			if len(mine) == 0 {
-				parts = append(parts, "<b>🎯 I tuoi allarmi</b>\nNessuno spot nelle ultime 24 ore.")
+				parts = append(parts, utr(lang, "dg.noalarms"))
 			} else {
-				parts = append(parts, strip(spotAlertText(mine)))
+				parts = append(parts, strip(spotAlertTextL(mine, lang)))
 			}
 		case "propagazione":
-			parts = append(parts, strip(telegramSolar(root)))
+			parts = append(parts, strip(telegramSolarL(root, lang)))
 		case "spedizioni":
-			parts = append(parts, strip(telegramDXpeditions(root)))
+			parts = append(parts, strip(telegramDXpeditionsL(root, lang)))
 		case "statistiche":
-			parts = append(parts, strip(telegramSpotStats(root, now)))
+			parts = append(parts, strip(telegramSpotStatsL(root, now, lang)))
 		}
 	}
 	if len(parts) == 0 {
@@ -243,38 +241,58 @@ func updateTelegramUser(root string, chat int64, change func(*telegramUser)) boo
 }
 
 func userSettingsText(u telegramUser) string {
-	bands := "tutte"
+	lang := u.lang()
+	bands := utr(lang, "v.allbands")
 	if len(u.Bands) > 0 {
 		bands = strings.Join(u.Bands, ", ")
 	}
-	quiet := "nessuno"
+	quiet := utr(lang, "v.none")
 	if u.QuietOn {
-		quiet = fmt.Sprintf("dalle %02d alle %02d (ora del nodo)", u.QuietFrom, u.QuietTo)
+		quiet = utr(lang, "v.quiet", u.QuietFrom, u.QuietTo)
 	}
-	mode := "subito, appena arriva lo spot"
+	mode := utr(lang, "v.now")
 	if u.BatchHours > 0 {
-		mode = fmt.Sprintf("raggruppati ogni %d h", u.BatchHours)
+		mode = utr(lang, "v.batch", u.BatchHours)
 	}
-	digest := "spento"
+	digest := utr(lang, "v.off")
 	if u.DigestAt != "" {
-		digest = "alle " + u.DigestAt + ": " + strings.Join(u.DigestKinds, ", ")
+		digest = utr(lang, "v.at", u.DigestAt, strings.Join(u.DigestKinds, ", "))
 	}
-	return rich("<b>⚙️ Le tue impostazioni</b> · "+esc(u.Call), "",
-		"🎯 Allarmi: "+fmt.Sprint(len(u.Watches)),
-		"📻 Bande: "+esc(bands)+"  <i>/bande</i>",
-		"⏱ Avvisi: "+mode+"  <i>/avvisi</i>",
-		"🌙 Silenzio: "+quiet+"  <i>/silenzio</i>",
-		"🗓 Rapporto giornaliero: "+esc(digest)+"  <i>/rapporto</i>")
+	return rich(utr(lang, "set.title", esc(u.Call)), "",
+		utr(lang, "set.alarms", len(u.Watches)),
+		utr(lang, "set.bands", esc(bands)),
+		utr(lang, "set.mode", mode),
+		utr(lang, "set.quiet", quiet),
+		utr(lang, "set.digest", esc(digest)),
+		utr(lang, "set.lang", userLangName(lang)))
 }
 
 // telegramUserPrefs gestisce i comandi di personalizzazione e di riepilogo. Restituisce "" se non è un suo comando.
 func telegramUserPrefs(root string, user telegramUser, name string, args []string) string {
+	lang := user.lang()
 	save := func(change func(*telegramUser)) bool { return updateTelegramUser(root, user.Chat, change) }
-	failed := rich("⚠️ Non è stato possibile salvare.")
+	failed := rich(utr(lang, "w.savefail"))
 	now := time.Now()
 	switch name {
 	case "impostazioni":
 		return userSettingsText(user)
+	case "lingua":
+		codes := strings.Join(userLangs[:], " ")
+		if len(args) == 0 {
+			lines := []string{utr(lang, "lg.current", userLangName(lang)), ""}
+			for i, code := range userLangs {
+				lines = append(lines, "<code>"+code+"</code> — "+userLangNames[i])
+			}
+			return rich(append(lines, "", utr(lang, "lg.how", codes))...)
+		}
+		next := normUserLang(args[0])
+		if next == "" {
+			return rich(utr(lang, "lg.bad", codes))
+		}
+		if !save(func(u *telegramUser) { u.Lang = next }) {
+			return failed
+		}
+		return rich(utr(next, "lg.set", userLangName(next)))
 	case "oggi":
 		kinds := user.DigestKinds
 		if len(kinds) == 0 {
@@ -286,7 +304,7 @@ func telegramUserPrefs(root string, user telegramUser, name string, args []strin
 		if len(args) > 0 {
 			band := strings.ToLower(args[0])
 			if !isBand(band) {
-				return rich("⚠️ Banda non valida. Esempio: <code>/ultimi 20m</code>")
+				return rich(utr(lang, "last.bad"))
 			}
 			bands = []string{band}
 		}
@@ -299,27 +317,30 @@ func telegramUserPrefs(root string, user telegramUser, name string, args []strin
 			}
 		}
 		if len(rows) == 0 {
-			return rich("📡 Nessuno spot nelle ultime 3 ore" + map[bool]string{true: " sulle tue bande.", false: "."}[len(bands) > 0])
+			if len(bands) > 0 {
+				return rich(utr(lang, "last.none.mine"))
+			}
+			return rich(utr(lang, "last.none"))
 		}
 		sort.Slice(rows, func(i, j int) bool { return rows[i].At > rows[j].At })
 		if len(rows) > 10 {
 			rows = rows[:10]
 		}
-		lines := []string{"<b>📡 Ultimi spot</b> · ultime 3 ore", ""}
+		lines := []string{utr(lang, "last.head"), ""}
 		for _, spot := range rows {
 			lines = append(lines, fmt.Sprintf("<b>%s</b> · %.1f kHz (%s) · %s", esc(spot.Call), spot.Frequency, analyticsBand(spot.Frequency), esc(spot.Spotter)))
 		}
 		return rich(lines...)
 	case "bande":
 		if len(args) == 0 {
-			return rich("📻 Scrivi le bande che ti interessano, per esempio: <code>/bande 20m 40m</code>", "Per tornare a tutte: <code>/bande tutte</code>")
+			return rich(utr(lang, "bands.usage"))
 		}
 		var list []string
-		if strings.ToLower(args[0]) != "tutte" {
+		if !wordsAll[strings.ToLower(args[0])] {
 			for _, item := range args {
 				item = strings.ToLower(item)
 				if !isBand(item) {
-					return rich("⚠️ Banda non valida: " + esc(item) + ". Esempi: 160m 80m 40m 30m 20m 17m 15m 12m 10m 6m 2m 70cm")
+					return rich(utr(lang, "bands.bad", esc(item)))
 				}
 				list = append(list, item)
 			}
@@ -328,41 +349,41 @@ func telegramUserPrefs(root string, user telegramUser, name string, args []strin
 			return failed
 		}
 		if list == nil {
-			return rich("✅ Ti avviso su tutte le bande.")
+			return rich(utr(lang, "bands.all"))
 		}
-		return rich("✅ Ti avviso solo su: <b>" + esc(strings.Join(list, ", ")) + "</b>.")
+		return rich(utr(lang, "bands.set", esc(strings.Join(list, ", "))))
 	case "silenzio":
 		if len(args) == 0 {
-			return rich("🌙 Scrivi le ore in cui non vuoi avvisi, per esempio: <code>/silenzio 23-7</code>", "Per toglierlo: <code>/silenzio off</code>. L'ora è quella del nodo; gli avvisi del silenzio non vengono recuperati.")
+			return rich(utr(lang, "quiet.usage"))
 		}
 		if strings.ToLower(args[0]) == "off" {
 			if !save(func(u *telegramUser) { u.QuietOn = false }) {
 				return failed
 			}
-			return rich("✅ Silenzio tolto.")
+			return rich(utr(lang, "quiet.off"))
 		}
 		m := quietRange.FindStringSubmatch(args[0])
 		if m == nil {
-			return rich("⚠️ Formato: <code>/silenzio 23-7</code>")
+			return rich(utr(lang, "quiet.format"))
 		}
 		from, _ := strconv.Atoi(m[1])
 		to, _ := strconv.Atoi(m[2])
 		if from > 23 || to > 23 || from == to {
-			return rich("⚠️ Le ore vanno da 0 a 23 e devono essere diverse.")
+			return rich(utr(lang, "quiet.range"))
 		}
 		if !save(func(u *telegramUser) { u.QuietOn, u.QuietFrom, u.QuietTo = true, from, to }) {
 			return failed
 		}
-		return rich(fmt.Sprintf("✅ Silenzio dalle %02d alle %02d.", from, to))
+		return rich(utr(lang, "quiet.set", from, to))
 	case "avvisi":
 		if len(args) == 0 {
-			return rich("⏱ Come vuoi gli avvisi?", "<code>/avvisi subito</code> — appena arriva lo spot", "<code>/avvisi 1h</code>, <code>3h</code>, <code>6h</code>, <code>12h</code> — un solo messaggio riassuntivo ogni tot ore")
+			return rich(utr(lang, "alerts.usage"))
 		}
 		hours := 0
-		if arg := strings.ToLower(args[0]); arg != "subito" {
+		if arg := strings.ToLower(args[0]); !wordsNow[arg] {
 			n, err := strconv.Atoi(strings.TrimSuffix(arg, "h"))
 			if err != nil || !batchHours[n] {
-				return rich("⚠️ Scrivi <code>/avvisi subito</code> oppure 1h, 3h, 6h, 12h.")
+				return rich(utr(lang, "alerts.bad"))
 			}
 			hours = n
 		}
@@ -370,37 +391,37 @@ func telegramUserPrefs(root string, user telegramUser, name string, args []strin
 			return failed
 		}
 		if hours == 0 {
-			return rich("✅ Avvisi subito, appena arriva lo spot.")
+			return rich(utr(lang, "alerts.now"))
 		}
-		return rich(fmt.Sprintf("✅ Un riassunto ogni %d h, solo se c'è qualcosa. Un riavvio del nodo azzera quelli in attesa.", hours))
+		return rich(utr(lang, "alerts.batch", hours))
 	case "rapporto":
 		if len(args) == 0 {
-			lines := []string{"🗓 Un messaggio al giorno, all'ora che scegli:", "<code>/rapporto 08:00 allarmi propagazione</code>", "Contenuti:"}
+			lines := []string{utr(lang, "dg.intro"), "<code>/rapporto 08:00 allarmi propagazione</code>", utr(lang, "dg.contents")}
 			for _, kind := range digestOrder {
-				lines = append(lines, "• <b>"+kind+"</b> — "+digestKinds[kind])
+				lines = append(lines, "• <b>"+kind+"</b> — "+utr(lang, "dk."+kind))
 			}
-			return rich(append(lines, "Per spegnerlo: <code>/rapporto off</code>")...)
+			return rich(append(lines, utr(lang, "dg.offhint"))...)
 		}
 		if strings.ToLower(args[0]) == "off" {
 			if !save(func(u *telegramUser) { u.DigestAt, u.DigestKinds = "", nil }) {
 				return failed
 			}
-			return rich("✅ Rapporto giornaliero spento.")
+			return rich(utr(lang, "dg.offok"))
 		}
 		m := clockTime.FindStringSubmatch(args[0])
 		if m == nil {
-			return rich("⚠️ Formato: <code>/rapporto 08:00 allarmi propagazione</code>")
+			return rich(utr(lang, "dg.format"))
 		}
 		h, _ := strconv.Atoi(m[1])
 		mi, _ := strconv.Atoi(m[2])
 		if h > 23 || mi > 59 {
-			return rich("⚠️ Ora non valida.")
+			return rich(utr(lang, "dg.badtime"))
 		}
 		kinds := []string{}
 		for _, item := range args[1:] {
 			item = strings.ToLower(item)
-			if _, ok := digestKinds[item]; !ok {
-				return rich("⚠️ Contenuto non valido: " + esc(item) + ". Scegli tra: " + strings.Join(digestOrder, ", "))
+			if !digestKinds[item] {
+				return rich(utr(lang, "dg.badkind", esc(item), strings.Join(digestOrder, ", ")))
 			}
 			kinds = append(kinds, item)
 		}
@@ -411,14 +432,14 @@ func telegramUserPrefs(root string, user telegramUser, name string, args []strin
 		if !save(func(u *telegramUser) { u.DigestAt, u.DigestKinds, u.DigestSent = at, kinds, "" }) {
 			return failed
 		}
-		return rich("✅ Ogni giorno alle <b>" + at + "</b> (ora del nodo): " + esc(strings.Join(kinds, ", ")) + ".")
+		return rich(utr(lang, "dg.set", at, esc(strings.Join(kinds, ", "))))
 	}
 	return ""
 }
 
 // telegramUserHelpFor costruisce l'elenco dei comandi per un utente collegato, secondo le scelte del sysop.
-func telegramUserHelpFor(cfg telegramConfig) string {
-	lines := []string{"<b>📖 Comandi</b>"}
+func telegramUserHelpFor(cfg telegramConfig, lang string) string {
+	lines := []string{utr(lang, "help.title")}
 	group := ""
 	for _, info := range userCommandList {
 		if !userCmdOn(cfg, info.Name) {
@@ -426,9 +447,9 @@ func telegramUserHelpFor(cfg telegramConfig) string {
 		}
 		if info.Group != group {
 			group = info.Group
-			lines = append(lines, "", "<b>"+group+"</b>")
+			lines = append(lines, "", "<b>"+esc(utr(lang, "grp."+group))+"</b>")
 		}
-		lines = append(lines, "/"+info.Name+" — "+esc(userCmdDesc(cfg, info)))
+		lines = append(lines, "/"+info.Name+" — "+esc(userCmdDesc(cfg, info, lang)))
 	}
 	return rich(lines...)
 }
@@ -437,7 +458,8 @@ func telegramMenuKey(cfg telegramConfig) string {
 	return fmt.Sprint(cfg.Token, cfg.UsersEnabled, cfg.ChatIDs, cfg.UserCommands)
 }
 
-// telegramSetMenus registra il menu «/» di Telegram: quello ridotto per tutti, quello completo per le chat del sysop.
+// telegramSetMenus registra il menu «/» di Telegram: quello degli utenti (uno per lingua, l'italiano è il predefinito)
+// e quello completo per le chat del sysop.
 func telegramSetMenus(ctx context.Context, cfg telegramConfig) {
 	toList := func(items [][2]string) []map[string]string {
 		out := []map[string]string{}
@@ -450,17 +472,24 @@ func telegramSetMenus(ctx context.Context, cfg telegramConfig) {
 		}
 		return out
 	}
-	if cfg.UsersEnabled {
-		menu := [][2]string{{"collega", "Collega il tuo nominativo"}}
+	for _, lang := range userLangs {
+		payload := map[string]any{"scope": map[string]any{"type": "default"}}
+		if lang != "it" {
+			payload["language_code"] = lang
+		}
+		if !cfg.UsersEnabled {
+			_, _ = telegramCall(ctx, cfg.Token, "deleteMyCommands", payload)
+			continue
+		}
+		menu := [][2]string{{"collega", utr(lang, "menu.collega")}}
 		for _, info := range userCommandList {
 			if userCmdOn(cfg, info.Name) {
-				menu = append(menu, [2]string{info.Name, userCmdDesc(cfg, info)})
+				menu = append(menu, [2]string{info.Name, userCmdDesc(cfg, info, lang)})
 			}
 		}
-		menu = append(menu, [2]string{"aiuto", "Elenco comandi"})
-		_, _ = telegramCall(ctx, cfg.Token, "setMyCommands", map[string]any{"commands": toList(menu), "scope": map[string]any{"type": "default"}})
-	} else {
-		_, _ = telegramCall(ctx, cfg.Token, "deleteMyCommands", map[string]any{"scope": map[string]any{"type": "default"}})
+		menu = append(menu, [2]string{"aiuto", utr(lang, "menu.aiuto")})
+		payload["commands"] = toList(menu)
+		_, _ = telegramCall(ctx, cfg.Token, "setMyCommands", payload)
 	}
 	var full [][2]string
 	for _, item := range telegramBuiltins {

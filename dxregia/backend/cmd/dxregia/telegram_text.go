@@ -145,17 +145,22 @@ func telegramHelp(cfg telegramConfig) string {
 }
 
 func telegramSpotsOf(root, call string, now time.Time) string {
+	return telegramSpotsOfL(root, call, now, "it")
+}
+
+// Le funzioni con suffisso L parlano la lingua dell'utente; quelle senza restano italiane, per il sysop.
+func telegramSpotsOfL(root, call string, now time.Time, lang string) string {
 	if !telegramCallPattern.MatchString(call) {
-		return rich("🔎 Scrivi un nominativo, per esempio: <code>/spot IU3WJQ</code>")
+		return rich(utr(lang, "sp.usage"))
 	}
 	call = strings.ToUpper(call)
-	head := "<b>🔎 Spot di " + esc(call) + "</b> · ultime 48 ore"
+	head := utr(lang, "sp.head", esc(call))
 	lines := []string{}
 	for _, spot := range telegramLoadSpots(root, now, 48*time.Hour) {
 		if strings.ToUpper(spot.Call) != call {
 			continue
 		}
-		lines = append(lines, fmt.Sprintf("🕒 %s · <b>%.1f</b> kHz (%s) · da %s", time.Unix(spot.At, 0).UTC().Format("02/01 15:04Z"), spot.Frequency, analyticsBand(spot.Frequency), esc(spot.Spotter)))
+		lines = append(lines, fmt.Sprintf("🕒 %s · <b>%.1f</b> kHz (%s) · %s", time.Unix(spot.At, 0).UTC().Format("02/01 15:04Z"), spot.Frequency, analyticsBand(spot.Frequency), utr(lang, "by", esc(spot.Spotter))))
 		if comment := strings.TrimSpace(spot.Comment); comment != "" {
 			if len(comment) > 60 {
 				comment = comment[:60] + "…"
@@ -167,28 +172,30 @@ func telegramSpotsOf(root, call string, now time.Time) string {
 		}
 	}
 	if len(lines) == 0 {
-		return rich(head, "", "Nessuno spot di "+esc(call)+" nelle ultime 48 ore.")
+		return rich(head, "", utr(lang, "sp.none", esc(call)))
 	}
 	return rich(append([]string{head, ""}, lines...)...)
 }
 
-func telegramSpotStats(root string, now time.Time) string {
-	head := telegramHead(root, "📊", "Spot, ultime 24 ore")
+func telegramSpotStats(root string, now time.Time) string { return telegramSpotStatsL(root, now, "it") }
+
+func telegramSpotStatsL(root string, now time.Time, lang string) string {
+	head := telegramHead(root, "📊", utr(lang, "st.title"))
 	spots := telegramLoadSpots(root, now, 24*time.Hour)
 	if len(spots) == 0 {
-		return rich(head, "", "Nessuno spot nelle ultime 24 ore.")
+		return rich(head, "", utr(lang, "st.none"))
 	}
 	bands, calls := map[string]int{}, map[string]int{}
 	for _, spot := range spots {
 		bands[analyticsBand(spot.Frequency)]++
 		calls[strings.ToUpper(spot.Call)]++
 	}
-	lines := []string{head, "", fmt.Sprintf("Totale: <b>%d</b>", len(spots)), "", "<b>📻 Per banda</b>", "<pre>"}
+	lines := []string{head, "", utr(lang, "st.total", len(spots)), "", utr(lang, "st.band"), "<pre>"}
 	bandKeys := rankedKeys(bands, 8)
 	for _, key := range bandKeys {
 		lines = append(lines, fmt.Sprintf("%-5s %-10s %d", esc(key), bar(bands[key], bands[bandKeys[0]]), bands[key]))
 	}
-	lines = append(lines, "</pre>", "<b>🏆 Più spottati</b>")
+	lines = append(lines, "</pre>", utr(lang, "st.top"))
 	for i, key := range rankedKeys(calls, 5) {
 		lines = append(lines, fmt.Sprintf("%d. <b>%s</b> — %d", i+1, esc(key), calls[key]))
 	}
@@ -251,19 +258,21 @@ func telegramVisits(root string, now time.Time) string {
 	return rich(lines...)
 }
 
-func telegramSolar(root string) string {
-	head := telegramHead(root, "☀️", "Propagazione")
+func telegramSolar(root string) string { return telegramSolarL(root, "it") }
+
+func telegramSolarL(root, lang string) string {
+	head := telegramHead(root, "☀️", utr(lang, "so.title"))
 	raw, err := os.ReadFile(filepath.Join(root, "local_data", "dxregia-hamqsl.xml"))
 	if err != nil {
-		return rich(head, "", "Indici solari non disponibili.")
+		return rich(head, "", utr(lang, "so.na"))
 	}
 	report, err := parseHamQSL(raw)
 	if err != nil {
-		return rich(head, "", "Indici solari non disponibili.")
+		return rich(head, "", utr(lang, "so.na"))
 	}
 	lines := []string{head, "", fmt.Sprintf("SFI <b>%s</b> · A <b>%s</b> · K <b>%s</b> · SSN <b>%s</b>", esc(report.SFI), esc(report.A), esc(report.K), esc(report.Sunspots))}
 	if len(report.HF) > 0 {
-		lines = append(lines, "", "<b>📻 HF</b> (giorno · notte)")
+		lines = append(lines, "", utr(lang, "so.hf"))
 		for _, hf := range report.HF {
 			lines = append(lines, fmt.Sprintf("%s %s · %s %s — %s", condEmoji(hf.Day), esc(hf.Day), condEmoji(hf.Night), esc(hf.Night), esc(hf.Band)))
 		}
@@ -271,12 +280,14 @@ func telegramSolar(root string) string {
 	return rich(lines...)
 }
 
-func telegramDXpeditions(root string) string {
-	head := telegramHead(root, "🧭", "Spedizioni DX")
+func telegramDXpeditions(root string) string { return telegramDXpeditionsL(root, "it") }
+
+func telegramDXpeditionsL(root, lang string) string {
+	head := telegramHead(root, "🧭", utr(lang, "dx.title"))
 	var data adxoData
 	raw, err := os.ReadFile(filepath.Join(root, "local_data", "dxregia-adxo.json"))
 	if err != nil || json.Unmarshal(raw, &data) != nil || len(data.Entries) == 0 {
-		return rich(head, "", "Nessuna spedizione DX annunciata.")
+		return rich(head, "", utr(lang, "dx.none"))
 	}
 	lines := []string{head, ""}
 	for i, entry := range data.Entries {

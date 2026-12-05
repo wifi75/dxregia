@@ -197,6 +197,9 @@ type telegramUpdate struct {
 	UpdateID int64 `json:"update_id"`
 	Message  *struct {
 		Text string `json:"text"`
+		From struct {
+			LanguageCode string `json:"language_code"`
+		} `json:"from"`
 		Chat struct {
 			ID        int64  `json:"id"`
 			Type      string `json:"type"`
@@ -329,7 +332,7 @@ func runTelegramBot(ctx context.Context, root string) {
 			}
 			if !authorizedChat(cfg, update.Message.Chat.ID) {
 				if cfg.UsersEnabled && update.Message.Chat.Type == "private" {
-					if answer := telegramUserAnswer(root, update.Message.Chat.ID, update.Message.Text); answer != "" {
+					if answer := telegramUserAnswer(root, update.Message.Chat.ID, update.Message.Text, update.Message.From.LanguageCode); answer != "" {
 						if err := telegramSend(ctx, cfg.Token, update.Message.Chat.ID, answer); err != nil {
 							log.Printf("Telegram: risposta non inviata: %v", err)
 						}

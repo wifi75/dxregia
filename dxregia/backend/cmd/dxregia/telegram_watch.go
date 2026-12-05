@@ -195,15 +195,17 @@ func runUpstreamWatch(ctx context.Context, root string) {
 }
 
 // spotAlertText è il messaggio di allarme: al massimo otto spot, in ordine di arrivo.
-func spotAlertText(spots []publicSpot) string {
+func spotAlertText(spots []publicSpot) string { return spotAlertTextL(spots, "it") }
+
+func spotAlertTextL(spots []publicSpot, lang string) string {
 	sort.Slice(spots, func(i, j int) bool { return spots[i].At < spots[j].At })
-	lines := []string{"<b>🎯 Allarme spot</b>", ""}
+	lines := []string{utr(lang, "al.title"), ""}
 	for i, spot := range spots {
 		if i == 8 {
-			lines = append(lines, fmt.Sprintf("… e altri %d", len(spots)-8))
+			lines = append(lines, utr(lang, "al.more", len(spots)-8))
 			break
 		}
-		line := fmt.Sprintf("<b>%s</b> · %.1f kHz (%s) · da %s", esc(spot.Call), spot.Frequency, analyticsBand(spot.Frequency), esc(spot.Spotter))
+		line := fmt.Sprintf("<b>%s</b> · %.1f kHz (%s) · %s", esc(spot.Call), spot.Frequency, analyticsBand(spot.Frequency), utr(lang, "by", esc(spot.Spotter)))
 		if comment := strings.TrimSpace(spot.Comment); comment != "" {
 			if len(comment) > 60 {
 				comment = comment[:60] + "…"

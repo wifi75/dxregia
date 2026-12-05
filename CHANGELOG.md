@@ -2,6 +2,12 @@
 
 All notable changes to DXRegia (the `dxregia/` folder) are recorded here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/). The upstream engine keeps its own history in `Changes`.
 
+## 0.29.0 - 2026-12-05
+
+- Telegram, utenti del portale: il bot risponde in 10 lingue (italiano, inglese, francese, tedesco, spagnolo, portoghese, russo, cinese, giapponese, olandese). Prima del collegamento la lingua è quella di Telegram dell'utente (`language_code`, italiano se non è tra le dieci); al collegamento si fissa nell'utente, anche per gli allarmi, i rapporti e l'email del codice. Chi era già collegato prende la lingua di Telegram al primo messaggio.
+- Nuovo comando `/lingua`: senza argomento mostra l'elenco e la lingua attuale, con un codice (`it en fr de es pt ru zh ja nl`) la cambia. `/bande` e `/avvisi` accettano anche le parole nella lingua dell'utente (`all`, `now`, ...). I nomi dei comandi restano quelli italiani.
+- Il menu «/» di Telegram ha una versione per ogni lingua (l'italiano è quella predefinita); la descrizione scritta dal sysop vale per tutte. I messaggi del sysop restano in italiano.
+
 ## 0.28.0 - 2026-12-05
 
 - Telegram, utenti del portale: comandi per personalizzare il servizio. `/bande` (solo le bande che interessano), `/avvisi` (subito o raggruppati ogni 1/3/6/12 ore), `/silenzio` (ore senza avvisi), `/rapporto` (un messaggio al giorno all'ora scelta, con allarmi, propagazione, spedizioni, statistiche), `/oggi`, `/ultimi`, `/impostazioni`. Menu «/» di Telegram separato: ridotto per gli utenti, completo per le chat del sysop.
