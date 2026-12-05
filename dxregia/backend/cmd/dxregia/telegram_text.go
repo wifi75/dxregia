@@ -34,18 +34,18 @@ func flagOf(code string) string {
 	return string(rune(0x1F1E6+int(code[0]-'A'))) + string(rune(0x1F1E6+int(code[1]-'A')))
 }
 
-// barColors: un colore per riga, dal caldo al freddo, così il grafico si legge a colpo d'occhio.
-var barColors = []string{"🟥", "🟧", "🟨", "🟩", "🟦", "🟪", "🟫", "⬜"}
+// bar disegna sempre 10 caselle, dal verde al rosso: le righe hanno tutte la stessa lunghezza e si allineano.
+var barScale = []string{"🟩", "🟩", "🟩", "🟨", "🟨", "🟨", "🟧", "🟧", "🟥", "🟥"}
 
-func bar(value, max, row int) string {
+func bar(value, max int) string {
 	if max <= 0 {
-		return ""
+		return strings.Repeat("⬜", len(barScale))
 	}
-	n := (value*10 + max - 1) / max
+	n := (value*len(barScale) + max - 1) / max
 	if n < 1 {
 		n = 1
 	}
-	return strings.Repeat(barColors[row%len(barColors)], n)
+	return strings.Join(barScale[:n], "") + strings.Repeat("⬜", len(barScale)-n)
 }
 
 func condEmoji(condition string) string {
@@ -195,8 +195,8 @@ func telegramSpotStatsL(root string, now time.Time, lang string) string {
 	}
 	lines := []string{head, "", utr(lang, "st.total", len(spots)), "", utr(lang, "st.band")}
 	bandKeys := rankedKeys(bands, 8)
-	for i, key := range bandKeys {
-		lines = append(lines, fmt.Sprintf("<b>%s</b> %s <b>%d</b>", esc(key), bar(bands[key], bands[bandKeys[0]], i), bands[key]))
+	for _, key := range bandKeys {
+		lines = append(lines, fmt.Sprintf("%s <b>%s</b> · %d", bar(bands[key], bands[bandKeys[0]]), esc(key), bands[key]))
 	}
 	lines = append(lines, "", utr(lang, "st.top"))
 	for i, key := range rankedKeys(calls, 5) {

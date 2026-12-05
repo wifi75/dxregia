@@ -48,6 +48,17 @@ as_root test -f "$unit" && as_root test -d "$runtime" && as_root test -d "$engin
     fail 'Installazione nativa DXRegia con systemd non trovata.'
 
 remote=https://github.com/wifi75/dxregia.git
+# Mostra il numero di versione (v0.29.2) accanto al commit, se quel commit ha un'etichetta su GitHub.
+tags=$(git ls-remote --tags "$remote" 'v*' 2>/dev/null || true)
+label() {
+    version=$(printf '%s\n' "$tags" | awk -v hash="$1" '$1 == hash {name=$2; sub(/^refs\/tags\//, "", name); sub(/\^\{\}$/, "", name); print name}' | sort -V | tail -n 1)
+    if [ -z "$version" ] && command -v curl >/dev/null 2>&1; then
+        # Commit senza etichetta (per esempio solo documentazione): si legge la versione dal progetto a quel commit.
+        version=$(curl -fsS --max-time 5 "https://raw.githubusercontent.com/wifi75/dxregia/$1/dxregia/web/package.json" 2>/dev/null |
+            sed -n 's/^ *"version": *"\([^"]*\)".*/v\1/p' | head -n 1)
+    fi
+    if [ -n "$version" ]; then printf '%s (%.12s)' "$version" "$1"; else printf '%.12s' "$1"; fi
+}
 if [ "$mode" = source ]; then
     source=$(CDPATH='' cd -- "$2" && pwd)
     available=$(git -C "$source" rev-parse HEAD)
@@ -64,7 +75,8 @@ elif command -v go >/dev/null 2>&1; then
     current=$(go version -m "$runtime/bin/dxregia" 2>/dev/null |
         awk '$2 ~ /^vcs.revision=/ {sub(/^vcs.revision=/, "", $2); print $2; exit}')
 fi
-printf 'Installata: %.12s\nDisponibile: %.12s\n' "${current:-sconosciuta}" "$available"
+if [ -n "$current" ]; then installed_label=$(label "$current"); else installed_label=sconosciuta; fi
+printf 'Installata: %s\nDisponibile: %s\n' "$installed_label" "$(label "$available")"
 if [ "$current" = "$available" ] && [ "$mode" != source ]; then
     indicator 32 'DXRegia è già aggiornato.'
     exit 0
@@ -194,7 +206,7 @@ if [ "$light" -eq 1 ]; then
     for attempt in $(seq 1 10); do
         if curl -fsS --max-time 3 "$url/api/auth" >/dev/null 2>&1 && curl -fsS --max-time 3 "$url/" >/dev/null 2>&1; then
             for old in $(ls -1dt /opt/.dxregia-update-* 2>/dev/null | tail -n +4); do as_root rm -rf -- "$old"; done
-            indicator 32 "DXRegia aggiornato a $(printf '%.12s' "$revision") (senza riavvio)."
+            indicator 32 "DXRegia aggiornato a $(label "$revision") (senza riavvio)."
             exit 0
         fi
         sleep 1
@@ -274,7 +286,7 @@ for attempt in $(seq 1 25); do
         as_root rmdir "$staged_engine" 2>/dev/null || true
         for old in $(ls -1dt /opt/.dxregia-update-* 2>/dev/null | tail -n +4); do as_root rm -rf -- "$old"; done
         for old in $(ls -1dt "$state"/.dxregia-engine-previous-* 2>/dev/null | tail -n +4); do as_root rm -rf -- "$old"; done
-        indicator 32 "DXRegia aggiornato a $(printf '%.12s' "$revision")."
+        indicator 32 "DXRegia aggiornato a $(label "$revision")."
         printf 'Pannello (verifica locale): %s/admin\nVersione precedente: %s e %s\n' "$url" "$rollback" "$engine_rollback"
         exit 0
     fi
