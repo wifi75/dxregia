@@ -135,7 +135,7 @@ func main() {
 		log.Fatal(err)
 	}
 	registerBackupVerification(mux, auth, *backupTool)
-	registerBackups(service, mux, auth, *setupRoot, *backupTool)
+	telegramBackups = registerBackups(service, mux, auth, *setupRoot, *backupTool)
 	registerPresence(mux, *setupRoot, auth)
 	registerRecords(service, mux, *setupRoot, auth)
 	registerCountries(mux, *setupRoot, auth)

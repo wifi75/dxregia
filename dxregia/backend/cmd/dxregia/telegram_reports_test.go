@@ -1,0 +1,97 @@
+package main
+
+import (
+	"context"
+	"fmt"
+	"net/http"
+	"net/http/httptest"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+	"time"
+)
+
+func TestValidateReports(t *testing.T) {
+	good := []telegramReport{{Kind: "novita", Enabled: true, Time: "08:30", Days: []int{1, 5}}}
+	if err := validateReports(good); err != nil {
+		t.Fatal(err)
+	}
+	for name, bad := range map[string][]telegramReport{
+		"tipo":      {{Kind: "shell", Time: "08:30"}},
+		"ora":       {{Kind: "stato", Time: "25:00"}},
+		"giorno":    {{Kind: "stato", Time: "08:30", Days: []int{7}}},
+		"duplicato": {{Kind: "stato", Time: "08:30"}, {Kind: "stato", Time: "09:30"}},
+	} {
+		if validateReports(bad) == nil {
+			t.Errorf("%s: accettato", name)
+		}
+	}
+}
+
+func TestReportDueOn(t *testing.T) {
+	monday := time.Date(2026, 12, 7, 9, 0, 0, 0, time.Local)
+	report := telegramReport{Kind: "stato", Enabled: true, Time: "08:30", Days: []int{1}}
+	if !report.dueOn(monday) {
+		t.Error("lunedì alle 09:00 doveva essere dovuto")
+	}
+	if report.dueOn(monday.Add(-time.Hour)) {
+		t.Error("prima dell'ora scelta non doveva partire")
+	}
+	if report.dueOn(monday.AddDate(0, 0, 1)) {
+		t.Error("martedì non è un giorno scelto")
+	}
+	report.Enabled = false
+	if report.dueOn(monday) {
+		t.Error("un rapporto spento non parte")
+	}
+}
+
+func TestTelegramSpotCommand(t *testing.T) {
+	root := t.TempDir()
+	now := time.Now().UTC()
+	path := spotArchivePaths(root, now)[0]
+	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	line := fmt.Sprintf("14074.0^IU3WJQ^%d^CQ test^K1ABC^291^^^^^\n", now.Add(-time.Minute).Unix())
+	if err := os.WriteFile(path, []byte(line), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if got := telegramSpotsOf(root, "iu3wjq", now); !strings.Contains(got, "K1ABC") || !strings.Contains(got, "14074.0") {
+		t.Fatalf("risposta: %q", got)
+	}
+	if got := telegramSpotsOf(root, "XX1XX", now); !strings.Contains(got, "Nessuno spot") {
+		t.Fatalf("risposta: %q", got)
+	}
+	if got := telegramSpotsOf(root, "", now); !strings.Contains(got, "/spot") {
+		t.Fatalf("risposta: %q", got)
+	}
+	if got := telegramSpotStats(root, now); !strings.Contains(got, "Spot nelle ultime 24 ore: 1") {
+		t.Fatalf("statistiche: %q", got)
+	}
+}
+
+func TestTelegramUpstreamNews(t *testing.T) {
+	root := t.TempDir()
+	body := `[{"sha":"aaaaaaaa11111111","commit":{"message":"Nuova funzione\n\ndettagli","author":{"date":"2026-12-03T10:00:00Z"}}},{"sha":"` + upstreamBaseline + `","commit":{"message":"vecchio","author":{"date":"2026-11-27T10:00:00Z"}}}]`
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { fmt.Fprint(w, body) }))
+	defer server.Close()
+	previous := upstreamCommitsURL
+	upstreamCommitsURL = server.URL
+	defer func() { upstreamCommitsURL = previous }()
+	text, news := telegramUpstream(context.Background(), root, false)
+	if !news || !strings.Contains(text, "Nuova funzione") || !strings.Contains(text, "1 novità") {
+		t.Fatalf("novità: %v %q", news, text)
+	}
+	if _, again := telegramUpstream(context.Background(), root, false); again {
+		t.Fatal("la stessa novità non va segnalata due volte")
+	}
+	if text, _ := telegramUpstream(context.Background(), root, true); !strings.Contains(text, "Nuova funzione") {
+		t.Fatalf("con il comando la novità va sempre mostrata: %q", text)
+	}
+	body = `[{"sha":"` + upstreamBaseline + `","commit":{"message":"x","author":{"date":"2026-11-27T10:00:00Z"}}}]`
+	if text, news := telegramUpstream(context.Background(), root, false); news || !strings.Contains(text, "nessuna novità") {
+		t.Fatalf("nessuna novità: %v %q", news, text)
+	}
+}

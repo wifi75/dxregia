@@ -34,6 +34,8 @@ type telegramConfig struct {
 	Commands []telegramCommand
 	// Avvisi del nodo: si aggiungono a quelli per email, ciascuno col suo interruttore.
 	NotifyDown, NotifyBack, NotifyRequest, NotifySummary bool
+	// Messaggi automatici: ogni rapporto con la sua ora e i suoi giorni.
+	Reports []telegramReport
 }
 
 type telegramBuiltin struct{ Name, Description, Action string }
@@ -42,6 +44,14 @@ var telegramBuiltins = []telegramBuiltin{
 	{"aiuto", "Elenco dei comandi disponibili", "aiuto"},
 	{"stato", "Stato del nodo e dei collegamenti", "stato"},
 	{"partner", "Stato dei nodi partner", "partner"},
+	{"spot", "Ultimi spot di un nominativo: /spot IU3WJQ", "spot"},
+	{"novita", "Novità del ramo mojo di EA3CV", "novita"},
+	{"statistiche", "Spot delle ultime 24 ore", "statistiche"},
+	{"visite", "Visite al portale e Stati", "visite"},
+	{"propagazione", "Indici solari e condizioni HF", "propagazione"},
+	{"spedizioni", "Spedizioni DX annunciate", "spedizioni"},
+	{"backup", "Ultimo backup e spazio su disco", "backup"},
+	{"risorse", "Disco e memoria del server", "risorse"},
 }
 
 var (
@@ -86,6 +96,9 @@ func (c telegramConfig) validate() error {
 		if id == 0 {
 			return errors.New("Identificativo di chat non valido.")
 		}
+	}
+	if err := validateReports(c.Reports); err != nil {
+		return err
 	}
 	if len(c.Commands) > 30 {
 		return errors.New("Puoi creare al massimo 30 comandi.")
@@ -264,6 +277,17 @@ func telegramAnswer(root string, cfg telegramConfig, text string) string {
 		return telegramStatus(root)
 	case "partner":
 		return telegramPartners(root)
+	case "spot":
+		if len(fields) < 2 {
+			return telegramSpotsOf(root, "", time.Now())
+		}
+		return telegramSpotsOf(root, fields[1], time.Now())
+	case "novita":
+		text, _ := telegramUpstream(context.Background(), root, true)
+		return text
+	case "statistiche", "visite", "propagazione", "spedizioni", "backup", "risorse":
+		text, _ := telegramReportText(context.Background(), root, action)
+		return text
 	case "text":
 		return reply
 	}
@@ -339,6 +363,8 @@ type telegramView struct {
 	Builtins []telegramBuiltin
 	Actions  map[string]string
 	NotifyDown, NotifyBack, NotifyRequest, NotifySummary bool
+	Reports     []telegramReport
+	ReportKinds []telegramKind
 }
 
 func registerTelegram(ctx context.Context, mux *http.ServeMux, root string, auth *sysopAuth) {
@@ -346,6 +372,7 @@ func registerTelegram(ctx context.Context, mux *http.ServeMux, root string, auth
 		return
 	}
 	go runTelegramBot(ctx, root)
+	go runTelegramReports(ctx, root)
 	guard := func(w http.ResponseWriter, r *http.Request) bool {
 		w.Header().Set("Cache-Control", "no-store")
 		if !auth.allowed(r) {
@@ -364,7 +391,10 @@ func registerTelegram(ctx context.Context, mux *http.ServeMux, root string, auth
 			return
 		}
 		view := telegramView{Enabled: cfg.Enabled, TokenSet: cfg.Token != "", ChatIDs: cfg.ChatIDs, Commands: cfg.Commands, Builtins: telegramBuiltins, Actions: telegramActions,
-			NotifyDown: cfg.NotifyDown, NotifyBack: cfg.NotifyBack, NotifyRequest: cfg.NotifyRequest, NotifySummary: cfg.NotifySummary}
+			NotifyDown: cfg.NotifyDown, NotifyBack: cfg.NotifyBack, NotifyRequest: cfg.NotifyRequest, NotifySummary: cfg.NotifySummary, Reports: cfg.Reports, ReportKinds: telegramReportKinds}
+		if view.Reports == nil {
+			view.Reports = []telegramReport{}
+		}
 		if view.ChatIDs == nil {
 			view.ChatIDs = []int64{}
 		}
@@ -434,6 +464,28 @@ func registerTelegram(ctx context.Context, mux *http.ServeMux, root string, auth
 				http.Error(w, "Invio non riuscito: "+err.Error(), http.StatusBadGateway)
 				return
 			}
+		}
+		w.WriteHeader(http.StatusNoContent)
+	})
+	// Invia subito un rapporto alle chat autorizzate, per provarlo dal pannello.
+	mux.HandleFunc("POST /api/telegram/report", func(w http.ResponseWriter, r *http.Request) {
+		if !guard(w, r) {
+			return
+		}
+		kind := r.URL.Query().Get("kind")
+		if !isReportKind(kind) {
+			http.Error(w, "Rapporto non riconosciuto.", http.StatusBadRequest)
+			return
+		}
+		ctx, cancel := context.WithTimeout(r.Context(), 40*time.Second)
+		defer cancel()
+		text, _ := telegramReportText(ctx, root, kind)
+		if kind == "novita" {
+			text, _ = telegramUpstream(ctx, root, true)
+		}
+		if !telegramBroadcast(ctx, root, "DXRegia"+nodeSuffix(root)+" · "+kind+"\n"+text) {
+			http.Error(w, "Invio non riuscito: salva prima il token e una chat autorizzata e attiva il bot.", http.StatusBadGateway)
+			return
 		}
 		w.WriteHeader(http.StatusNoContent)
 	})

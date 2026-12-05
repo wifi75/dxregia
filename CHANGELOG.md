@@ -2,6 +2,11 @@
 
 All notable changes to DXRegia (the `dxregia/` folder) are recorded here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/). The upstream engine keeps its own history in `Changes`.
 
+## 0.24.0 - 2026-12-05
+
+- Telegram: nuovi comandi `/spot NOMINATIVO` (ultimi spot nelle 48 ore), `/novita` (novità del ramo mojo di EA3CV rispetto al commit usato da DXRegia), `/statistiche` (spot delle 24 ore per banda e nominativi più spottati), `/visite`, `/propagazione`, `/spedizioni`, `/backup`, `/risorse`.
+- Messaggi automatici: ogni rapporto (tranne `/spot`) si può far arrivare da solo a un'ora scelta e in giorni scelti, da Telegram › Configurazione, con «Invia ora» per provarlo. «Novità» arriva solo quando EA3CV ha pubblicato qualcosa di nuovo. Tutto spento di default.
+
 ## 0.23.3 - 2026-12-05
 
 - Smartphone: il giallo dei nuovi spot ora è applicato alle celle della riga, perché alcuni browser per telefono non mostravano lo sfondo animato sulla riga.

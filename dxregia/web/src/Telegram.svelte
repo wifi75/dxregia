@@ -2,7 +2,9 @@
   import { onMount } from 'svelte'
 
   type Command = { Name: string; Description: string; Action: string; Text: string }
-  type View = { Enabled: boolean; NotifyDown: boolean; NotifyBack: boolean; NotifyRequest: boolean; NotifySummary: boolean; TokenSet: boolean; TokenEnd: string; ChatIDs: number[]; Commands: Command[]; Builtins: { Name: string; Description: string }[]; Actions: Record<string, string> }
+  type Report = { Kind: string; Enabled: boolean; Time: string; Days: number[] }
+  const weekdays = [['Lu', 1], ['Ma', 2], ['Me', 3], ['Gi', 4], ['Ve', 5], ['Sa', 6], ['Do', 0]] as const
+  type View = { Enabled: boolean; NotifyDown: boolean; NotifyBack: boolean; NotifyRequest: boolean; NotifySummary: boolean; TokenSet: boolean; TokenEnd: string; ChatIDs: number[]; Commands: Command[]; Reports: Report[]; ReportKinds: { Name: string; Description: string }[]; Builtins: { Name: string; Description: string }[]; Actions: Record<string, string> }
   let { section }: { section: 'config' | 'comandi' } = $props()
 
   let view = $state<View>()
@@ -11,6 +13,7 @@
   let notify = $state({ NotifyDown: false, NotifyBack: false, NotifyRequest: false, NotifySummary: false })
   let chatIDs = $state<number[]>([])
   let commands = $state<Command[]>([])
+  let reports = $state<Report[]>([])
   let newChat = $state('')
   let found = $state<{ ID: number; Name: string }[]>([])
   let busy = $state(false)
@@ -27,6 +30,10 @@
       enabled = view.Enabled
       notify = { NotifyDown: view.NotifyDown, NotifyBack: view.NotifyBack, NotifyRequest: view.NotifyRequest, NotifySummary: view.NotifySummary }
       chatIDs = [...view.ChatIDs]
+      reports = view.ReportKinds.map(kind => {
+        const saved = view!.Reports.find(item => item.Kind === kind.Name)
+        return { Kind: kind.Name, Enabled: saved?.Enabled ?? false, Time: saved?.Time ?? '08:00', Days: [...(saved?.Days ?? [])] }
+      })
       commands = view.Commands.map(command => ({ ...command, Text: command.Text ?? '' }))
     } catch {
       error = 'Impossibile leggere la configurazione Telegram.'
@@ -51,7 +58,7 @@
     busy = true
     message = error = ''
     try {
-      await request('/api/telegram', 'PUT', { Enabled: enabled, Token: token, ChatIDs: chatIDs, Commands: commands, ...notify }, 8000)
+      await request('/api/telegram', 'PUT', { Enabled: enabled, Token: token, ChatIDs: chatIDs, Commands: commands, Reports: reports, ...notify }, 8000)
       token = ''
       message = 'Salvato.'
       await load()
@@ -86,6 +93,24 @@
       if (found.length === 0) error = 'Nessuna chat trovata. Scrivi un messaggio al bot su Telegram e riprova.'
     } catch (problem) {
       error = problem instanceof Error ? problem.message : 'Ricerca non riuscita.'
+    } finally {
+      busy = false
+    }
+  }
+
+  function toggleDay(report: Report, day: number) {
+    report.Days = report.Days.includes(day) ? report.Days.filter(item => item !== day) : [...report.Days, day]
+  }
+
+  async function sendNow(kind: string) {
+    if (!(await save())) return
+    busy = true
+    message = error = ''
+    try {
+      await request('/api/telegram/report?kind=' + encodeURIComponent(kind), 'POST', undefined, 45000)
+      message = 'Messaggio inviato: controlla Telegram.'
+    } catch (problem) {
+      error = problem instanceof Error ? problem.message : 'Invio non riuscito.'
     } finally {
       busy = false
     }
@@ -142,6 +167,22 @@
           <label class="choice"><input type="checkbox" bind:checked={notify.NotifyRequest} /> Nuova richiesta o messaggio dal portale</label>
           <label class="choice"><input type="checkbox" bind:checked={notify.NotifySummary} /> Riepilogo giornaliero del nodo (dopo le 06:00 UTC)</label>
           <p class="hint">Si sommano alle email e funzionano anche senza server di posta. Gli avvisi partner usano l'attesa in minuti scelta in Server di posta › Email. Servono il bot attivo e una chat autorizzata.</p>
+        </fieldset>
+        <fieldset disabled={busy}>
+          <legend>Messaggi automatici</legend>
+          <p class="hint">Ogni messaggio si può chiedere anche con il suo comando (<code>/novita</code>, <code>/statistiche</code>…). Qui scegli quali far arrivare da soli, a che ora (ora del server) e in quali giorni; senza giorni scelti arriva ogni giorno. «Novità» arriva solo se ci sono novità.</p>
+          {#each reports as report (report.Kind)}
+            <div class="report">
+              <label class="choice"><input type="checkbox" bind:checked={report.Enabled} /> <strong>{report.Kind}</strong> <span class="hint">{view.ReportKinds.find(kind => kind.Name === report.Kind)?.Description}</span></label>
+              <div class="row when">
+                <input type="time" aria-label={'Ora di ' + report.Kind} bind:value={report.Time} required />
+                {#each weekdays as [label, day] (day)}
+                  <button type="button" class="day" class:on={report.Days.includes(day)} aria-pressed={report.Days.includes(day)} onclick={() => toggleDay(report, day)}>{label}</button>
+                {/each}
+                <button type="button" class="secondary" onclick={() => sendNow(report.Kind)}>Invia ora</button>
+              </div>
+            </div>
+          {/each}
         </fieldset>
         <label class="choice"><input type="checkbox" bind:checked={enabled} /> Bot attivo (risponde ai comandi delle chat autorizzate)</label>
         <div class="row">
@@ -229,6 +270,11 @@
   .command .row label { width: auto; }
   table { width: 100%; border-collapse: collapse; }
   th, td { text-align: left; padding: .4rem .5rem; border-bottom: 1px solid #c4d6e3; }
+  .report { display: grid; gap: .4rem; padding: .5rem 0; border-top: 1px solid #d3e0ea; }
+  .report:first-of-type { border-top: 0; }
+  .when input[type=time] { width: 7.5rem; }
+  .day { min-height: 36px; min-width: 40px; padding: 0 8px; background: transparent; color: #1d5f8c; border: 1px solid #9fb8ca; }
+  .day.on { background: #1d5f8c; color: #fff; border-color: #1d5f8c; }
   .hint { margin: 0; color: #4a6174; font-size: .86rem; }
   [role='alert'] { color: #a02527; }
 </style>
