@@ -31,15 +31,15 @@
     } catch { /* il piè di pagina funziona anche senza */ }
   })
   onMount(() => {
-    const closeVisits = () => { visitsOpen = false }
-    window.addEventListener('click', closeVisits)
+    const closeVisits = (event: KeyboardEvent) => { if (event.key === 'Escape') visitsOpen = false }
+    window.addEventListener('keydown', closeVisits)
     void fetch('/api/telegram/bot').then(async response => {
       if (response.ok) botName = (await response.json()).Name ?? ''
     }).catch(() => {})
     void fetch('/api/visits').then(async response => {
       if (response.ok) views = (await response.json()).Views
     }).catch(() => {})
-    return () => window.removeEventListener('click', closeVisits)
+    return () => window.removeEventListener('keydown', closeVisits)
   })
 </script>
 
@@ -72,27 +72,30 @@
         {t('projectLink')}
       </a>
     </div>
-    {#if visitsOpen}
-      <div class="visits-pop" role="dialog" tabindex="-1" aria-label={t('visitsCountries')} onclick={event => event.stopPropagation()} onkeydown={event => { if (event.key === 'Escape') visitsOpen = false }}>
-        <h4>{t('visitsCountries')} <small>· {t('visitsPeriod')}</small></h4>
-        {#if visitCountries === undefined}
-          <p>{t('loading')}</p>
-        {:else if visitCountries.length === 0}
-          <p>{t('visitsCountriesEmpty')}</p>
-        {:else}
-          <ul>
-            {#each visitCountries.slice(0, 40) as row (row.Code)}
-              <li>
-                <span class="vname">{countryName(row.Code)}</span>
-                <span class="vbar"><i style:width={Math.max(3, Math.round(row.Count / visitCountries[0].Count * 100)) + '%'}></i></span>
-                <b>{khz.format(row.Count)}</b>
-              </li>
-            {/each}
-          </ul>
-        {/if}
-      </div>
-    {/if}
   </footer>
+{#if visitsOpen}
+  <div class="visits-backdrop" role="presentation" onclick={() => { visitsOpen = false }}>
+      <div class="visits-pop" role="dialog" aria-modal="true" tabindex="-1" aria-label={t('visitsCountries')} onclick={event => event.stopPropagation()} onkeydown={event => { if (event.key === 'Escape') visitsOpen = false }}>
+      <button type="button" class="visits-close secondary" aria-label="×" onclick={() => { visitsOpen = false }}>×</button>
+      <h4>{t('visitsCountries')} <small>· {t('visitsPeriod')}</small></h4>
+      {#if visitCountries === undefined}
+        <p>{t('loading')}</p>
+      {:else if visitCountries.length === 0}
+        <p>{t('visitsCountriesEmpty')}</p>
+      {:else}
+        <ul>
+          {#each visitCountries.slice(0, 40) as row (row.Code)}
+            <li>
+              <span class="vname">{countryName(row.Code)}</span>
+              <span class="vbar"><i style:width={Math.max(3, Math.round(row.Count / visitCountries[0].Count * 100)) + '%'}></i></span>
+              <b>{khz.format(row.Count)}</b>
+            </li>
+          {/each}
+        </ul>
+      {/if}
+    </div>
+  </div>
+{/if}
 
 <style>
   .foot { position: relative; display: flex; flex-wrap: nowrap; align-items: center; justify-content: space-between; gap: 10px 24px; margin: 0 auto; flex: none; padding: 10px 22px; width: 100%; max-width: none; box-sizing: border-box; border: 1px solid #b9cbd9; border-radius: 14px; background: #ffffffc4; backdrop-filter: blur(10px); color: #274760; font-size: .88rem; }
@@ -110,7 +113,9 @@
   .stat svg, .project svg { color: #3a82c0; }
   .project { color: #175c82; font-weight: 650; text-decoration: none; }
   .project:hover { text-decoration: underline; }
-  .visits-pop { position: absolute; right: 12px; bottom: calc(100% + 8px); z-index: 30; width: min(340px, calc(100vw - 24px)); max-height: 60vh; overflow: auto; padding: 12px 14px; border: 1px solid #9db8cc; border-radius: 12px; background: #fffffff2; backdrop-filter: blur(10px); box-shadow: 0 14px 34px #143a5940; color: #14293a; }
+  .visits-backdrop { position: fixed; inset: 0; z-index: 200; display: grid; place-items: center; padding: 16px; background: #0f283d73; }
+  .visits-pop { position: relative; width: min(380px, 100%); max-height: 80vh; overflow: auto; padding: 16px 18px; border: 1px solid #9db8cc; border-radius: 14px; background: #fffffff7; box-shadow: 0 18px 44px #143a5966; color: #14293a; }
+  .visits-close { position: absolute; top: 8px; right: 8px; width: 32px; min-height: 32px; padding: 0; border-radius: 50%; font-size: 1.2rem; line-height: 1; }
   .visits-pop h4 { margin: 0 0 8px; font-size: .95rem; }
   .visits-pop h4 small { font-weight: 500; color: #4a6174; }
   .visits-pop p { margin: 0; }
@@ -120,5 +125,5 @@
   .vbar { height: 8px; border-radius: 4px; background: #e1edf5; overflow: hidden; }
   .vbar i { display: block; height: 100%; border-radius: 4px; background: #2f7fb8; }
   .visits-pop b { font-variant-numeric: tabular-nums; color: #143a60; }
-  @media (max-width: 900px) { .foot { flex-wrap: wrap; justify-content: center; text-align: center; } .foot-brand { flex-wrap: wrap; justify-content: center; white-space: normal; } .visits-pop { right: 50%; transform: translateX(50%); } }
+  @media (max-width: 900px) { .foot { flex-wrap: wrap; justify-content: center; text-align: center; } .foot-brand { flex-wrap: wrap; justify-content: center; white-space: normal; } }
 </style>

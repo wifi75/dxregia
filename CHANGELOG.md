@@ -2,6 +2,10 @@
 
 All notable changes to DXRegia (the `dxregia/` folder) are recorded here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/). The upstream engine keeps its own history in `Changes`.
 
+## 0.30.2 - 2026-12-05
+
+- Portale: «Visite per Stato» si apre ora come finestra al centro dello schermo, con sfondo che si chiude al clic, tasto × ed Esc; prima era un riquadro sopra il piè di pagina che su alcuni schermi non compariva. Il piè di pagina è un componente unico (`SiteFooter.svelte`) presente su tutte le pagine.
+
 ## 0.30.1 - 2026-12-05
 
 - Telegram, comandi del sysop con nomi inglesi: `/help`, `/status`, `/partners`, `/spot`, `/news`, `/stats`, `/visits`, `/propagation`, `/expeditions`, `/backup`, `/resources`, `/alert`, `/alerts`, `/remove`. I nomi italiani funzionano ancora come alias; il menu «/» delle chat del sysop mostra solo quelli inglesi, le descrizioni restano in italiano. I comandi personalizzati non cambiano (e non possono usare né i nomi inglesi né quelli italiani riservati).
