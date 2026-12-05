@@ -26,6 +26,32 @@ func telegramHead(root, emoji, title string) string {
 	return head
 }
 
+// Messaggi a colonne fisse: il testo tabellare sta in un blocco a spaziatura fissa e ogni campo ha larghezza costante.
+func padR(text string, width int) string {
+	runes := []rune(text)
+	if len(runes) > width {
+		return string(runes[:width-1]) + "…"
+	}
+	return text + strings.Repeat(" ", width-len(runes))
+}
+
+func padL(text string, width int) string {
+	if n := len([]rune(text)); n < width {
+		return strings.Repeat(" ", width-n) + text
+	}
+	return text
+}
+
+func pre(lines ...string) string {
+	escaped := make([]string, len(lines))
+	for i, line := range lines {
+		escaped[i] = esc(line)
+	}
+	return "<pre>" + strings.Join(escaped, "\n") + "</pre>"
+}
+
+func kv(label, value string) string { return padR(label, 18) + padL(value, 12) }
+
 func flagOf(code string) string {
 	code = strings.ToUpper(code)
 	if len(code) != 2 || code[0] < 'A' || code[0] > 'Z' || code[1] < 'A' || code[1] > 'Z' {
@@ -65,20 +91,67 @@ func telegramStatus(root string) string {
 	if !snapshot.PartnerConnect {
 		return rich(telegramHead(root, "📡", "Stato del nodo"), "", "⚠️ Stato Mojo non disponibile.")
 	}
-	users, nodes := 0, 0
+	telnet, web, nodes := 0, 0, 0
 	for _, channel := range snapshot.Channels {
 		switch channel.Kind {
 		case "node":
 			if channel.State == "normal" {
 				nodes++
 			}
-		case "user", "telnet", "web":
-			users++
+		case "telnet":
+			telnet++
+		case "web":
+			web++
+		case "user":
+			telnet++
 		}
 	}
-	return rich(telegramHead(root, "📡", "Stato del nodo"), "",
-		fmt.Sprintf("🤝 Nodi partner collegati: <b>%d</b>", nodes),
-		fmt.Sprintf("👥 Utenti collegati: <b>%d</b>", users))
+	return rich(telegramHead(root, "📡", "Stato del nodo"), pre(
+		kv("Nodi partner", fmt.Sprint(nodes)),
+		kv("Utenti telnet", fmt.Sprint(telnet)),
+		kv("Utenti web", fmt.Sprint(web)),
+		kv("Utenti totali", fmt.Sprint(telnet+web))))
+}
+
+// telegramOnline elenca chi è collegato in questo momento, telnet e web, con bandiera e nominativo su quattro colonne.
+func telegramOnline(root string) string {
+	snapshot := readPresence(filepath.Join(root, "local_data", "dxregia-presence.json"))
+	head := telegramHead(root, "👥", "Utenti collegati")
+	if !snapshot.PartnerConnect {
+		return rich(head, "", "⚠️ Stato Mojo non disponibile.")
+	}
+	section := func(kind, title string) []string {
+		var items []string
+		seen := map[string]bool{}
+		for _, channel := range snapshot.Channels {
+			if channel.Kind != kind || seen[channel.Call] {
+				continue
+			}
+			seen[channel.Call] = true
+			flag := "🏳️"
+			if code, ok := dxccCountry[channel.DXCC]; ok {
+				flag = flagOf(code)
+			}
+			items = append(items, flag+" "+padR(channel.Call, 9))
+		}
+		sort.Strings(items)
+		lines := []string{"", fmt.Sprintf("<b>%s</b> · <b>%d</b>", title, len(items))}
+		if len(items) == 0 {
+			return append(lines, "—")
+		}
+		const columns = 3
+		rows := []string{}
+		for i := 0; i < len(items); i += columns {
+			end := i + columns
+			if end > len(items) {
+				end = len(items)
+			}
+			rows = append(rows, strings.TrimRight(strings.Join(items[i:end], " "), " "))
+		}
+		return append(lines, pre(rows...))
+	}
+	body := append(section("telnet", "🖥 Telnet"), section("web", "🌐 Web")...)
+	return rich(append([]string{head}, body...)...)
 }
 
 type partnerRow struct{ Call, State string }
@@ -118,15 +191,15 @@ func telegramPartners(root string) string {
 		return rich(head, "", "Nessun nodo partner configurato.")
 	}
 	up := 0
-	lines := []string{head, ""}
+	lines := []string{}
 	for _, row := range rows {
 		mark := "🔴"
 		if row.State == "Attivo" {
 			mark, up = "🟢", up+1
 		}
-		lines = append(lines, fmt.Sprintf("%s <b>%s</b> — %s", mark, esc(row.Call), esc(row.State)))
+		lines = append(lines, mark+" "+padR(row.Call, 10)+padR(row.State, 18))
 	}
-	return rich(append(lines, "", fmt.Sprintf("Collegati: <b>%d</b> su %d", up, len(rows)))...)
+	return rich(head, "", pre(lines...), fmt.Sprintf("Collegati: <b>%d</b> su %d", up, len(rows)))
 }
 
 func telegramHelp(cfg telegramConfig) string {
@@ -195,14 +268,17 @@ func telegramSpotStatsL(root string, now time.Time, lang string) string {
 	}
 	lines := []string{head, "", utr(lang, "st.total", len(spots)), "", utr(lang, "st.band")}
 	bandKeys := rankedKeys(bands, 8)
+	bandLines := []string{}
 	for _, key := range bandKeys {
-		lines = append(lines, fmt.Sprintf("%s <b>%s</b> · %d", bar(bands[key], bands[bandKeys[0]]), esc(key), bands[key]))
+		bandLines = append(bandLines, bar(bands[key], bands[bandKeys[0]])+" "+padR(key, 5)+padL(fmt.Sprint(bands[key]), 5))
 	}
+	lines = append(lines, pre(bandLines...))
 	lines = append(lines, "", utr(lang, "st.top"))
+	topLines := []string{}
 	for i, key := range rankedKeys(calls, 5) {
-		lines = append(lines, fmt.Sprintf("%d. <b>%s</b> — %d", i+1, esc(key), calls[key]))
+		topLines = append(topLines, fmt.Sprintf("%d. ", i+1)+padR(key, 12)+padL(fmt.Sprint(calls[key]), 6))
 	}
-	return rich(lines...)
+	return rich(append(lines, pre(topLines...))...)
 }
 
 func rankedKeys(counts map[string]int, limit int) []string {
@@ -246,17 +322,20 @@ func telegramVisits(root string, now time.Time) string {
 			countries[code] += int(count)
 		}
 	}
-	lines := []string{head, "",
-		fmt.Sprintf("Oggi: <b>%d</b> (visitatori %d)", data.Days[today].Views, data.Days[today].Visitors),
-		fmt.Sprintf("Ieri: <b>%d</b>", data.Days[yesterday].Views),
-		fmt.Sprintf("Ultimi 7 giorni: <b>%d</b>", week),
-		fmt.Sprintf("Ultimi 30 giorni: <b>%d</b>", month),
-		fmt.Sprintf("Totale: <b>%d</b>", data.Views)}
+	lines := []string{head, "", pre(
+		kv("Oggi", fmt.Sprint(data.Days[today].Views)),
+		kv("Visitatori oggi", fmt.Sprint(data.Days[today].Visitors)),
+		kv("Ieri", fmt.Sprint(data.Days[yesterday].Views)),
+		kv("Ultimi 7 giorni", fmt.Sprint(week)),
+		kv("Ultimi 30 giorni", fmt.Sprint(month)),
+		kv("Totale", fmt.Sprint(data.Views)))}
 	if len(countries) > 0 {
 		lines = append(lines, "", "<b>🌍 Stati (30 giorni)</b>")
+		stateLines := []string{}
 		for _, key := range rankedKeys(countries, 8) {
-			lines = append(lines, fmt.Sprintf("%s %s — %d", flagOf(key), esc(strings.ToUpper(key)), countries[key]))
+			stateLines = append(stateLines, flagOf(key)+" "+padR(strings.ToUpper(key), 4)+padL(fmt.Sprint(countries[key]), 6))
 		}
+		lines = append(lines, pre(stateLines...))
 	}
 	return rich(lines...)
 }
@@ -273,12 +352,14 @@ func telegramSolarL(root, lang string) string {
 	if err != nil {
 		return rich(head, "", utr(lang, "so.na"))
 	}
-	lines := []string{head, "", fmt.Sprintf("SFI <b>%s</b> · A <b>%s</b> · K <b>%s</b> · SSN <b>%s</b>", esc(report.SFI), esc(report.A), esc(report.K), esc(report.Sunspots))}
+	lines := []string{head, "", pre(padR("SFI", 5)+padL(report.SFI, 5)+"   "+padR("SSN", 5)+padL(report.Sunspots, 5), padR("A", 5)+padL(report.A, 5)+"   "+padR("K", 5)+padL(report.K, 5))}
 	if len(report.HF) > 0 {
 		lines = append(lines, "", utr(lang, "so.hf"))
+		hfLines := []string{}
 		for _, hf := range report.HF {
-			lines = append(lines, fmt.Sprintf("%s %s · %s %s — %s", condEmoji(hf.Day), esc(hf.Day), condEmoji(hf.Night), esc(hf.Night), esc(hf.Band)))
+			hfLines = append(hfLines, padR(hf.Band, 9)+condEmoji(hf.Day)+" "+padR(hf.Day, 6)+condEmoji(hf.Night)+" "+padR(hf.Night, 6))
 		}
+		lines = append(lines, pre(hfLines...))
 	}
 	return rich(lines...)
 }
@@ -292,14 +373,14 @@ func telegramDXpeditionsL(root, lang string) string {
 	if err != nil || json.Unmarshal(raw, &data) != nil || len(data.Entries) == 0 {
 		return rich(head, "", utr(lang, "dx.none"))
 	}
-	lines := []string{head, ""}
+	rows := []string{}
 	for i, entry := range data.Entries {
 		if i == 8 {
 			break
 		}
-		lines = append(lines, fmt.Sprintf("• <b>%s</b> — %s", esc(entry.Call), esc(entry.Entity)), "    <i>"+esc(entry.Dates)+"</i>")
+		rows = append(rows, padR(entry.Call, 11)+padR(entry.Entity, 24), padR("", 11)+padR(entry.Dates, 24))
 	}
-	return rich(lines...)
+	return rich(head, "", pre(rows...))
 }
 
 func telegramBackupInfo(root string) string {
@@ -317,13 +398,15 @@ func telegramBackupInfo(root string) string {
 		if time.Since(time.Unix(files[0].At, 0)) > 36*time.Hour {
 			mark = "⚠️"
 		}
-		lines = append(lines, fmt.Sprintf("%s Ultimo: <b>%s</b> (%.1f MB)", mark, time.Unix(files[0].At, 0).UTC().Format("02/01/2006 15:04Z"), float64(files[0].Size)/(1<<20)),
-			fmt.Sprintf("Copie conservate: %d", len(files)))
+		lines = append(lines, mark+" Ultimo backup", pre(
+				kv("Data", time.Unix(files[0].At, 0).UTC().Format("02/01 15:04Z")),
+				kv("Dimensione", fmt.Sprintf("%.1f MB", float64(files[0].Size)/(1<<20))),
+				kv("Copie conservate", fmt.Sprint(len(files)))))
 	}
 	if schedule.Enabled {
-		lines = append(lines, fmt.Sprintf("Automatico: ogni giorno alle %02d:00 UTC, ne restano %d", schedule.Hour, schedule.Keep))
+		lines = append(lines, pre(kv("Automatico", fmt.Sprintf("%02d:00 UTC", schedule.Hour)), kv("Ne restano", fmt.Sprint(schedule.Keep))))
 	} else {
-		lines = append(lines, "Automatico: spento")
+		lines = append(lines, pre(kv("Automatico", "spento")))
 	}
 	if telegramBackups.lastError != "" {
 		lines = append(lines, "❌ Ultimo errore: "+esc(telegramBackups.lastError))
@@ -340,14 +423,14 @@ func telegramResources(root string) string {
 		if free*100/total < 15 {
 			mark = "⚠️"
 		}
-		lines = append(lines, fmt.Sprintf("%s Disco: <b>%.1f GB</b> liberi su %.1f GB (%d%% usato)", mark, float64(free)/(1<<30), float64(total)/(1<<30), used))
+		lines = append(lines, mark+" Disco", pre(kv("Liberi", fmt.Sprintf("%.1f GB", float64(free)/(1<<30))), kv("Totale", fmt.Sprintf("%.1f GB", float64(total)/(1<<30))), kv("Usato", fmt.Sprintf("%d%%", used))))
 	}
 	if available, total, ok := serverMemory(); ok && total > 0 {
 		mark := "🧠"
 		if available*100/total < 10 {
 			mark = "⚠️"
 		}
-		lines = append(lines, fmt.Sprintf("%s Memoria: <b>%d MB</b> disponibili su %d MB", mark, available>>20, total>>20))
+		lines = append(lines, mark+" Memoria", pre(kv("Disponibile", fmt.Sprintf("%d MB", available>>20)), kv("Totale", fmt.Sprintf("%d MB", total>>20))))
 	}
 	if len(lines) == 2 {
 		lines = append(lines, "Risorse del server non disponibili.")

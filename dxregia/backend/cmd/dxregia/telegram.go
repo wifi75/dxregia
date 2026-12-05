@@ -51,12 +51,13 @@ type telegramBuiltin struct{ Name, Description, Action string }
 
 // Nome inglese → azione interna (italiana). I nomi italiani restano validi come alias.
 var telegramBuiltinAlias = map[string]string{"help": "aiuto", "status": "stato", "partners": "partner", "news": "novita", "stats": "statistiche",
-	"visits": "visite", "propagation": "propagazione", "expeditions": "spedizioni", "resources": "risorse", "alert": "allarme", "alerts": "allarmi", "remove": "rimuovi"}
+	"visits": "visite", "propagation": "propagazione", "expeditions": "spedizioni", "resources": "risorse", "alert": "allarme", "alerts": "allarmi", "remove": "rimuovi", "online": "collegati"}
 
 var telegramBuiltins = []telegramBuiltin{
 	{"help", "Elenco dei comandi disponibili", "aiuto"},
 	{"status", "Stato del nodo e dei collegamenti", "stato"},
 	{"partners", "Stato dei nodi partner", "partner"},
+	{"online", "Chi è collegato: telnet e web, con bandiera e nominativo", "collegati"},
 	{"spot", "Ultimi spot di un nominativo: /spot IU3WJQ", "spot"},
 	{"news", "Novità del ramo mojo di EA3CV", "novita"},
 	{"stats", "Spot delle ultime 24 ore", "statistiche"},
@@ -263,6 +264,8 @@ func telegramAnswer(root string, cfg telegramConfig, text string) string {
 		return telegramStatus(root)
 	case "partner":
 		return telegramPartners(root)
+	case "collegati":
+		return telegramOnline(root)
 	case "spot":
 		if len(fields) < 2 {
 			return telegramSpotsOf(root, "", time.Now())

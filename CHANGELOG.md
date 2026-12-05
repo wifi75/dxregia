@@ -2,6 +2,12 @@
 
 All notable changes to DXRegia (the `dxregia/` folder) are recorded here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/). The upstream engine keeps its own history in `Changes`.
 
+## 0.31.0 - 2026-12-05
+
+- Telegram, comando del sysop `/online` (alias `/collegati`): elenco di chi è collegato in telnet e sul web, con bandiera e nominativo su 3 colonne e il numero esatto per ciascun gruppo.
+- Telegram, `/status` più dettagliato: nodi partner, utenti telnet, utenti web e totale.
+- Telegram, messaggi a colonne fisse: stato, nodi partner, statistiche, visite, propagazione, spedizioni, backup e risorse usano un blocco a spaziatura fissa con campi di larghezza costante (come il grafico per banda).
+
 ## 0.30.3 - 2026-12-05
 
 - Portale su smartphone (iPhone): le righe nuove del cluster mostrano il testo subito, con evidenziazione gialla fissa invece dell'animazione che su iOS lasciava solo il bagliore; intestazione nitida (tolto lo sfocato dietro la barra).

@@ -93,7 +93,7 @@ func TestTelegramSysopCommandsEnglishWithItalianAliases(t *testing.T) {
 	root := t.TempDir()
 	cfg := telegramConfig{}
 	pairs := map[string]string{"help": "aiuto", "status": "stato", "partners": "partner", "news": "novita", "stats": "statistiche", "visits": "visite",
-		"propagation": "propagazione", "expeditions": "spedizioni", "resources": "risorse", "alert": "allarme", "alerts": "allarmi", "remove": "rimuovi"}
+		"propagation": "propagazione", "expeditions": "spedizioni", "resources": "risorse", "alert": "allarme", "alerts": "allarmi", "remove": "rimuovi", "online": "collegati"}
 	for en, it := range pairs {
 		if telegramBuiltinAlias[en] != it {
 			t.Errorf("/%s dovrebbe valere /%s", en, it)
