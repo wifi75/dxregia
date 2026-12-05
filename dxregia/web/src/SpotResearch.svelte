@@ -1,7 +1,7 @@
 <script lang="ts">
   import { dxccFlags } from './dxccFlags'
   import { t, locale } from './i18n.svelte'
-  import { type Spot } from './spotTools'
+  import { type Spot, spotsToCsv, spotsToAdif, downloadText } from './spotTools'
 
   type DXCC = { Code: number; Name: string; Prefix: string; Continent: string; CQ: number; ITU: number; ReferenceGrid: string }
   let { spots }: { spots: Spot[] } = $props()
@@ -19,6 +19,7 @@
   let activity = $state<Record<string, number>>({})
   let historyFailed = $state(false)
   let historyRequest: AbortController | undefined
+  let copied = $state(false)
   let utc = $derived(new Intl.DateTimeFormat(locale(), {dateStyle:'short', timeStyle:'short', timeZone:'UTC'}))
   const continents = ['AF', 'AN', 'AS', 'EU', 'NA', 'OC', 'SA']
   const calls = $derived([...new Set(spots.map(spot => spot.Call))].sort())
@@ -48,12 +49,44 @@
     return () => { controller.abort(); historyRequest?.abort() }
   })
 
+  // L'indirizzo della pagina porta il nominativo (?view=research&call=IU3WJQ): si può copiare e condividere.
+  function syncAddress(call?: string) {
+    const url = new URL(window.location.href)
+    if (call) url.searchParams.set('call', call)
+    else url.searchParams.delete('call')
+    window.history.replaceState(null, '', url)
+  }
+
+  async function copyLink() {
+    try {
+      await navigator.clipboard.writeText(window.location.href)
+      copied = true
+      setTimeout(() => { copied = false }, 2500)
+    } catch { /* il browser non permette la copia */ }
+  }
+
+  function exportFile(kind: 'csv' | 'adif') {
+    if (!history?.length) return
+    const base = 'dxregia-' + (selected?.call ?? 'dxcc-' + selected?.code).replace(/[^A-Za-z0-9-]/g, '_')
+    if (kind === 'csv') downloadText(base + '.csv', 'text/csv', spotsToCsv(history))
+    else downloadText(base + '.adi', 'text/plain', spotsToAdif(history))
+  }
+
+  $effect(() => {
+    const call = new URLSearchParams(window.location.search).get('call')?.toUpperCase()
+    if (call && /^[A-Z0-9][A-Z0-9/-]{1,23}$/.test(call)) {
+      name = call
+      void openHistory(call)
+    }
+  })
+
   async function openHistory(call?: string, code?: number) {
     historyRequest?.abort()
-    if (!call && !code) { selected = undefined; return }
+    if (!call && !code) { selected = undefined; syncAddress(); return }
     const controller = new AbortController()
     historyRequest = controller
     selected = { call, code }
+    syncAddress(call)
     history = undefined
     activity = {}
     historyFailed = false
@@ -116,7 +149,14 @@
     </section>
     {#if selected}
       <section class="history" aria-label={t('spotHistory')}>
-        <div class="history-head"><h2>{entity?.Name || selected.call || 'DXCC ' + selected.code}</h2><button type="button" onclick={() => { historyRequest?.abort(); selected = undefined }}>{t('clear')}</button></div>
+        <div class="history-head"><h2>{entity?.Name || selected.call || 'DXCC ' + selected.code}</h2><div class="history-tools">
+          {#if selected.call}<button type="button" class="secondary" onclick={copyLink}>{copied ? t('linkCopied') : t('copyLink')}</button>{/if}
+          {#if history?.length}
+            <button type="button" class="secondary" onclick={() => exportFile('csv')}>{t('exportCsv')}</button>
+            <button type="button" class="secondary" onclick={() => exportFile('adif')}>{t('exportAdif')}</button>
+          {/if}
+          <button type="button" onclick={() => { historyRequest?.abort(); selected = undefined; syncAddress() }}>{t('clear')}</button>
+        </div></div>
         {#if entity}
           <p>{[entity.Prefix, entity.Continent, entity.CQ && 'CQ ' + entity.CQ, entity.ITU && 'ITU ' + entity.ITU].filter(Boolean).join(' · ')}</p>
           {#if entity.ReferenceGrid}<p>{t('spotReferenceGrid')} · {entity.ReferenceGrid}</p>{/if}
@@ -166,6 +206,7 @@
   td, th { padding: 6px; border-bottom: 1px solid #7798ae55; }
   td:first-child, th { white-space: nowrap; }
   td img { vertical-align: middle; margin-right: 3px; }
+  .history-tools { display: flex; flex-wrap: wrap; gap: 6px; }
   .text-button { box-shadow: none; padding: 2px; --button-face: transparent; --button-edge: transparent; --button-ink: inherit; text-decoration: underline; text-underline-offset: 3px; }
   @media (max-width: 760px) { .research-grid { grid-template-columns: minmax(0, 1fr); } .history { border-left: 0; padding-left: 0; border-top: 1px solid #7798ae55; padding-top: 12px; } }
 </style>

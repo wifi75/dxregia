@@ -1,0 +1,194 @@
+package main
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"log"
+	"os"
+	"path/filepath"
+	"regexp"
+	"sort"
+	"strings"
+	"time"
+)
+
+// Allarmi su Telegram: il sysop sceglie nominativi (o prefissi con asterisco) e il nodo avvisa appena uno viene spottato,
+// anche a portale chiuso. Più l'avviso immediato sulle novità di EA3CV, che si accende dal pannello.
+
+var telegramWatchPattern = regexp.MustCompile(`^[A-Z0-9/]{2,15}\*?$`)
+
+const maxTelegramWatches = 20
+
+func normalizeWatch(value string) string { return strings.ToUpper(strings.TrimSpace(value)) }
+
+func validateWatches(list []string) error {
+	if len(list) > maxTelegramWatches {
+		return fmt.Errorf("Puoi seguire al massimo %d nominativi.", maxTelegramWatches)
+	}
+	seen := map[string]bool{}
+	for _, item := range list {
+		if item != normalizeWatch(item) || !telegramWatchPattern.MatchString(item) || seen[item] {
+			return errors.New("Nominativo da seguire non valido o ripetuto: usa lettere e numeri, con * finale per un prefisso (per esempio K1* o 3Y0K).")
+		}
+		seen[item] = true
+	}
+	return nil
+}
+
+func watchMatches(list []string, call string) bool {
+	call = strings.ToUpper(call)
+	for _, item := range list {
+		if prefix, ok := strings.CutSuffix(item, "*"); ok {
+			if strings.HasPrefix(call, prefix) {
+				return true
+			}
+		} else if call == item {
+			return true
+		}
+	}
+	return false
+}
+
+// telegramWatchEdit gestisce /allarme, /allarmi e /rimuovi.
+func telegramWatchEdit(root, action, value string) string {
+	cfg, err := readTelegramConfig(root)
+	if err != nil {
+		return "Impossibile leggere la configurazione."
+	}
+	call := normalizeWatch(value)
+	switch action {
+	case "allarmi":
+		head := "<b>🎯 Allarmi attivi</b>"
+		if len(cfg.Watches) == 0 {
+			return rich(head, "", "Nessun nominativo seguito. Scrivi <code>/allarme IU3WJQ</code> (o <code>/allarme K1*</code> per un prefisso).")
+		}
+		lines := []string{head, ""}
+		for _, item := range cfg.Watches {
+			lines = append(lines, "• <b>"+esc(item)+"</b>")
+		}
+		return rich(append(lines, "", "Per toglierne uno: <code>/rimuovi IU3WJQ</code>")...)
+	case "allarme":
+		if call == "" {
+			return rich("🎯 Scrivi un nominativo, per esempio: <code>/allarme IU3WJQ</code> oppure <code>/allarme K1*</code>")
+		}
+		for _, item := range cfg.Watches {
+			if item == call {
+				return rich("🎯 <b>" + esc(call) + "</b> è già tra gli allarmi.")
+			}
+		}
+		next := append(append([]string{}, cfg.Watches...), call)
+		if err := validateWatches(next); err != nil {
+			return rich("⚠️ " + esc(err.Error()))
+		}
+		cfg.Watches = next
+	case "rimuovi":
+		next := []string{}
+		for _, item := range cfg.Watches {
+			if item != call {
+				next = append(next, item)
+			}
+		}
+		if len(next) == len(cfg.Watches) {
+			return rich("🎯 <b>" + esc(call) + "</b> non era tra gli allarmi.")
+		}
+		cfg.Watches = next
+	}
+	_ = os.MkdirAll(filepath.Dir(telegramConfigPath(root)), 0o700)
+	if err := writePrivateJSON(telegramConfigPath(root), cfg); err != nil {
+		return "Impossibile salvare."
+	}
+	if action == "allarme" {
+		return rich("✅ Ti avviso quando <b>" + esc(call) + "</b> viene spottato.")
+	}
+	return rich("✅ <b>" + esc(call) + "</b> tolto dagli allarmi.")
+}
+
+// runTelegramWatches controlla gli spot ogni 30 secondi e manda un solo messaggio per giro.
+func runTelegramWatches(ctx context.Context, root string) {
+	seen := map[string]bool{}
+	primed := false
+	ticker := time.NewTicker(30 * time.Second)
+	defer ticker.Stop()
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		case <-ticker.C:
+		}
+		cfg, err := readTelegramConfig(root)
+		if err != nil || !cfg.Enabled || cfg.Token == "" || len(cfg.ChatIDs) == 0 || len(cfg.Watches) == 0 {
+			primed = false
+			continue
+		}
+		now := time.Now().UTC()
+		var fresh []publicSpot
+		for _, path := range spotArchivePaths(root, now) {
+			rows, err := readSpotTail(path, 600, 512<<10)
+			if err != nil {
+				continue
+			}
+			for _, spot := range rows {
+				if seen[spot.Cursor] || now.Unix()-spot.At > 900 {
+					continue
+				}
+				seen[spot.Cursor] = true
+				if watchMatches(cfg.Watches, spot.Call) {
+					fresh = append(fresh, spot)
+				}
+			}
+		}
+		if len(seen) > 20000 {
+			seen = map[string]bool{}
+		}
+		if !primed {
+			// Al primo giro (o dopo una pausa) gli spot già presenti non si segnalano.
+			primed = true
+			continue
+		}
+		if len(fresh) == 0 {
+			continue
+		}
+		sort.Slice(fresh, func(i, j int) bool { return fresh[i].At < fresh[j].At })
+		lines := []string{"<b>🎯 Allarme spot</b>", ""}
+		for i, spot := range fresh {
+			if i == 8 {
+				lines = append(lines, fmt.Sprintf("… e altri %d", len(fresh)-8))
+				break
+			}
+			line := fmt.Sprintf("<b>%s</b> · %.1f kHz (%s) · da %s", esc(spot.Call), spot.Frequency, analyticsBand(spot.Frequency), esc(spot.Spotter))
+			if comment := strings.TrimSpace(spot.Comment); comment != "" {
+				if len(comment) > 60 {
+					comment = comment[:60] + "…"
+				}
+				line += "\n      <i>" + esc(comment) + "</i>"
+			}
+			lines = append(lines, line)
+		}
+		if !telegramBroadcast(ctx, root, rich(lines...)) {
+			log.Printf("Telegram: allarme spot non inviato")
+		}
+	}
+}
+
+// runUpstreamWatch avvisa appena il ramo mojo di EA3CV ha novità, se il sysop ha acceso l'avviso.
+func runUpstreamWatch(ctx context.Context, root string) {
+	ticker := time.NewTicker(20 * time.Minute)
+	defer ticker.Stop()
+	first := time.After(2 * time.Minute)
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		case <-first:
+		case <-ticker.C:
+		}
+		cfg, err := readTelegramConfig(root)
+		if err != nil || !cfg.Enabled || !cfg.NotifyUpstream || cfg.Token == "" || len(cfg.ChatIDs) == 0 {
+			continue
+		}
+		if text, news := telegramUpstream(ctx, root, false); news && text != "" {
+			telegramBroadcast(ctx, root, text)
+		}
+	}
+}

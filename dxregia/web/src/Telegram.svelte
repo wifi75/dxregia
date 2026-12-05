@@ -4,7 +4,7 @@
   type Command = { Name: string; Description: string; Action: string; Text: string }
   type Report = { Kind: string; Enabled: boolean; Time: string; Days: number[]; OnlyIfNeeded: boolean }
   const weekdays = [['Lu', 1], ['Ma', 2], ['Me', 3], ['Gi', 4], ['Ve', 5], ['Sa', 6], ['Do', 0]] as const
-  type View = { Enabled: boolean; NotifyDown: boolean; NotifyBack: boolean; NotifyRequest: boolean; NotifySummary: boolean; TokenSet: boolean; TokenEnd: string; ChatIDs: number[]; Commands: Command[]; Reports: Report[]; ReportKinds: { Name: string; Description: string; Conditional: boolean }[]; Builtins: { Name: string; Description: string }[]; Actions: Record<string, string> }
+  type View = { Enabled: boolean; NotifyDown: boolean; NotifyBack: boolean; NotifyRequest: boolean; NotifySummary: boolean; TokenSet: boolean; TokenEnd: string; ChatIDs: number[]; Commands: Command[]; Reports: Report[]; NotifyUpstream: boolean; Watches: string[]; ReportKinds: { Name: string; Description: string; Conditional: boolean }[]; Builtins: { Name: string; Description: string }[]; Actions: Record<string, string> }
   let { section }: { section: 'config' | 'comandi' } = $props()
 
   let view = $state<View>()
@@ -14,6 +14,9 @@
   let chatIDs = $state<number[]>([])
   let commands = $state<Command[]>([])
   let reports = $state<Report[]>([])
+  let watches = $state<string[]>([])
+  let newWatch = $state('')
+  let notifyUpstream = $state(false)
   let newChat = $state('')
   let found = $state<{ ID: number; Name: string }[]>([])
   let busy = $state(false)
@@ -30,6 +33,8 @@
       enabled = view.Enabled
       notify = { NotifyDown: view.NotifyDown, NotifyBack: view.NotifyBack, NotifyRequest: view.NotifyRequest, NotifySummary: view.NotifySummary }
       chatIDs = [...view.ChatIDs]
+      watches = [...view.Watches]
+      notifyUpstream = view.NotifyUpstream
       reports = view.ReportKinds.map(kind => {
         const saved = view!.Reports.find(item => item.Kind === kind.Name)
         return { Kind: kind.Name, Enabled: saved?.Enabled ?? false, Time: saved?.Time ?? '08:00', Days: [...(saved?.Days ?? [])], OnlyIfNeeded: kind.Conditional && (saved?.OnlyIfNeeded ?? true) }
@@ -58,7 +63,7 @@
     busy = true
     message = error = ''
     try {
-      await request('/api/telegram', 'PUT', { Enabled: enabled, Token: token, ChatIDs: chatIDs, Commands: commands, Reports: reports, ...notify }, 8000)
+      await request('/api/telegram', 'PUT', { Enabled: enabled, Token: token, ChatIDs: chatIDs, Commands: commands, Reports: reports, Watches: watches, NotifyUpstream: notifyUpstream, ...notify }, 8000)
       token = ''
       message = 'Salvato.'
       await load()
@@ -96,6 +101,12 @@
     } finally {
       busy = false
     }
+  }
+
+  function addWatch() {
+    const value = newWatch.trim().toUpperCase()
+    if (/^[A-Z0-9/]{2,15}\*?$/.test(value) && !watches.includes(value) && watches.length < 20) watches = [...watches, value]
+    newWatch = ''
   }
 
   function toggleDay(report: Report, day: number) {
@@ -166,7 +177,22 @@
           <label class="choice"><input type="checkbox" bind:checked={notify.NotifyBack} /> Un nodo partner torna collegato</label>
           <label class="choice"><input type="checkbox" bind:checked={notify.NotifyRequest} /> Nuova richiesta o messaggio dal portale</label>
           <label class="choice"><input type="checkbox" bind:checked={notify.NotifySummary} /> Riepilogo giornaliero del nodo (dopo le 06:00 UTC)</label>
+          <label class="choice"><input type="checkbox" bind:checked={notifyUpstream} /> Novità di EA3CV: avviso appena pubblica qualcosa sul ramo mojo (controllo ogni 20 minuti)</label>
           <p class="hint">Si sommano alle email e funzionano anche senza server di posta. Gli avvisi partner usano l'attesa in minuti scelta in Server di posta › Email. Servono il bot attivo e una chat autorizzata.</p>
+        </fieldset>
+        <fieldset disabled={busy}>
+          <legend>Allarmi spot</legend>
+          <p class="hint">Quando uno di questi nominativi viene spottato, ricevi subito un messaggio, anche a portale chiuso. Usa un nominativo intero (3Y0K) o un prefisso con asterisco (K1*). Puoi gestirli anche da Telegram con <code>/allarme</code>, <code>/allarmi</code> e <code>/rimuovi</code>. Dopo aver aggiunto o tolto un nominativo qui, premi Salva.</p>
+          {#if watches.length === 0}<p class="hint">Nessun nominativo seguito.</p>{/if}
+          <ul class="chips">
+            {#each watches as item (item)}
+              <li>{item} <button type="button" class="secondary" aria-label={'Smetti di seguire ' + item} onclick={() => watches = watches.filter(value => value !== item)}>×</button></li>
+            {/each}
+          </ul>
+          <div class="row">
+            <input type="text" aria-label="Nominativo da seguire" placeholder="IU3WJQ oppure K1*" maxlength="16" bind:value={newWatch} onkeydown={event => { if (event.key === 'Enter') { event.preventDefault(); addWatch() } }} />
+            <button type="button" class="secondary" onclick={addWatch} disabled={watches.length >= 20}>Aggiungi</button>
+          </div>
         </fieldset>
         <fieldset disabled={busy}>
           <legend>Messaggi automatici</legend>

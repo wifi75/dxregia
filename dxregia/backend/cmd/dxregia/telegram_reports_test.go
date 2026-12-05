@@ -122,3 +122,33 @@ func TestReportNeeded(t *testing.T) {
 		t.Fatal("senza gestore dei backup non serve")
 	}
 }
+
+func TestTelegramWatches(t *testing.T) {
+	if validateWatches([]string{"IU3WJQ", "K1*", "3Y0K"}) != nil {
+		t.Fatal("elenco valido rifiutato")
+	}
+	for _, bad := range [][]string{{"iu3wjq"}, {"IU3 WJQ"}, {"A"}, {"IU3WJQ", "IU3WJQ"}} {
+		if validateWatches(bad) == nil {
+			t.Errorf("%v accettato", bad)
+		}
+	}
+	if !watchMatches([]string{"K1*", "3Y0K"}, "k1abc") || !watchMatches([]string{"3Y0K"}, "3Y0K") || watchMatches([]string{"K1*"}, "W1AW") {
+		t.Fatal("corrispondenze errate")
+	}
+	root := t.TempDir()
+	if got := telegramWatchEdit(root, "allarme", "iu3wjq"); !strings.Contains(got, "IU3WJQ") {
+		t.Fatal(got)
+	}
+	if got := telegramWatchEdit(root, "allarmi", ""); !strings.Contains(got, "IU3WJQ") {
+		t.Fatal(got)
+	}
+	if got := telegramWatchEdit(root, "allarme", "IU3WJQ"); !strings.Contains(got, "già") {
+		t.Fatal(got)
+	}
+	if got := telegramWatchEdit(root, "rimuovi", "IU3WJQ"); !strings.Contains(got, "tolto") {
+		t.Fatal(got)
+	}
+	if got := telegramWatchEdit(root, "allarmi", ""); !strings.Contains(got, "Nessun") {
+		t.Fatal(got)
+	}
+}

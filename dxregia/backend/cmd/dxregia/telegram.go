@@ -33,6 +33,10 @@ type telegramConfig struct {
 	Commands []telegramCommand
 	// Avvisi del nodo: si aggiungono a quelli per email, ciascuno col suo interruttore.
 	NotifyDown, NotifyBack, NotifyRequest, NotifySummary bool
+	// NotifyUpstream: avviso immediato quando EA3CV pubblica novità sul ramo mojo.
+	NotifyUpstream bool
+	// Watches: nominativi (o prefissi con *) di cui avvisare appena vengono spottati.
+	Watches []string
 	// Messaggi automatici: ogni rapporto con la sua ora e i suoi giorni.
 	Reports []telegramReport
 }
@@ -51,6 +55,9 @@ var telegramBuiltins = []telegramBuiltin{
 	{"spedizioni", "Spedizioni DX annunciate", "spedizioni"},
 	{"backup", "Ultimo backup e spazio su disco", "backup"},
 	{"risorse", "Disco e memoria del server", "risorse"},
+	{"allarme", "Avvisami quando un nominativo viene spottato: /allarme IU3WJQ", "allarme"},
+	{"allarmi", "Elenco dei nominativi seguiti", "allarmi"},
+	{"rimuovi", "Smetti di seguire un nominativo: /rimuovi IU3WJQ", "rimuovi"},
 }
 
 var (
@@ -97,6 +104,9 @@ func (c telegramConfig) validate() error {
 		}
 	}
 	if err := validateReports(c.Reports); err != nil {
+		return err
+	}
+	if err := validateWatches(c.Watches); err != nil {
 		return err
 	}
 	if len(c.Commands) > 30 {
@@ -235,6 +245,12 @@ func telegramAnswer(root string, cfg telegramConfig, text string) string {
 			return telegramSpotsOf(root, "", time.Now())
 		}
 		return telegramSpotsOf(root, fields[1], time.Now())
+	case "allarme", "allarmi", "rimuovi":
+		value := ""
+		if len(fields) > 1 {
+			value = fields[1]
+		}
+		return telegramWatchEdit(root, action, value)
 	case "novita":
 		text, _ := telegramUpstream(context.Background(), root, true)
 		return text
@@ -318,6 +334,8 @@ type telegramView struct {
 	NotifyDown, NotifyBack, NotifyRequest, NotifySummary bool
 	Reports     []telegramReport
 	ReportKinds []telegramKind
+	NotifyUpstream bool
+	Watches        []string
 }
 
 func registerTelegram(ctx context.Context, mux *http.ServeMux, root string, auth *sysopAuth) {
@@ -326,6 +344,8 @@ func registerTelegram(ctx context.Context, mux *http.ServeMux, root string, auth
 	}
 	go runTelegramBot(ctx, root)
 	go runTelegramReports(ctx, root)
+	go runTelegramWatches(ctx, root)
+	go runUpstreamWatch(ctx, root)
 	guard := func(w http.ResponseWriter, r *http.Request) bool {
 		w.Header().Set("Cache-Control", "no-store")
 		if !auth.allowed(r) {
@@ -344,7 +364,10 @@ func registerTelegram(ctx context.Context, mux *http.ServeMux, root string, auth
 			return
 		}
 		view := telegramView{Enabled: cfg.Enabled, TokenSet: cfg.Token != "", ChatIDs: cfg.ChatIDs, Commands: cfg.Commands, Builtins: telegramBuiltins, Actions: telegramActions,
-			NotifyDown: cfg.NotifyDown, NotifyBack: cfg.NotifyBack, NotifyRequest: cfg.NotifyRequest, NotifySummary: cfg.NotifySummary, Reports: cfg.Reports, ReportKinds: telegramReportKinds}
+			NotifyDown: cfg.NotifyDown, NotifyBack: cfg.NotifyBack, NotifyRequest: cfg.NotifyRequest, NotifySummary: cfg.NotifySummary, Reports: cfg.Reports, ReportKinds: telegramReportKinds, NotifyUpstream: cfg.NotifyUpstream, Watches: cfg.Watches}
+		if view.Watches == nil {
+			view.Watches = []string{}
+		}
 		if view.Reports == nil {
 			view.Reports = []telegramReport{}
 		}
@@ -379,6 +402,9 @@ func registerTelegram(ctx context.Context, mux *http.ServeMux, root string, auth
 		if err != nil {
 			http.Error(w, "Impossibile leggere la configurazione Telegram.", http.StatusInternalServerError)
 			return
+		}
+		for i := range next.Watches {
+			next.Watches[i] = normalizeWatch(next.Watches[i])
 		}
 		next.Token = strings.TrimSpace(next.Token)
 		if next.Token == "" {

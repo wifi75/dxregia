@@ -2,6 +2,14 @@
 
 All notable changes to DXRegia (the `dxregia/` folder) are recorded here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/). The upstream engine keeps its own history in `Changes`.
 
+## 0.25.0 - 2026-12-05
+
+- Telegram: avviso immediato sulle novità di EA3CV (opzione in Telegram › Configurazione, controllo ogni 20 minuti).
+- Telegram: allarmi spot. Scegli nominativi (o prefissi con asterisco, per esempio K1*) e ricevi un messaggio appena vengono spottati, anche a portale chiuso. Si gestiscono dal pannello o con `/allarme`, `/allarmi`, `/rimuovi`.
+- Statistiche del portale: periodo a scelta (oggi, 7 o 30 giorni), con grafico degli spot per giorno e per ora UTC.
+- Ricerca spot: il nominativo cercato compare nell'indirizzo della pagina (`?view=research&call=IU3WJQ`), quindi il risultato si copia e si condivide con «Copia il link».
+- Ricerca spot: esportazione dello storico in CSV o ADIF, creata nel browser (gli spot non sono QSO: l'ADIF serve per importarli in un elenco, con l'autore dello spot nel commento).
+
 ## 0.24.2 - 2026-12-05
 
 - Telegram: messaggi più curati. Titoli in grassetto con emoji, elenchi ordinati, semafori per i nodi partner (verde collegato, rosso no), barre per le bande, bandiere per gli Stati delle visite, condizioni HF a colori. Valgono per comandi, messaggi automatici e avvisi (nodo scollegato o tornato, richieste, riepilogo). I comandi creati dal sysop restano testo semplice.

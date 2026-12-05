@@ -41,7 +41,7 @@ Su `/admin`, il sysop vede lo stato di Telnet e del cluster, la direzione dei co
 - **Richieste di collegamento in automatico** — altri sysop chiedono dalla tua pagina Contatti; DXRegia può creare il loro account, mandare per email i tuoi dati di collegamento e confermare quando si collegano (interruttore e limite giornaliero nel pannello). Per i partner CC Cluster, puoi autorizzare l’ingresso senza password con un IP pubblico o nome host DNS. La seconda email conferma una sessione in ingresso attiva. Dopo il modulo la persona vede una scheda con il tuo nodo, il suo accesso e una password creata solo per lei (mostrata una volta e mandata per email); un nodo bloccato che non è in una lista di blocco viene sbloccato da solo; una seconda richiesta per un nodo già registrato non cambia niente e rimanda solo le istruzioni all’indirizzo registrato.
 - **Non perdi nessuna richiesta e vedi chi usa il tuo nodo** — un’ampia banda rossa o ambra compare in ogni pagina del pannello finché ci sono richieste di collegamento o messaggi non letti. Lo stato del nodo conserva anche lo storico dei paesi che lo hanno usato e dei radioamatori diversi per paese, con filtro per anno.
 - **Email in HTML** — istruzioni e conferme in sei lingue tramite il tuo server SMTP, configurato e provato dal pannello.
-- **Bot Telegram** — chiedi al nodo stato, partner, spot di un nominativo, novità di EA3CV Mojo, statistiche degli spot, visite, propagazione, spedizioni DX annunciate, backup e risorse del server; oppure ricevili da soli all'ora e nei giorni che scegli, solo quando serve la tua attenzione. Si imposta dal pannello.
+- **Bot Telegram** — chiedi al nodo stato, partner, spot di un nominativo, imposta allarmi spot per nominativi o prefissi, novità di EA3CV Mojo, statistiche degli spot, visite, propagazione, spedizioni DX annunciate, backup e risorse del server; oppure ricevili da soli all'ora e nei giorni che scegli, solo quando serve la tua attenzione. Si imposta dal pannello.
 - **Accesso classico mantenuto** — Telnet e comandi DXSpider per logger e utenti, compatibili con i nodi esistenti.
 - **Sicuro da gestire** — backup offline con verifica, aggiornamenti con un solo comando e ripristino automatico, statistiche dei visitatori senza cookie né indirizzi salvati.
 - **Facile da installare** — un solo script su Debian o Ubuntu (systemd, amd64 o arm64), oppure Docker.
@@ -54,8 +54,8 @@ Su `/admin`, il sysop vede lo stato di Telnet e del cluster, la direzione dei co
 Su Debian o Ubuntu con systemd installa il pacchetto precompilato per amd64 o arm64. Servono curl e sudo oppure una shell root.
 
 ```sh
-curl -fL -o install-release.sh https://raw.githubusercontent.com/wifi75/dxregia/v0.24.2/dxregia/deploy/install-release.sh
-sh install-release.sh v0.24.2
+curl -fL -o install-release.sh https://raw.githubusercontent.com/wifi75/dxregia/v0.25.0/dxregia/deploy/install-release.sh
+sh install-release.sh v0.25.0
 ```
 
 1. Apri l’indirizzo LAN stampato dall’installatore, ad esempio `http://SERVER:8080/admin`. Una nuova installazione nativa ascolta su tutte le interfacce IPv4.
@@ -83,7 +83,7 @@ _I documenti tecnici qui sotto sono scritti in italiano._
 
 ## Stato
 
-DXRegia è in sviluppo attivo (versione 0.24.2). Installazione, primo accesso, Telnet, backup e riavvio sono provati su Ubuntu 24.04 (amd64 e arm64). Restano aperti: la prova su Proxmox LXC, la consegna della posta con altri provider e un pacchetto di release firmato. Segnalazioni e idee sono benvenute nelle [Issue di GitHub](https://github.com/wifi75/dxregia/issues).
+DXRegia è in sviluppo attivo (versione 0.25.0). Installazione, primo accesso, Telnet, backup e riavvio sono provati su Ubuntu 24.04 (amd64 e arm64). Restano aperti: la prova su Proxmox LXC, la consegna della posta con altri provider e un pacchetto di release firmato. Segnalazioni e idee sono benvenute nelle [Issue di GitHub](https://github.com/wifi75/dxregia/issues).
 
 ## Origine e licenza
 

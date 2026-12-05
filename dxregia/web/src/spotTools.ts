@@ -125,3 +125,36 @@ export function localDay(date: Date) {
   return [date.getFullYear(), date.getMonth() + 1, date.getDate()].map((part, index) =>
     String(part).padStart(index ? 2 : 4, '0')).join('-')
 }
+
+// Esportazione: il file si crea nel browser, i dati non passano dal server.
+const csvCell = (value: string | number) => {
+  const text = String(value).replace(/^[=+@-]/, "'$&")
+  return /[",\n]/.test(text) ? '"' + text.replace(/"/g, '""') + '"' : text
+}
+
+export function spotsToCsv(spots: Spot[]) {
+  const rows = spots.map(spot => [new Date(spot.At * 1000).toISOString().slice(0, 19).replace('T', ' '), spot.Call, spot.Frequency, bandFor(spot.Frequency),
+    spot.Spotter, spot.Entity ?? '', spot.Comment ?? ''].map(csvCell).join(','))
+  return ['UTC,Call,kHz,Band,Spotter,Entity,Comment', ...rows].join('\r\n') + '\r\n'
+}
+
+export function spotsToAdif(spots: Spot[]) {
+  const field = (name: string, value: string) => `<${name}:${new TextEncoder().encode(value).length}>${value}`
+  const records = spots.map(spot => {
+    const when = new Date(spot.At * 1000).toISOString()
+    const band = bandFor(spot.Frequency).replace(/\s/g, '').toUpperCase()
+    return [field('CALL', spot.Call), field('QSO_DATE', when.slice(0, 10).replace(/-/g, '')), field('TIME_ON', when.slice(11, 19).replace(/:/g, '')),
+      field('FREQ', (spot.Frequency / 1000).toFixed(4)), ...(band ? [field('BAND', band)] : []),
+      field('COMMENT', ('Spotted by ' + spot.Spotter + (spot.Comment ? ': ' + spot.Comment : '')).slice(0, 200)), '<EOR>'].join(' ')
+  })
+  return ['DXRegia spot export', field('ADIF_VER', '3.1.4'), field('PROGRAMID', 'DXRegia'), '<EOH>', ...records].join('\r\n') + '\r\n'
+}
+
+export function downloadText(name: string, mime: string, text: string) {
+  const url = URL.createObjectURL(new Blob([text], { type: mime + ';charset=utf-8' }))
+  const link = Object.assign(document.createElement('a'), { href: url, download: name })
+  document.body.append(link)
+  link.click()
+  link.remove()
+  setTimeout(() => URL.revokeObjectURL(url), 1000)
+}

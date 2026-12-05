@@ -3,9 +3,11 @@
   import { dxccFlags } from './dxccFlags'
   import { lang, t } from './i18n.svelte'
   import BarList from './BarList.svelte'
+  import ColumnChart from './ColumnChart.svelte'
 
   type Item = { Name: string; Count: number; DXCC?: number }
-  type Report = { Date: string; Spots: {
+  type Report = { Date: string; Period: number; Spots: {
+    Days: { Date: string; Spots: number }[] | null; Hours: number[] | null
     Total: number; UniqueDX: number; UniqueSpotters: number; UniqueEntities: number; UniqueModes: number
     BandHours: Record<string, Record<string, number[]>>; Bands: Item[] | null; Entities: Item[] | null; TopDX: Item[] | null; TopSpotters: Item[] | null
   } }
@@ -18,6 +20,7 @@
   let failed = $state(false)
   let continent = $state('all')
   let loading = false
+  let period = $state(0)
 
   const number = $derived(new Intl.NumberFormat(lang()))
   const rows = $derived.by(() => {
@@ -33,7 +36,7 @@
     if (loading) return
     loading = true
     try {
-      const response = await fetch('/api/cluster-stats', { signal: AbortSignal.timeout(8000) })
+      const response = await fetch('/api/cluster-stats?days=' + period, { signal: AbortSignal.timeout(20000) })
       if (!response.ok) throw new Error()
       report = await response.json()
       failed = false
@@ -42,6 +45,13 @@
     } finally {
       loading = false
     }
+  }
+
+  function choose(next: number) {
+    if (next === period) return
+    period = next
+    report = undefined
+    void load()
   }
 
   onMount(() => {
@@ -59,6 +69,11 @@
   {#if failed}<p class="glass-panel" role="alert">{t('statsUnavailable')}</p>{/if}
   {#if report}
     {@const spots = report.Spots}
+    <div class="periods" role="group" aria-label={t('navStats')}>
+      {#each [[0, t('statsToday')], [7, t('stats7')], [30, t('stats30')]] as [value, label] (value)}
+        <button type="button" aria-pressed={period === value} onclick={() => choose(Number(value))}>{label}</button>
+      {/each}
+    </div>
     <div class="totals">
       {#each [['Spot', spots.Total], [t('statsUniqueDx'), spots.UniqueDX], [t('statsUniqueSpotters'), spots.UniqueSpotters], [t('statsEntities'), spots.UniqueEntities], [t('bands'), spots.Bands?.length ?? 0], [t('statsModes'), spots.UniqueModes]] as [label, value]}
         <div class="glass-panel metric"><strong>{number.format(Number(value))}</strong><span>{label}</span></div>
@@ -94,6 +109,16 @@
       </div>
     </section>
 
+    {#if period > 0 && spots.Days?.length}
+      <section class="glass-panel card"><h2>{t('statsPerDay')}</h2>
+        <ColumnChart items={spots.Days.map(day => ({ label: day.Date.slice(8), value: day.Spots, hint: day.Date + ': ' + number.format(day.Spots) }))} every={period > 7 ? 3 : 1} />
+      </section>
+    {/if}
+    {#if spots.Hours}
+      <section class="glass-panel card"><h2>{t('statsPerHour')}</h2>
+        <ColumnChart items={spots.Hours.map((count, hour) => ({ label: String(hour).padStart(2, '0'), value: count, hint: String(hour).padStart(2, '0') + ':00 UTC: ' + number.format(count) }))} every={2} />
+      </section>
+    {/if}
     <section class="glass-panel card"><h2>{t('statsBands')}</h2><BarList items={bars(spots.Bands)} empty={t('noRecent')} /></section>
     <div class="rankings">
       <section class="glass-panel card"><h2>{t('statsTopDx')}</h2><BarList items={bars(spots.TopDX)} total={spots.Total} empty={t('noRecent')} /></section>
@@ -109,6 +134,9 @@
   .cluster-stats { width: min(100% - 28px, 1176px); margin: 20px auto 32px; display: grid; gap: 14px; }
   .stats-heading h1 { margin: 0; font-size: clamp(1.5rem, 4vw, 2rem); }
   .stats-heading p { margin: 4px 0 0; }
+  .periods { display: flex; flex-wrap: wrap; gap: 6px; }
+  .periods button { min-height: 34px; padding: 0 14px; border: 1px solid #aac0d0; border-radius: 8px; background: #f8fcff; color: #143a60; box-shadow: none; }
+  .periods button[aria-pressed='true'] { background: #1c5276; color: #fff; border-color: #1c5276; }
   .totals, .rankings { display: grid; gap: 12px; }
   .totals { grid-template-columns: repeat(6, minmax(0, 1fr)); }
   .rankings { grid-template-columns: repeat(2, minmax(0, 1fr)); }

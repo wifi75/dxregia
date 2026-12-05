@@ -65,21 +65,32 @@ func registerClusterStats(mux *http.ServeMux, root string) {
 	}
 	names, continents := spotEntities(root), spotContinents(root)
 	var lock sync.Mutex
-	var cache struct {
+	type cached struct {
 		GeneratedAt time.Time
 		Date        string
 		Spots       spotsReport
 	}
+	cache := map[int]cached{}
 	mux.HandleFunc("GET /api/cluster-stats", func(w http.ResponseWriter, r *http.Request) {
+		days, _ := strconv.Atoi(r.URL.Query().Get("days"))
+		if days != 7 && days != 30 {
+			days = 0
+		}
 		now := time.Now().UTC()
 		date := now.Format(time.DateOnly)
 		lock.Lock()
-		if cache.Date != date || now.Sub(cache.GeneratedAt) >= 30*time.Second {
-			cache.Spots = analyzeSpots(root, 0, now, names, continents)
-			cache.Date, cache.GeneratedAt = date, now
+		entry := cache[days]
+		if entry.Date != date || now.Sub(entry.GeneratedAt) >= 30*time.Second {
+			entry = cached{GeneratedAt: now, Date: date, Spots: analyzeSpots(root, days, now, names, continents)}
+			cache[days] = entry
 		}
-		report := cache
 		lock.Unlock()
+		report := struct {
+			GeneratedAt time.Time
+			Date        string
+			Period      int
+			Spots       spotsReport
+		}{entry.GeneratedAt, entry.Date, days, entry.Spots}
 		w.Header().Set("Content-Type", "application/json")
 		w.Header().Set("Cache-Control", "public, max-age=15")
 		json.NewEncoder(w).Encode(report)
