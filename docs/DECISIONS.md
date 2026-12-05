@@ -60,3 +60,8 @@ Per non interrompere Telnet e i collegamenti a ogni aggiornamento del solo panne
 ## 2026-12-02 — Dati personali dei moduli e indirizzo del visitatore
 
 Le richieste del modulo di contatto (email e messaggio di estranei) si cancellano dopo 180 giorni e le registrazioni mai completate dopo 30, all'avvio e poi ogni giorno, senza un'impostazione per spegnerle: sono dati di chi non è un utente del nodo e non servono oltre il tempo utile a rispondere. La conservazione facoltativa del 2026-11-19 resta, e riguarda solo log, debug e storico email. L'indirizzo del visitatore, per i limiti di richieste e per il registro Sicurezza, si legge solo da `X-Forwarded-For` (ultimo valore di tutte le righe) e da `CF-Connecting-IP` quando `DXREGIA_TRUST_CLOUDFLARE=on`; `X-Real-IP` non si legge più perché un proxy comune non lo toglie e chiunque potrebbe sceglierselo. Scartato: fidarsi di tutte le intestazioni, che permetteva di aggirare i limiti.
+
+## 2026-12-05 — Visite per Stato e messaggi Telegram solo quando servono
+
+Le visite si contano anche per Stato (`Countries` in `.dxregia-traffic.json`): il Paese si ricava dall'indirizzo del visitatore con `dbip-country.mmdb`, già sul nodo, e l'indirizzo non si salva; i bot non si contano. I messaggi automatici di Telegram (0.24.x) sono rapporti con ora e giorni scelti dal sysop, spenti di default; quelli di controllo (partner, novità EA3CV, propagazione, spedizioni, backup, risorse) partono solo se c'è qualcosa da segnalare, perché un messaggio «tutto bene» ogni giorno si smette di leggerlo. Scartato: un intervallo «ogni N ore», che moltiplicherebbe i messaggi inutili. La costante `upstreamBaseline` va aggiornata a ogni allineamento di `engine/`.
+
