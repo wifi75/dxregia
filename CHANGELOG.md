@@ -2,6 +2,10 @@
 
 All notable changes to DXRegia (the `dxregia/` folder) are recorded here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/). The upstream engine keeps its own history in `Changes`.
 
+## 0.24.2 - 2026-12-05
+
+- Telegram: messaggi più curati. Titoli in grassetto con emoji, elenchi ordinati, semafori per i nodi partner (verde collegato, rosso no), barre per le bande, bandiere per gli Stati delle visite, condizioni HF a colori. Valgono per comandi, messaggi automatici e avvisi (nodo scollegato o tornato, richieste, riepilogo). I comandi creati dal sysop restano testo semplice.
+
 ## 0.24.1 - 2026-12-05
 
 - Telegram, messaggi automatici: i rapporti di controllo partono solo quando serve (opzione «Invia solo se c'è qualcosa da segnalare», accesa di norma). Partner: solo se un nodo non è collegato. Novità EA3CV: solo se ce ne sono. Propagazione: solo con tempesta geomagnetica (K 5 o più, A 30 o più). Spedizioni: solo se ce ne sono di nuove. Backup: solo se manca, ha più di 36 ore o è fallito. Risorse: solo con disco sotto il 15% libero o memoria sotto il 10%. Stato, statistiche e visite restano rapporti periodici. «Invia ora» e i comandi rispondono sempre.

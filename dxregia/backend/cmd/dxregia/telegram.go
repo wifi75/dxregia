@@ -12,7 +12,6 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
-	"sort"
 	"strings"
 	"time"
 )
@@ -157,10 +156,17 @@ func telegramCall(ctx context.Context, token, method string, payload any) (json.
 }
 
 func telegramSend(ctx context.Context, token string, chat int64, text string) error {
-	if len(text) > 4000 {
-		text = text[:4000]
+	payload := map[string]any{"chat_id": chat}
+	if strings.HasPrefix(text, richMark) {
+		text = strings.TrimPrefix(text, richMark)
+		payload["parse_mode"] = "HTML"
+		payload["link_preview_options"] = map[string]any{"is_disabled": true}
 	}
-	_, err := telegramCall(ctx, token, "sendMessage", map[string]any{"chat_id": chat, "text": text})
+	if len(text) > 3900 {
+		text = text[:3900]
+	}
+	payload["text"] = text
+	_, err := telegramCall(ctx, token, "sendMessage", payload)
 	return err
 }
 
@@ -196,59 +202,6 @@ func telegramNodeCall(root string) string {
 		_ = json.Unmarshal(data, &node)
 	}
 	return node.Node
-}
-
-func telegramStatus(root string) string {
-	snapshot := readPresence(filepath.Join(root, "local_data", "dxregia-presence.json"))
-	if !snapshot.PartnerConnect {
-		return "Stato Mojo non disponibile."
-	}
-	users, nodes := 0, 0
-	for _, channel := range snapshot.Channels {
-		switch channel.Kind {
-		case "node":
-			if channel.State == "normal" {
-				nodes++
-			}
-		case "user", "telnet", "web":
-			users++
-		}
-	}
-	return fmt.Sprintf("Nodo %s\nNodi partner collegati: %d\nUtenti collegati: %d", telegramNodeCall(root), nodes, users)
-}
-
-func telegramPartners(root string) string {
-	var partners map[string]partner
-	data, err := os.ReadFile(filepath.Join(root, ".dxregia-partners.json"))
-	if err != nil || json.Unmarshal(data, &partners) != nil || len(partners) == 0 {
-		return "Nessun nodo partner configurato."
-	}
-	snapshot := readPresence(filepath.Join(root, "local_data", "dxregia-presence.json"))
-	calls := make([]string, 0, len(partners))
-	for call := range partners {
-		calls = append(calls, call)
-	}
-	sort.Strings(calls)
-	lines := make([]string, 0, len(calls))
-	for _, call := range calls {
-		lines = append(lines, call+": "+currentConnection(root, call, snapshot))
-	}
-	return strings.Join(lines, "\n")
-}
-
-func telegramHelp(cfg telegramConfig) string {
-	lines := []string{"Comandi disponibili:"}
-	for _, item := range telegramBuiltins {
-		lines = append(lines, "/"+item.Name+" – "+item.Description)
-	}
-	for _, command := range cfg.Commands {
-		description := command.Description
-		if description == "" {
-			description = telegramActions[command.Action]
-		}
-		lines = append(lines, "/"+command.Name+" – "+description)
-	}
-	return strings.Join(lines, "\n")
 }
 
 // telegramAnswer sceglie la risposta; chi non è autorizzato non riceve nulla.
@@ -460,7 +413,7 @@ func registerTelegram(ctx context.Context, mux *http.ServeMux, root string, auth
 		ctx, cancel := context.WithTimeout(r.Context(), 20*time.Second)
 		defer cancel()
 		for _, chat := range cfg.ChatIDs {
-			if err := telegramSend(ctx, cfg.Token, chat, "DXRegia"+nodeSuffix(root)+": messaggio di prova riuscito."); err != nil {
+			if err := telegramSend(ctx, cfg.Token, chat, rich("✅ <b>DXRegia</b>"+esc(nodeSuffix(root))+" · prova riuscita", "", "Il bot è collegato: da questa chat puoi usare i comandi, scrivi /aiuto.")); err != nil {
 				http.Error(w, "Invio non riuscito: "+err.Error(), http.StatusBadGateway)
 				return
 			}
@@ -483,7 +436,7 @@ func registerTelegram(ctx context.Context, mux *http.ServeMux, root string, auth
 		if kind == "novita" {
 			text, _ = telegramUpstream(ctx, root, true)
 		}
-		if !telegramBroadcast(ctx, root, "DXRegia"+nodeSuffix(root)+" · "+kind+"\n"+text) {
+		if !telegramBroadcast(ctx, root, text) {
 			http.Error(w, "Invio non riuscito: salva prima il token e una chat autorizzata e attiva il bot.", http.StatusBadGateway)
 			return
 		}
@@ -548,6 +501,10 @@ func telegramNotify(root, kind, text string) bool {
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
 	defer cancel()
+	if strings.HasPrefix(text, richMark) {
+		emoji := map[string]string{"down": "🔴", "back": "🟢", "request": "📨", "summary": "📋"}[kind]
+		text = richMark + emoji + " " + strings.TrimPrefix(text, richMark)
+	}
 	sent := false
 	for _, chat := range cfg.ChatIDs {
 		if err := telegramSend(ctx, cfg.Token, chat, text); err != nil {
@@ -581,11 +538,11 @@ func telegramWants(root, kind string) bool {
 
 // telegramMailText ricava il testo dell'avviso dal contenuto già preparato per l'email.
 func telegramMailText(content mailContent) string {
-	text := strings.TrimSpace(content.Subject + "\n\n" + content.Text)
-	if len(text) > 1500 {
-		text = text[:1500] + "…"
+	body := strings.TrimSpace(content.Text)
+	if len(body) > 1500 {
+		body = body[:1500] + "…"
 	}
-	return text
+	return rich("<b>"+esc(strings.TrimSpace(content.Subject))+"</b>", "", esc(body))
 }
 
 func notifyTelegramRequest(root string, request contactRequest) {
@@ -593,18 +550,18 @@ func notifyTelegramRequest(root string, request contactRequest) {
 	if request.Kind == "partner" {
 		kind = "Richiesta di collegamento tra nodi"
 	}
-	lines := []string{"DXRegia · nuova richiesta", kind, "Indicativo: " + request.Call, "Referente: " + request.Contact}
+	lines := []string{"<b>DXRegia · nuova richiesta</b>", "<i>" + esc(kind) + "</i>", "", "🆔 Indicativo: <b>" + esc(request.Call) + "</b>", "✉️ Referente: " + esc(request.Contact)}
 	if request.Country != "" {
-		lines = append(lines, "Paese: "+request.Country)
+		lines = append(lines, "🌍 Paese: "+esc(request.Country))
 	}
 	if request.Kind == "partner" {
-		lines = append(lines, fmt.Sprintf("Nodo: %s (%s:%d)", request.Name, request.Host, request.Port))
+		lines = append(lines, fmt.Sprintf("🖧 Nodo: <b>%s</b> (<code>%s:%d</code>)", esc(request.Name), esc(request.Host), request.Port))
 	}
 	if message := strings.TrimSpace(request.Message); message != "" {
 		if len(message) > 500 {
 			message = message[:500] + "…"
 		}
-		lines = append(lines, "", message)
+		lines = append(lines, "", "💬 "+esc(message))
 	}
-	telegramNotify(root, "request", strings.Join(lines, "\n"))
+	telegramNotify(root, "request", rich(lines...))
 }

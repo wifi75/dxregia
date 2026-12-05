@@ -64,10 +64,10 @@ func TestTelegramSpotCommand(t *testing.T) {
 	if got := telegramSpotsOf(root, "XX1XX", now); !strings.Contains(got, "Nessuno spot") {
 		t.Fatalf("risposta: %q", got)
 	}
-	if got := telegramSpotsOf(root, "", now); !strings.Contains(got, "/spot") {
+	if got := telegramSpotsOf(root, "", now); !strings.Contains(got, "/spot ") {
 		t.Fatalf("risposta: %q", got)
 	}
-	if got := telegramSpotStats(root, now); !strings.Contains(got, "Spot nelle ultime 24 ore: 1") {
+	if got := telegramSpotStats(root, now); !strings.Contains(got, "Totale: <b>1</b>") {
 		t.Fatalf("statistiche: %q", got)
 	}
 }
@@ -91,16 +91,16 @@ func TestTelegramUpstreamNews(t *testing.T) {
 		t.Fatalf("con il comando la novità va sempre mostrata: %q", text)
 	}
 	body = `[{"sha":"` + upstreamBaseline + `","commit":{"message":"x","author":{"date":"2026-11-27T10:00:00Z"}}}]`
-	if text, news := telegramUpstream(context.Background(), root, false); news || !strings.Contains(text, "nessuna novità") {
+	if text, news := telegramUpstream(context.Background(), root, false); news || !strings.Contains(text, "essuna novità") {
 		t.Fatalf("nessuna novità: %v %q", news, text)
 	}
 }
 
 func TestReportNeeded(t *testing.T) {
-	if partnersNeedAttention("IU3AAA: Attivo\nIU3BBB: Attivo") {
+	if partnersNeedAttention([]partnerRow{{"IU3AAA", "Attivo"}, {"IU3BBB", "Attivo"}}) {
 		t.Error("tutti attivi: non serve")
 	}
-	if !partnersNeedAttention("IU3AAA: Attivo\nIU3BBB: Spento") {
+	if !partnersNeedAttention([]partnerRow{{"IU3AAA", "Attivo"}, {"IU3BBB", "Spento"}}) {
 		t.Error("un nodo non attivo: serve")
 	}
 	root := t.TempDir()

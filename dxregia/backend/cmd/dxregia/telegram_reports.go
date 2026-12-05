@@ -115,8 +115,7 @@ func telegramReportText(ctx context.Context, root, kind string) (text string, ne
 	case "stato":
 		return telegramStatus(root), true
 	case "partner":
-		text = telegramPartners(root)
-		return text, partnersNeedAttention(text)
+		return telegramPartners(root), partnersNeedAttention(partnerRows(root))
 	case "novita":
 		return telegramUpstream(ctx, root, false)
 	case "statistiche":
@@ -133,16 +132,6 @@ func telegramReportText(ctx context.Context, root, kind string) (text string, ne
 		return telegramResources(root), resourcesLow(root)
 	}
 	return "", false
-}
-
-// partnersNeedAttention: ogni riga è «NOMINATIVO: stato»; serve avvisare se uno non è «Attivo».
-func partnersNeedAttention(text string) bool {
-	for _, line := range strings.Split(text, "\n") {
-		if _, state, ok := strings.Cut(line, ": "); ok && strings.TrimSpace(state) != "Attivo" {
-			return true
-		}
-	}
-	return false
 }
 
 func solarStorm(root string) bool {
@@ -237,7 +226,7 @@ func telegramUpstream(ctx context.Context, root string, force bool) (string, boo
 		if response != nil {
 			response.Body.Close()
 		}
-		return "Controllo di EA3CV mojo non riuscito: GitHub non risponde.", force
+		return rich(telegramHead(root, "🆕", "Novità EA3CV mojo"), "", "⚠️ Controllo non riuscito: GitHub non risponde."), force
 	}
 	defer response.Body.Close()
 	var commits []struct {
@@ -250,7 +239,7 @@ func telegramUpstream(ctx context.Context, root string, force bool) (string, boo
 		} `json:"commit"`
 	}
 	if json.NewDecoder(io.LimitReader(response.Body, 1<<20)).Decode(&commits) != nil || len(commits) == 0 {
-		return "Controllo di EA3CV mojo non riuscito: risposta non valida.", force
+		return rich(telegramHead(root, "🆕", "Novità EA3CV mojo"), "", "⚠️ Controllo non riuscito: risposta non valida."), force
 	}
 	var statePath = filepath.Join(root, "local_data", "dxregia-upstream.json")
 	var state upstreamState
@@ -270,16 +259,16 @@ func telegramUpstream(ctx context.Context, root string, force bool) (string, boo
 		if len(title) > 90 {
 			title = title[:90] + "…"
 		}
-		fresh = append(fresh, fmt.Sprintf("• %s %s", date, title))
+		fresh = append(fresh, fmt.Sprintf("• %s — %s", esc(date), esc(title)))
 	}
 	head := commits[0].SHA
 	if commits[len(commits)-1].SHA != upstreamBaseline && len(fresh) == len(commits) {
 		fresh = append(fresh, "• … e altri ancora")
 	}
 	if len(fresh) == 0 {
-		return "DXSpider Mojo (EA3CV): nessuna novità. Il motore di DXRegia è all'ultimo commit " + head[:8] + ".", force
+		return rich(telegramHead(root, "🆕", "Novità EA3CV mojo"), "", "✅ Nessuna novità. Il motore di DXRegia è all'ultimo commit <code>"+head[:8]+"</code>."), force
 	}
-	text := fmt.Sprintf("DXSpider Mojo (EA3CV): %d novità dopo il commit %s usato da DXRegia.\n%s\nUltimo: %s", len(fresh), upstreamBaseline[:8], strings.Join(fresh, "\n"), head[:8])
+	text := rich(telegramHead(root, "🆕", "Novità EA3CV mojo"), "", fmt.Sprintf("%d novità dopo il commit <code>%s</code> usato da DXRegia:", len(fresh), upstreamBaseline[:8]), strings.Join(fresh, "\n"), "", "Ultimo commit: <code>"+head[:8]+"</code>")
 	isNew := force || state.Notified != head
 	if isNew && !force {
 		_ = os.MkdirAll(filepath.Dir(statePath), 0o700)
@@ -310,173 +299,9 @@ func telegramLoadSpots(root string, now time.Time, since time.Duration) []public
 	return all
 }
 
-func telegramSpotsOf(root, call string, now time.Time) string {
-	if !telegramCallPattern.MatchString(call) {
-		return "Scrivi un nominativo, per esempio: /spot IU3WJQ"
-	}
-	call = strings.ToUpper(call)
-	lines := []string{}
-	for _, spot := range telegramLoadSpots(root, now, 48*time.Hour) {
-		if strings.ToUpper(spot.Call) != call {
-			continue
-		}
-		comment := strings.TrimSpace(spot.Comment)
-		if len(comment) > 50 {
-			comment = comment[:50] + "…"
-		}
-		lines = append(lines, fmt.Sprintf("%s %.1f da %s %s", time.Unix(spot.At, 0).UTC().Format("02/01 15:04Z"), spot.Frequency, spot.Spotter, comment))
-		if len(lines) == 10 {
-			break
-		}
-	}
-	if len(lines) == 0 {
-		return "Nessuno spot di " + call + " nelle ultime 48 ore."
-	}
-	return "Ultimi spot di " + call + ":\n" + strings.Join(lines, "\n")
-}
-
-func topCounts(counts map[string]int, limit int) []string {
-	keys := make([]string, 0, len(counts))
-	for key := range counts {
-		keys = append(keys, key)
-	}
-	sort.Slice(keys, func(i, j int) bool {
-		if counts[keys[i]] != counts[keys[j]] {
-			return counts[keys[i]] > counts[keys[j]]
-		}
-		return keys[i] < keys[j]
-	})
-	if len(keys) > limit {
-		keys = keys[:limit]
-	}
-	out := make([]string, len(keys))
-	for i, key := range keys {
-		out[i] = fmt.Sprintf("%s %d", key, counts[key])
-	}
-	return out
-}
-
-func telegramSpotStats(root string, now time.Time) string {
-	spots := telegramLoadSpots(root, now, 24*time.Hour)
-	if len(spots) == 0 {
-		return "Nessuno spot nelle ultime 24 ore."
-	}
-	bands, calls := map[string]int{}, map[string]int{}
-	for _, spot := range spots {
-		bands[analyticsBand(spot.Frequency)]++
-		calls[strings.ToUpper(spot.Call)]++
-	}
-	return fmt.Sprintf("Spot nelle ultime 24 ore: %d\nPer banda: %s\nPiù spottati: %s", len(spots), strings.Join(topCounts(bands, 8), " · "), strings.Join(topCounts(calls, 5), " · "))
-}
-
 // --- Visite ---
 
-func telegramVisits(root string, now time.Time) string {
-	var data trafficData
-	raw, err := os.ReadFile(filepath.Join(root, ".dxregia-traffic.json"))
-	if err != nil || json.Unmarshal(raw, &data) != nil {
-		return "Visite non disponibili."
-	}
-	today := now.UTC().Format("2006-01-02")
-	yesterday := now.UTC().AddDate(0, 0, -1).Format("2006-01-02")
-	var week, month uint64
-	countries := map[string]int{}
-	for i := 0; i < 30; i++ {
-		day, ok := data.Days[now.UTC().AddDate(0, 0, -i).Format("2006-01-02")]
-		if !ok {
-			continue
-		}
-		month += day.Views
-		if i < 7 {
-			week += day.Views
-		}
-		for code, count := range day.Countries {
-			countries[code] += int(count)
-		}
-	}
-	text := fmt.Sprintf("Visite al portale\nOggi: %d (visitatori %d)\nIeri: %d\nUltimi 7 giorni: %d\nUltimi 30 giorni: %d\nTotale: %d",
-		data.Days[today].Views, data.Days[today].Visitors, data.Days[yesterday].Views, week, month, data.Views)
-	if len(countries) > 0 {
-		text += "\nStati (30 giorni): " + strings.Join(topCounts(countries, 8), " · ")
-	}
-	return text
-}
-
 // --- Propagazione, spedizioni, backup, risorse ---
-
-func telegramSolar(root string) string {
-	raw, err := os.ReadFile(filepath.Join(root, "local_data", "dxregia-hamqsl.xml"))
-	if err != nil {
-		return "Indici solari non disponibili."
-	}
-	report, err := parseHamQSL(raw)
-	if err != nil {
-		return "Indici solari non disponibili."
-	}
-	lines := []string{fmt.Sprintf("Indici solari: SFI %s · A %s · K %s · SSN %s", report.SFI, report.A, report.K, report.Sunspots)}
-	day, night := []string{}, []string{}
-	for _, hf := range report.HF {
-		day = append(day, hf.Band+" "+hf.Day)
-		night = append(night, hf.Band+" "+hf.Night)
-	}
-	if len(day) > 0 {
-		lines = append(lines, "HF giorno: "+strings.Join(day, ", "), "HF notte: "+strings.Join(night, ", "))
-	}
-	return strings.Join(lines, "\n")
-}
-
-func telegramDXpeditions(root string) string {
-	var data adxoData
-	raw, err := os.ReadFile(filepath.Join(root, "local_data", "dxregia-adxo.json"))
-	if err != nil || json.Unmarshal(raw, &data) != nil || len(data.Entries) == 0 {
-		return "Nessuna spedizione DX annunciata."
-	}
-	lines := []string{"Spedizioni DX annunciate:"}
-	for i, entry := range data.Entries {
-		if i == 8 {
-			break
-		}
-		lines = append(lines, fmt.Sprintf("• %s – %s (%s)", entry.Call, entry.Entity, entry.Dates))
-	}
-	return strings.Join(lines, "\n")
-}
-
-func telegramBackupInfo(root string) string {
-	if telegramBackups == nil {
-		return "I backup non sono attivi su questo nodo."
-	}
-	files := telegramBackups.list()
-	schedule := telegramBackups.schedule()
-	lines := []string{}
-	if len(files) == 0 {
-		lines = append(lines, "Nessun backup presente.")
-	} else {
-		lines = append(lines, fmt.Sprintf("Ultimo backup: %s (%.1f MB). Copie conservate: %d.", time.Unix(files[0].At, 0).UTC().Format("02/01/2006 15:04Z"), float64(files[0].Size)/(1<<20), len(files)))
-	}
-	if schedule.Enabled {
-		lines = append(lines, fmt.Sprintf("Backup automatico ogni giorno alle %02d:00 UTC, ne restano %d.", schedule.Hour, schedule.Keep))
-	} else {
-		lines = append(lines, "Backup automatico spento.")
-	}
-	if telegramBackups.lastError != "" {
-		lines = append(lines, "Ultimo errore: "+telegramBackups.lastError)
-	}
-	return strings.Join(lines, "\n")
-}
-
-func telegramResources(root string) string {
-	lines := []string{}
-	if free, total, ok := diskSpace(root); ok && total > 0 {
-		lines = append(lines, fmt.Sprintf("Disco: %.1f GB liberi su %.1f GB (%d%% usato)", float64(free)/(1<<30), float64(total)/(1<<30), 100-int(free*100/total)))
-	}
-	if available, total, ok := serverMemory(); ok && total > 0 {
-		lines = append(lines, fmt.Sprintf("Memoria: %d MB disponibili su %d MB", available>>20, total>>20))
-	}
-	if len(lines) == 0 {
-		return "Risorse del server non disponibili."
-	}
-	return strings.Join(lines, "\n")
-}
 
 // --- Invio e pianificazione ---
 
@@ -525,7 +350,7 @@ func runTelegramReports(ctx context.Context, root string) {
 			}
 			text, needed := telegramReportText(ctx, root, report.Kind)
 			if text != "" && (needed || !report.OnlyIfNeeded) {
-				if !telegramBroadcast(ctx, root, "DXRegia"+nodeSuffix(root)+" · "+report.Kind+"\n"+text) {
+				if !telegramBroadcast(ctx, root, text) {
 					continue
 				}
 				if report.Kind == "spedizioni" {
