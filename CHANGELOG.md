@@ -2,6 +2,10 @@
 
 All notable changes to DXRegia (the `dxregia/` folder) are recorded here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/). The upstream engine keeps its own history in `Changes`.
 
+## 0.32.0 - 2026-12-05
+
+- Telegram, benvenuto per i nuovi utenti: appena un utente conferma il codice di collegamento riceve, nella sua lingua (10), la conferma, una breve spiegazione di cosa può fare (bande, silenzio, avvisi subito o raggruppati, rapporto giornaliero) e l'elenco dei suoi comandi attivi.
+
 ## 0.31.0 - 2026-12-05
 
 - Telegram, comando del sysop `/online` (alias `/collegati`): elenco di chi è collegato in telnet e sul web, con bandiera e nominativo su 3 colonne e il numero esatto per ciascun gruppo.

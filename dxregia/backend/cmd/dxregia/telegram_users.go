@@ -203,7 +203,7 @@ func telegramUserAnswer(root string, chat int64, text, langCode string) string {
 	case "collega":
 		return telegramRequestLink(root, chat, arg, lang)
 	case "codice":
-		return telegramConfirmLink(root, chat, arg, lang)
+		return telegramConfirmLink(root, chat, arg, lang, cfg)
 	}
 	if !linked {
 		return rich(utr(lang, "need.link"))
@@ -281,7 +281,7 @@ func telegramRequestLink(root string, chat int64, call, lang string) string {
 	return neutral
 }
 
-func telegramConfirmLink(root string, chat int64, code, lang string) string {
+func telegramConfirmLink(root string, chat int64, code, lang string, cfg telegramConfig) string {
 	userState.Lock()
 	pending, ok := userState.pending[chat]
 	if !ok || time.Now().After(pending.Expires) {
@@ -328,7 +328,8 @@ func telegramConfirmLink(root string, chat int64, code, lang string) string {
 	if err := writeTelegramUsers(root, next); err != nil {
 		return rich(utr(lang, "link.savefail"))
 	}
-	return rich(utr(userLang, "link.done", esc(pending.Call)))
+	// Benvenuto nella lingua dell'utente: conferma, come si usa il bot e subito i comandi disponibili.
+	return rich(utr(userLang, "link.done", esc(pending.Call)), "", utr(userLang, "link.welcome"), "", strings.TrimPrefix(telegramUserHelpFor(cfg, userLang), richMark))
 }
 
 func telegramUserWatchEdit(root string, user telegramUser, action, value string) string {
