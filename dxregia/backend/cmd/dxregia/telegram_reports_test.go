@@ -95,3 +95,30 @@ func TestTelegramUpstreamNews(t *testing.T) {
 		t.Fatalf("nessuna novità: %v %q", news, text)
 	}
 }
+
+func TestReportNeeded(t *testing.T) {
+	if partnersNeedAttention("IU3AAA: Attivo\nIU3BBB: Attivo") {
+		t.Error("tutti attivi: non serve")
+	}
+	if !partnersNeedAttention("IU3AAA: Attivo\nIU3BBB: Spento") {
+		t.Error("un nodo non attivo: serve")
+	}
+	root := t.TempDir()
+	if err := os.MkdirAll(filepath.Join(root, "local_data"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	raw := `{"Entries":[{"Call":"3Y0K","Entity":"Bouvet","Dates":"x"}]}`
+	if err := os.WriteFile(filepath.Join(root, "local_data", "dxregia-adxo.json"), []byte(raw), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if _, needed := telegramReportText(context.Background(), root, "spedizioni"); !needed {
+		t.Fatal("spedizione nuova: serve")
+	}
+	telegramSeenSet(root, "spedizioni", dxpeditionsSignature(root))
+	if _, needed := telegramReportText(context.Background(), root, "spedizioni"); needed {
+		t.Fatal("già comunicata: non serve")
+	}
+	if _, needed := telegramReportText(context.Background(), root, "backup"); needed {
+		t.Fatal("senza gestore dei backup non serve")
+	}
+}

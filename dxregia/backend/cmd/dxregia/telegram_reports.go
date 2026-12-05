@@ -10,6 +10,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"strconv"
 	"sort"
 	"strings"
 	"time"
@@ -30,22 +31,28 @@ type telegramReport struct {
 	Kind    string
 	Enabled bool
 	Time    string // HH:MM, ora del server
+	// OnlyIfNeeded: il messaggio parte solo quando c'è qualcosa da segnalare (vale per i rapporti con Conditional).
+	OnlyIfNeeded bool
 	Days    []int  // 0 domenica … 6 sabato; vuoto = ogni giorno
 }
 
-type telegramKind struct{ Name, Description string }
+// Conditional: il rapporto sa dire quando non serve (nessuna novità, tutto in ordine).
+type telegramKind struct {
+	Name, Description string
+	Conditional       bool
+}
 
 // Rapporti che si possono anche programmare. «spot» ha bisogno di un nominativo e si usa solo col comando.
 var telegramReportKinds = []telegramKind{
-	{"stato", "Stato del nodo e utenti collegati"},
-	{"partner", "Stato dei nodi partner"},
-	{"novita", "Novità del ramo mojo di EA3CV (arriva solo se ce ne sono)"},
-	{"statistiche", "Spot delle ultime 24 ore per banda e nominativi più spottati"},
-	{"visite", "Visite al portale e Stati di provenienza"},
-	{"propagazione", "Indici solari e condizioni HF"},
-	{"spedizioni", "Prossime spedizioni DX annunciate"},
-	{"backup", "Ultimo backup e spazio su disco"},
-	{"risorse", "Spazio su disco e memoria del server"},
+	{"stato", "Stato del nodo e utenti collegati", false},
+	{"partner", "Nodi partner: parte solo se qualcuno non è collegato", true},
+	{"novita", "Novità del ramo mojo di EA3CV: parte solo se ce ne sono", true},
+	{"statistiche", "Spot delle ultime 24 ore per banda e nominativi più spottati", false},
+	{"visite", "Visite al portale e Stati di provenienza", false},
+	{"propagazione", "Indici solari: parte solo con tempesta geomagnetica (K 5 o più, A 30 o più)", true},
+	{"spedizioni", "Spedizioni DX annunciate: parte solo se ce ne sono di nuove", true},
+	{"backup", "Backup: parte solo se manca, è vecchio di oltre 36 ore o è fallito", true},
+	{"risorse", "Disco e memoria: parte solo se il disco ha meno del 15% libero o la memoria meno del 10%", true},
 }
 
 var (
@@ -101,13 +108,15 @@ func (r telegramReport) dueOn(now time.Time) bool {
 	return false
 }
 
-// telegramReportText prepara il testo di un rapporto. news dice se c'è qualcosa da segnalare (conta per «novita»).
-func telegramReportText(ctx context.Context, root, kind string) (text string, news bool) {
+// telegramReportText prepara il testo di un rapporto. needed dice se c'è qualcosa da segnalare:
+// per i rapporti non condizionali è sempre vero.
+func telegramReportText(ctx context.Context, root, kind string) (text string, needed bool) {
 	switch kind {
 	case "stato":
 		return telegramStatus(root), true
 	case "partner":
-		return telegramPartners(root), true
+		text = telegramPartners(root)
+		return text, partnersNeedAttention(text)
 	case "novita":
 		return telegramUpstream(ctx, root, false)
 	case "statistiche":
@@ -115,15 +124,99 @@ func telegramReportText(ctx context.Context, root, kind string) (text string, ne
 	case "visite":
 		return telegramVisits(root, time.Now()), true
 	case "propagazione":
-		return telegramSolar(root), true
+		return telegramSolar(root), solarStorm(root)
 	case "spedizioni":
-		return telegramDXpeditions(root), true
+		return telegramDXpeditions(root), dxpeditionsSignature(root) != telegramSeenGet(root, "spedizioni")
 	case "backup":
-		return telegramBackupInfo(root), true
+		return telegramBackupInfo(root), backupNeedsAttention()
 	case "risorse":
-		return telegramResources(root), true
+		return telegramResources(root), resourcesLow(root)
 	}
 	return "", false
+}
+
+// partnersNeedAttention: ogni riga è «NOMINATIVO: stato»; serve avvisare se uno non è «Attivo».
+func partnersNeedAttention(text string) bool {
+	for _, line := range strings.Split(text, "\n") {
+		if _, state, ok := strings.Cut(line, ": "); ok && strings.TrimSpace(state) != "Attivo" {
+			return true
+		}
+	}
+	return false
+}
+
+func solarStorm(root string) bool {
+	raw, err := os.ReadFile(filepath.Join(root, "local_data", "dxregia-hamqsl.xml"))
+	if err != nil {
+		return false
+	}
+	report, err := parseHamQSL(raw)
+	if err != nil {
+		return false
+	}
+	k, _ := strconv.Atoi(strings.TrimSpace(report.K))
+	a, _ := strconv.Atoi(strings.TrimSpace(report.A))
+	return k >= 5 || a >= 30
+}
+
+func backupNeedsAttention() bool {
+	if telegramBackups == nil {
+		return false
+	}
+	if telegramBackups.lastError != "" {
+		return true
+	}
+	files := telegramBackups.list()
+	return telegramBackups.schedule().Enabled && (len(files) == 0 || time.Since(time.Unix(files[0].At, 0)) > 36*time.Hour)
+}
+
+func resourcesLow(root string) bool {
+	if free, total, ok := diskSpace(root); ok && total > 0 && free*100/total < 15 {
+		return true
+	}
+	if available, total, ok := serverMemory(); ok && total > 0 && available*100/total < 10 {
+		return true
+	}
+	return false
+}
+
+func dxpeditionsSignature(root string) string {
+	var data adxoData
+	raw, err := os.ReadFile(filepath.Join(root, "local_data", "dxregia-adxo.json"))
+	if err != nil || json.Unmarshal(raw, &data) != nil {
+		return ""
+	}
+	calls := make([]string, 0, len(data.Entries))
+	for _, entry := range data.Entries {
+		calls = append(calls, entry.Call)
+	}
+	sort.Strings(calls)
+	return strings.Join(calls, ",")
+}
+
+// Ciò che l'ultimo messaggio ha già detto, per non ripetere le stesse novità.
+func telegramSeenPath(root string) string {
+	return filepath.Join(root, "local_data", "dxregia-telegram-seen.json")
+}
+
+func telegramSeenGet(root, kind string) string {
+	seen := map[string]string{}
+	if data, err := os.ReadFile(telegramSeenPath(root)); err == nil {
+		_ = json.Unmarshal(data, &seen)
+	}
+	return seen[kind]
+}
+
+func telegramSeenSet(root, kind, value string) {
+	seen := map[string]string{}
+	if data, err := os.ReadFile(telegramSeenPath(root)); err == nil {
+		_ = json.Unmarshal(data, &seen)
+	}
+	seen[kind] = value
+	if encoded, err := json.Marshal(seen); err == nil {
+		_ = os.MkdirAll(filepath.Dir(telegramSeenPath(root)), 0o700)
+		_ = os.WriteFile(telegramSeenPath(root), encoded, 0o600)
+	}
 }
 
 // --- Novità upstream ---
@@ -430,10 +523,13 @@ func runTelegramReports(ctx context.Context, root string) {
 			if sent[report.Kind] == today || !report.dueOn(now) {
 				continue
 			}
-			text, news := telegramReportText(ctx, root, report.Kind)
-			if text != "" && news {
+			text, needed := telegramReportText(ctx, root, report.Kind)
+			if text != "" && (needed || !report.OnlyIfNeeded) {
 				if !telegramBroadcast(ctx, root, "DXRegia"+nodeSuffix(root)+" · "+report.Kind+"\n"+text) {
 					continue
+				}
+				if report.Kind == "spedizioni" {
+					telegramSeenSet(root, "spedizioni", dxpeditionsSignature(root))
 				}
 			}
 			sent[report.Kind] = today

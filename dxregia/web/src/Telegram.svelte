@@ -2,9 +2,9 @@
   import { onMount } from 'svelte'
 
   type Command = { Name: string; Description: string; Action: string; Text: string }
-  type Report = { Kind: string; Enabled: boolean; Time: string; Days: number[] }
+  type Report = { Kind: string; Enabled: boolean; Time: string; Days: number[]; OnlyIfNeeded: boolean }
   const weekdays = [['Lu', 1], ['Ma', 2], ['Me', 3], ['Gi', 4], ['Ve', 5], ['Sa', 6], ['Do', 0]] as const
-  type View = { Enabled: boolean; NotifyDown: boolean; NotifyBack: boolean; NotifyRequest: boolean; NotifySummary: boolean; TokenSet: boolean; TokenEnd: string; ChatIDs: number[]; Commands: Command[]; Reports: Report[]; ReportKinds: { Name: string; Description: string }[]; Builtins: { Name: string; Description: string }[]; Actions: Record<string, string> }
+  type View = { Enabled: boolean; NotifyDown: boolean; NotifyBack: boolean; NotifyRequest: boolean; NotifySummary: boolean; TokenSet: boolean; TokenEnd: string; ChatIDs: number[]; Commands: Command[]; Reports: Report[]; ReportKinds: { Name: string; Description: string; Conditional: boolean }[]; Builtins: { Name: string; Description: string }[]; Actions: Record<string, string> }
   let { section }: { section: 'config' | 'comandi' } = $props()
 
   let view = $state<View>()
@@ -32,7 +32,7 @@
       chatIDs = [...view.ChatIDs]
       reports = view.ReportKinds.map(kind => {
         const saved = view!.Reports.find(item => item.Kind === kind.Name)
-        return { Kind: kind.Name, Enabled: saved?.Enabled ?? false, Time: saved?.Time ?? '08:00', Days: [...(saved?.Days ?? [])] }
+        return { Kind: kind.Name, Enabled: saved?.Enabled ?? false, Time: saved?.Time ?? '08:00', Days: [...(saved?.Days ?? [])], OnlyIfNeeded: kind.Conditional && (saved?.OnlyIfNeeded ?? true) }
       })
       commands = view.Commands.map(command => ({ ...command, Text: command.Text ?? '' }))
     } catch {
@@ -170,7 +170,7 @@
         </fieldset>
         <fieldset disabled={busy}>
           <legend>Messaggi automatici</legend>
-          <p class="hint">Ogni messaggio si può chiedere anche con il suo comando (<code>/novita</code>, <code>/statistiche</code>…). Qui scegli quali far arrivare da soli, a che ora (ora del server) e in quali giorni; senza giorni scelti arriva ogni giorno. «Novità» arriva solo se ci sono novità.</p>
+          <p class="hint">Ogni messaggio si può chiedere anche con il suo comando (<code>/novita</code>, <code>/statistiche</code>…). Qui scegli quali far arrivare da soli, a che ora (ora del server) e in quali giorni; senza giorni scelti arriva ogni giorno. I messaggi di controllo (partner, novità, propagazione, spedizioni, backup, risorse) partono di norma solo quando serve: per esempio il backup solo se manca o è fallito, le risorse solo se il disco o la memoria sono quasi esauriti. «Invia ora» manda sempre il messaggio.</p>
           {#each reports as report (report.Kind)}
             <div class="report">
               <label class="choice"><input type="checkbox" bind:checked={report.Enabled} /> <strong>{report.Kind}</strong> <span class="hint">{view.ReportKinds.find(kind => kind.Name === report.Kind)?.Description}</span></label>
@@ -181,6 +181,9 @@
                 {/each}
                 <button type="button" class="secondary" onclick={() => sendNow(report.Kind)}>Invia ora</button>
               </div>
+              {#if view.ReportKinds.find(kind => kind.Name === report.Kind)?.Conditional}
+                <label class="choice small"><input type="checkbox" bind:checked={report.OnlyIfNeeded} /> Invia solo se c'è qualcosa da segnalare (altrimenti arriva sempre, anche per dire che va tutto bene)</label>
+              {/if}
             </div>
           {/each}
         </fieldset>
@@ -272,6 +275,7 @@
   th, td { text-align: left; padding: .4rem .5rem; border-bottom: 1px solid #c4d6e3; }
   .report { display: grid; gap: .4rem; padding: .5rem 0; border-top: 1px solid #d3e0ea; }
   .report:first-of-type { border-top: 0; }
+  .small { font-size: .86rem; color: #3a566c; }
   .when input[type=time] { width: 7.5rem; }
   .day { min-height: 36px; min-width: 40px; padding: 0 8px; background: transparent; color: #1d5f8c; border: 1px solid #9fb8ca; }
   .day.on { background: #1d5f8c; color: #fff; border-color: #1d5f8c; }
