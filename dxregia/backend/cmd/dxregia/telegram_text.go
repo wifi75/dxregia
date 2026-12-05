@@ -34,7 +34,10 @@ func flagOf(code string) string {
 	return string(rune(0x1F1E6+int(code[0]-'A'))) + string(rune(0x1F1E6+int(code[1]-'A')))
 }
 
-func bar(value, max int) string {
+// barColors: un colore per riga, dal caldo al freddo, così il grafico si legge a colpo d'occhio.
+var barColors = []string{"🟥", "🟧", "🟨", "🟩", "🟦", "🟪", "🟫", "⬜"}
+
+func bar(value, max, row int) string {
 	if max <= 0 {
 		return ""
 	}
@@ -42,7 +45,7 @@ func bar(value, max int) string {
 	if n < 1 {
 		n = 1
 	}
-	return strings.Repeat("█", n)
+	return strings.Repeat(barColors[row%len(barColors)], n)
 }
 
 func condEmoji(condition string) string {
@@ -190,12 +193,12 @@ func telegramSpotStatsL(root string, now time.Time, lang string) string {
 		bands[analyticsBand(spot.Frequency)]++
 		calls[strings.ToUpper(spot.Call)]++
 	}
-	lines := []string{head, "", utr(lang, "st.total", len(spots)), "", utr(lang, "st.band"), "<pre>"}
+	lines := []string{head, "", utr(lang, "st.total", len(spots)), "", utr(lang, "st.band")}
 	bandKeys := rankedKeys(bands, 8)
-	for _, key := range bandKeys {
-		lines = append(lines, fmt.Sprintf("%-5s %-10s %d", esc(key), bar(bands[key], bands[bandKeys[0]]), bands[key]))
+	for i, key := range bandKeys {
+		lines = append(lines, fmt.Sprintf("<b>%s</b> %s <b>%d</b>", esc(key), bar(bands[key], bands[bandKeys[0]], i), bands[key]))
 	}
-	lines = append(lines, "</pre>", utr(lang, "st.top"))
+	lines = append(lines, "", utr(lang, "st.top"))
 	for i, key := range rankedKeys(calls, 5) {
 		lines = append(lines, fmt.Sprintf("%d. <b>%s</b> — %d", i+1, esc(key), calls[key]))
 	}
