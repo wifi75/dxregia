@@ -4,6 +4,8 @@
 
 ## Prossimo passo
 
+Provare dal vivo 0.30.3 (iPhone: righe nuove visibili) e 0.31.0 (`/online`, verificare il conteggio «Utenti web» di `/status`).
+
 Verificare sul server di produzione la 0.15.x: `SpotAt` in `/api/presence` e scheda «Partner silenziosi», conversione di `badnode.local` e `badspotter.local` in testo con copia in `badlist-backups/`, backup pianificato del giorno dopo, rinomina di un partner, aggiornamento che non tocca `engine/` (il motore deve restare in piedi). Poi scegliere dalle proposte in docs/PROPOSTE.md.
 
 ## Piano miglioramenti del pannello (2026-11-22)

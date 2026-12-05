@@ -739,3 +739,9 @@ I nomi pubblici sono in `userCmdEnglish` (telegram_users_i18n.go); internamente 
 ## 2026-12-05 — Comandi del sysop con nomi inglesi (0.30.1)
 
 `telegramBuiltins` ha nomi inglesi e `Action` italiana (invariata: rapporti, `telegramReportText`, configurazioni salvate). `telegramAnswer` traduce il nome con `telegramBuiltinAlias`, quindi inglese e italiano valgono; `isBuiltinTelegramName` riserva entrambi per i comandi personalizzati, che non cambiano. Descrizioni e messaggi del sysop restano in italiano, con i comandi citati in inglese. Il pannello («Comandi di serie») mostra i nomi inglesi. Rilasciata come 0.30.1 perché il tag v0.30.0 era già pubblicato. Prossimo passo: prova dal vivo.
+
+## 2026-12-05 — iPhone, `/online` e messaggi a colonne fisse (0.30.3, 0.31.0)
+
+0.30.3: su smartphone (≤700 px) le righe nuove del cluster hanno evidenziazione gialla fissa senza animazione (su iOS l'animazione sulle celle lasciava solo il bagliore, senza testo); tolto `backdrop-filter` dall'intestazione, che la sfocava su iPhone. Non provato su un iPhone vero.
+
+0.31.0: comando sysop `/online` (alias `/collegati`, azione `collegati`, `telegramOnline`): telnet e web separati, bandiera da `telegram_flags.go` (`dxccCountry`, generato da `web/src/dxccFlags.ts`) e nominativo su 3 colonne. `/status` mostra partner, telnet, web e totale. Tutti i rapporti tabellari (`telegram_text.go`) usano `pre()`, `padR`, `padL`, `kv` per colonne di larghezza fissa; Telegram aggiunge al blocco i tasti «copy» e espandi, non eliminabili. Limite aperto: nello stato compare «Utenti web 0» con 42 telnet; da controllare se il tipo `web` è davvero assegnato (confronto con `/online`). Il menu «/» si aggiorna solo al riavvio del bot. Prossimo passo: prova dal vivo di `/online`.
