@@ -49,21 +49,25 @@ type telegramConfig struct {
 
 type telegramBuiltin struct{ Name, Description, Action string }
 
+// Nome inglese → azione interna (italiana). I nomi italiani restano validi come alias.
+var telegramBuiltinAlias = map[string]string{"help": "aiuto", "status": "stato", "partners": "partner", "news": "novita", "stats": "statistiche",
+	"visits": "visite", "propagation": "propagazione", "expeditions": "spedizioni", "resources": "risorse", "alert": "allarme", "alerts": "allarmi", "remove": "rimuovi"}
+
 var telegramBuiltins = []telegramBuiltin{
-	{"aiuto", "Elenco dei comandi disponibili", "aiuto"},
-	{"stato", "Stato del nodo e dei collegamenti", "stato"},
-	{"partner", "Stato dei nodi partner", "partner"},
+	{"help", "Elenco dei comandi disponibili", "aiuto"},
+	{"status", "Stato del nodo e dei collegamenti", "stato"},
+	{"partners", "Stato dei nodi partner", "partner"},
 	{"spot", "Ultimi spot di un nominativo: /spot IU3WJQ", "spot"},
-	{"novita", "Novità del ramo mojo di EA3CV", "novita"},
-	{"statistiche", "Spot delle ultime 24 ore", "statistiche"},
-	{"visite", "Visite al portale e Stati", "visite"},
-	{"propagazione", "Indici solari e condizioni HF", "propagazione"},
-	{"spedizioni", "Spedizioni DX annunciate", "spedizioni"},
+	{"news", "Novità del ramo mojo di EA3CV", "novita"},
+	{"stats", "Spot delle ultime 24 ore", "statistiche"},
+	{"visits", "Visite al portale e Stati", "visite"},
+	{"propagation", "Indici solari e condizioni HF", "propagazione"},
+	{"expeditions", "Spedizioni DX annunciate", "spedizioni"},
 	{"backup", "Ultimo backup e spazio su disco", "backup"},
-	{"risorse", "Disco e memoria del server", "risorse"},
-	{"allarme", "Avvisami quando un nominativo viene spottato: /allarme IU3WJQ", "allarme"},
-	{"allarmi", "Elenco dei nominativi seguiti", "allarmi"},
-	{"rimuovi", "Smetti di seguire un nominativo: /rimuovi IU3WJQ", "rimuovi"},
+	{"resources", "Disco e memoria del server", "risorse"},
+	{"alert", "Avvisami quando un nominativo viene spottato: /alert IU3WJQ", "allarme"},
+	{"alerts", "Elenco dei nominativi seguiti", "allarmi"},
+	{"remove", "Smetti di seguire un nominativo: /remove IU3WJQ", "rimuovi"},
 }
 
 var (
@@ -91,7 +95,7 @@ func readTelegramConfig(root string) (telegramConfig, error) {
 
 func isBuiltinTelegramName(name string) bool {
 	for _, item := range telegramBuiltins {
-		if item.Name == name {
+		if item.Name == name || item.Action == name {
 			return true
 		}
 	}
@@ -241,6 +245,9 @@ func telegramAnswer(root string, cfg telegramConfig, text string) string {
 		name = name[:at]
 	}
 	action, reply := name, ""
+	if internal, ok := telegramBuiltinAlias[name]; ok {
+		action = internal
+	}
 	if name == "start" {
 		action = "aiuto"
 	}
@@ -276,7 +283,7 @@ func telegramAnswer(root string, cfg telegramConfig, text string) string {
 	case "text":
 		return reply
 	}
-	return "Comando sconosciuto. Scrivi /aiuto per l'elenco."
+	return "Comando sconosciuto. Scrivi /help per l'elenco."
 }
 
 func authorizedChat(cfg telegramConfig, id int64) bool {
@@ -482,7 +489,7 @@ func registerTelegram(ctx context.Context, mux *http.ServeMux, root string, auth
 		ctx, cancel := context.WithTimeout(r.Context(), 20*time.Second)
 		defer cancel()
 		for _, chat := range cfg.ChatIDs {
-			if err := telegramSend(ctx, cfg.Token, chat, rich("✅ <b>DXRegia</b>"+esc(nodeSuffix(root))+" · prova riuscita", "", "Il bot è collegato: da questa chat puoi usare i comandi, scrivi /aiuto.")); err != nil {
+			if err := telegramSend(ctx, cfg.Token, chat, rich("✅ <b>DXRegia</b>"+esc(nodeSuffix(root))+" · prova riuscita", "", "Il bot è collegato: da questa chat puoi usare i comandi, scrivi /help.")); err != nil {
 				http.Error(w, "Invio non riuscito: "+err.Error(), http.StatusBadGateway)
 				return
 			}

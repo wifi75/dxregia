@@ -88,3 +88,42 @@ func TestTelegramNotificationsNeedBotAndSwitch(t *testing.T) {
 		t.Fatal("senza chat autorizzate non si invia")
 	}
 }
+
+func TestTelegramSysopCommandsEnglishWithItalianAliases(t *testing.T) {
+	root := t.TempDir()
+	cfg := telegramConfig{}
+	pairs := map[string]string{"help": "aiuto", "status": "stato", "partners": "partner", "news": "novita", "stats": "statistiche", "visits": "visite",
+		"propagation": "propagazione", "expeditions": "spedizioni", "resources": "risorse", "alert": "allarme", "alerts": "allarmi", "remove": "rimuovi"}
+	for en, it := range pairs {
+		if telegramBuiltinAlias[en] != it {
+			t.Errorf("/%s dovrebbe valere /%s", en, it)
+		}
+		if !isBuiltinTelegramName(en) || !isBuiltinTelegramName(it) {
+			t.Errorf("/%s e /%s devono essere nomi riservati", en, it)
+		}
+	}
+	old := map[string]bool{}
+	for _, name := range pairs {
+		old[name] = true
+	}
+	for _, item := range telegramBuiltins {
+		if old[item.Name] {
+			t.Errorf("il menu del sysop contiene il nome italiano /%s", item.Name)
+		}
+	}
+	help := telegramHelp(cfg)
+	if !strings.Contains(help, "/status") || strings.Contains(help, "/stato") {
+		t.Fatalf("aiuto: %q", help)
+	}
+	for _, name := range []string{"help", "aiuto", "start"} {
+		if got := telegramAnswer(root, cfg, "/"+name); !strings.Contains(got, "/status") {
+			t.Fatalf("/%s: %q", name, got)
+		}
+	}
+	if a, b := telegramAnswer(root, cfg, "/alerts"), telegramAnswer(root, cfg, "/allarmi"); a != b || a == "" {
+		t.Fatalf("alias: %q / %q", a, b)
+	}
+	if a, b := telegramAnswer(root, cfg, "/propagation"), telegramAnswer(root, cfg, "/propagazione"); a != b {
+		t.Fatalf("alias propagazione: %q / %q", a, b)
+	}
+}

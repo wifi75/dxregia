@@ -100,7 +100,7 @@ Il flusso live amministrativo usa ID con epoca e sequenza. Alla riconnessione co
 
 **Attivazione.** Su Telegram apri @BotFather, scrivi `/newbot` e copia il token. Nel pannello, in **Telegram › Configurazione**, incolla il token, scrivi un messaggio al bot, premi «Cerca le mie chat», autorizza la tua chat e attiva il bot. Un token può essere letto da un solo programma alla volta: se lo usa già un altro bot, i comandi non rispondono (errore 409) e serve un bot dedicato.
 
-**Comandi.** `/aiuto` elenca tutto: `/stato`, `/partner`, `/spot NOMINATIVO`, `/statistiche`, `/visite`, `/propagazione`, `/spedizioni`, `/novita`, `/backup`, `/risorse`, `/allarme`, `/allarmi`, `/rimuovi`. Il bot non esegue mai comandi della console DXSpider.
+**Comandi.** `/help` elenca tutto: `/status`, `/partners`, `/spot NOMINATIVO`, `/stats`, `/visits`, `/propagation`, `/expeditions`, `/news`, `/backup`, `/resources`, `/alert`, `/alerts`, `/remove`. I vecchi nomi italiani (`/aiuto`, `/stato`, `/partner`, `/novita`, `/statistiche`, `/visite`, `/propagazione`, `/spedizioni`, `/risorse`, `/allarme`, `/allarmi`, `/rimuovi`) funzionano ancora come alias; il menu «/» mostra solo i nomi inglesi. Il bot non esegue mai comandi della console DXSpider.
 
 **Messaggi automatici.** In Configurazione scegli quali rapporti ricevere da soli, a che ora (ora del server) e in quali giorni. I rapporti di controllo (partner, novità EA3CV, propagazione, spedizioni, backup, risorse) partono solo quando serve. «Invia ora» manda sempre il messaggio. La spunta «Novità di EA3CV» controlla il ramo mojo ogni 20 minuti. Gli **allarmi spot** avvisano appena un nominativo o un prefisso (`K1*`) viene spottato.
 

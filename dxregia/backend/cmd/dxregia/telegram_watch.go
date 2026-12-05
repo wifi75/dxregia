@@ -50,7 +50,7 @@ func watchMatches(list []string, call string) bool {
 	return false
 }
 
-// telegramWatchEdit gestisce /allarme, /allarmi e /rimuovi.
+// telegramWatchEdit gestisce /alert, /alerts e /remove.
 func telegramWatchEdit(root, action, value string) string {
 	cfg, err := readTelegramConfig(root)
 	if err != nil {
@@ -61,16 +61,16 @@ func telegramWatchEdit(root, action, value string) string {
 	case "allarmi":
 		head := "<b>🎯 Allarmi attivi</b>"
 		if len(cfg.Watches) == 0 {
-			return rich(head, "", "Nessun nominativo seguito. Scrivi <code>/allarme IU3WJQ</code> (o <code>/allarme K1*</code> per un prefisso).")
+			return rich(head, "", "Nessun nominativo seguito. Scrivi <code>/alert IU3WJQ</code> (o <code>/alert K1*</code> per un prefisso).")
 		}
 		lines := []string{head, ""}
 		for _, item := range cfg.Watches {
 			lines = append(lines, "• <b>"+esc(item)+"</b>")
 		}
-		return rich(append(lines, "", "Per toglierne uno: <code>/rimuovi IU3WJQ</code>")...)
+		return rich(append(lines, "", "Per toglierne uno: <code>/remove IU3WJQ</code>")...)
 	case "allarme":
 		if call == "" {
-			return rich("🎯 Scrivi un nominativo, per esempio: <code>/allarme IU3WJQ</code> oppure <code>/allarme K1*</code>")
+			return rich("🎯 Scrivi un nominativo, per esempio: <code>/alert IU3WJQ</code> oppure <code>/alert K1*</code>")
 		}
 		for _, item := range cfg.Watches {
 			if item == call {

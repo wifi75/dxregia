@@ -203,7 +203,7 @@
         </fieldset>
         <fieldset disabled={busy}>
           <legend>Allarmi spot</legend>
-          <p class="hint">Quando uno di questi nominativi viene spottato, ricevi subito un messaggio, anche a portale chiuso. Usa un nominativo intero (3Y0K) o un prefisso con asterisco (K1*). Puoi gestirli anche da Telegram con <code>/allarme</code>, <code>/allarmi</code> e <code>/rimuovi</code>. Dopo aver aggiunto o tolto un nominativo qui, premi Salva.</p>
+          <p class="hint">Quando uno di questi nominativi viene spottato, ricevi subito un messaggio, anche a portale chiuso. Usa un nominativo intero (3Y0K) o un prefisso con asterisco (K1*). Puoi gestirli anche da Telegram con <code>/alert</code>, <code>/alerts</code> e <code>/remove</code>. Dopo aver aggiunto o tolto un nominativo qui, premi Salva.</p>
           {#if watches.length === 0}<p class="hint">Nessun nominativo seguito.</p>{/if}
           <ul class="chips">
             {#each watches as item (item)}
@@ -217,7 +217,7 @@
         </fieldset>
         <fieldset disabled={busy}>
           <legend>Messaggi automatici</legend>
-          <p class="hint">Ogni messaggio si può chiedere anche con il suo comando (<code>/novita</code>, <code>/statistiche</code>…). Qui scegli quali far arrivare da soli, a che ora (ora del server) e in quali giorni; senza giorni scelti arriva ogni giorno. I messaggi di controllo (partner, novità, propagazione, spedizioni, backup, risorse) partono di norma solo quando serve: per esempio il backup solo se manca o è fallito, le risorse solo se il disco o la memoria sono quasi esauriti. «Invia ora» manda sempre il messaggio.</p>
+          <p class="hint">Ogni messaggio si può chiedere anche con il suo comando (<code>/news</code>, <code>/stats</code>…). Qui scegli quali far arrivare da soli, a che ora (ora del server) e in quali giorni; senza giorni scelti arriva ogni giorno. I messaggi di controllo (partner, novità, propagazione, spedizioni, backup, risorse) partono di norma solo quando serve: per esempio il backup solo se manca o è fallito, le risorse solo se il disco o la memoria sono quasi esauriti. «Invia ora» manda sempre il messaggio.</p>
           {#each reports as report (report.Kind)}
             <div class="report">
               <label class="choice"><input type="checkbox" bind:checked={report.Enabled} /> <strong>{report.Kind}</strong> <span class="hint">{view.ReportKinds.find(kind => kind.Name === report.Kind)?.Description}</span></label>
@@ -326,7 +326,7 @@
               </label>
               <button type="button" class="secondary" onclick={() => commands = commands.filter((_, i) => i !== index)}>Elimina</button>
             </div>
-            <label>Descrizione (compare in /aiuto) <input type="text" maxlength="100" bind:value={command.Description} /></label>
+            <label>Descrizione (compare in /help) <input type="text" maxlength="100" bind:value={command.Description} /></label>
             {#if command.Action === 'text'}
               <label>Testo della risposta <textarea rows="3" maxlength="1000" bind:value={command.Text}></textarea></label>
             {/if}
