@@ -25,7 +25,7 @@ type userCommandInfo struct{ Name, Description, Group string }
 // userCommandList: tutti i comandi degli utenti, attivi di fabbrica. collega/codice/aiuto sono sempre attivi.
 var userCommandList = []userCommandInfo{
 	{"spot", "Ultimi spot di un nominativo: /spot IU3WJQ", "Consulta"},
-	{"ultimi", "Ultimi spot sulle tue bande: /ultimi 20m", "Consulta"},
+	{"ultimi", "Ultimi spot sulle tue bande: /latest 20m", "Consulta"},
 	{"oggi", "Riepilogo della giornata, quando vuoi", "Consulta"},
 	{"propagazione", "Indici solari e condizioni HF", "Consulta"},
 	{"spedizioni", "Spedizioni DX annunciate", "Consulta"},
@@ -40,6 +40,17 @@ var userCommandList = []userCommandInfo{
 	{"impostazioni", "Vedi le tue scelte", "Personalizza"},
 	{"lingua", "Scegli la lingua del bot", "Personalizza"},
 	{"scollega", "Scollega questa chat", "Account"},
+}
+
+// userCommandView è la riga che il pannello mostra: nome interno (chiave della configurazione) e nome pubblico.
+type userCommandView struct{ Name, Command, Description, Group string }
+
+func userCommandViews() []userCommandView {
+	out := make([]userCommandView, 0, len(userCommandList))
+	for _, info := range userCommandList {
+		out = append(out, userCommandView{info.Name, userCmdPublic(info.Name), info.Description, info.Group})
+	}
+	return out
 }
 
 func userCmdOn(cfg telegramConfig, name string) bool {
@@ -256,7 +267,7 @@ func userSettingsText(u telegramUser) string {
 	}
 	digest := utr(lang, "v.off")
 	if u.DigestAt != "" {
-		digest = utr(lang, "v.at", u.DigestAt, strings.Join(u.DigestKinds, ", "))
+		digest = utr(lang, "v.at", u.DigestAt, digestKindsPublic(u.DigestKinds))
 	}
 	return rich(utr(lang, "set.title", esc(u.Call)), "",
 		utr(lang, "set.alarms", len(u.Watches)),
@@ -396,9 +407,9 @@ func telegramUserPrefs(root string, user telegramUser, name string, args []strin
 		return rich(utr(lang, "alerts.batch", hours))
 	case "rapporto":
 		if len(args) == 0 {
-			lines := []string{utr(lang, "dg.intro"), "<code>/rapporto 08:00 allarmi propagazione</code>", utr(lang, "dg.contents")}
+			lines := []string{utr(lang, "dg.intro"), "<code>/report 08:00 alerts propagation</code>", utr(lang, "dg.contents")}
 			for _, kind := range digestOrder {
-				lines = append(lines, "• <b>"+kind+"</b> — "+utr(lang, "dk."+kind))
+				lines = append(lines, "• <b>"+digestKindEnglish[kind]+"</b> — "+utr(lang, "dk."+kind))
 			}
 			return rich(append(lines, utr(lang, "dg.offhint"))...)
 		}
@@ -419,11 +430,11 @@ func telegramUserPrefs(root string, user telegramUser, name string, args []strin
 		}
 		kinds := []string{}
 		for _, item := range args[1:] {
-			item = strings.ToLower(item)
-			if !digestKinds[item] {
-				return rich(utr(lang, "dg.badkind", esc(item), strings.Join(digestOrder, ", ")))
+			kind := digestKindInternal(item)
+			if kind == "" {
+				return rich(utr(lang, "dg.badkind", esc(strings.ToLower(item)), digestKindsPublic(digestOrder)))
 			}
-			kinds = append(kinds, item)
+			kinds = append(kinds, kind)
 		}
 		if len(kinds) == 0 {
 			kinds = []string{"allarmi", "propagazione"}
@@ -432,7 +443,7 @@ func telegramUserPrefs(root string, user telegramUser, name string, args []strin
 		if !save(func(u *telegramUser) { u.DigestAt, u.DigestKinds, u.DigestSent = at, kinds, "" }) {
 			return failed
 		}
-		return rich(utr(lang, "dg.set", at, esc(strings.Join(kinds, ", "))))
+		return rich(utr(lang, "dg.set", at, esc(digestKindsPublic(kinds))))
 	}
 	return ""
 }
@@ -449,13 +460,24 @@ func telegramUserHelpFor(cfg telegramConfig, lang string) string {
 			group = info.Group
 			lines = append(lines, "", "<b>"+esc(utr(lang, "grp."+group))+"</b>")
 		}
-		lines = append(lines, "/"+info.Name+" — "+esc(userCmdDesc(cfg, info, lang)))
+		lines = append(lines, "/"+userCmdPublic(info.Name)+" — "+esc(userCmdDesc(cfg, info, lang)))
 	}
 	return rich(lines...)
 }
 
 func telegramMenuKey(cfg telegramConfig) string {
 	return fmt.Sprint(cfg.Token, cfg.UsersEnabled, cfg.ChatIDs, cfg.UserCommands)
+}
+
+// userMenu è il menu «/» degli utenti in una lingua: solo i nomi inglesi dei comandi.
+func userMenu(cfg telegramConfig, lang string) [][2]string {
+	menu := [][2]string{{"link", utr(lang, "menu.collega")}}
+	for _, info := range userCommandList {
+		if userCmdOn(cfg, info.Name) {
+			menu = append(menu, [2]string{userCmdPublic(info.Name), userCmdDesc(cfg, info, lang)})
+		}
+	}
+	return append(menu, [2]string{"help", utr(lang, "menu.aiuto")})
 }
 
 // telegramSetMenus registra il menu «/» di Telegram: quello degli utenti (uno per lingua, l'italiano è il predefinito)
@@ -481,14 +503,7 @@ func telegramSetMenus(ctx context.Context, cfg telegramConfig) {
 			_, _ = telegramCall(ctx, cfg.Token, "deleteMyCommands", payload)
 			continue
 		}
-		menu := [][2]string{{"collega", utr(lang, "menu.collega")}}
-		for _, info := range userCommandList {
-			if userCmdOn(cfg, info.Name) {
-				menu = append(menu, [2]string{info.Name, userCmdDesc(cfg, info, lang)})
-			}
-		}
-		menu = append(menu, [2]string{"aiuto", utr(lang, "menu.aiuto")})
-		payload["commands"] = toList(menu)
+		payload["commands"] = toList(userMenu(cfg, lang))
 		_, _ = telegramCall(ctx, cfg.Token, "setMyCommands", payload)
 	}
 	var full [][2]string

@@ -2,6 +2,11 @@
 
 All notable changes to DXRegia (the `dxregia/` folder) are recorded here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/). The upstream engine keeps its own history in `Changes`.
 
+## 0.30.0 - 2026-12-05
+
+- Telegram, utenti del portale: i comandi hanno nomi inglesi: `/link`, `/code`, `/alert`, `/alerts`, `/remove`, `/bands`, `/notify`, `/quiet`, `/report`, `/today`, `/latest`, `/settings`, `/unlink`, `/stats`, `/propagation`, `/expeditions`, `/help`, `/lang` (`/spot` e `/start` restano). I vecchi nomi italiani continuano a funzionare come alias. Anche gli argomenti sono bilingui: `/notify now`, `/bands all`, `/report 08:00 alerts propagation expeditions stats` (subito, tutte, allarmi, propagazione, spedizioni, statistiche restano validi).
+- Aiuto, menu «/» di Telegram (in ogni lingua), messaggi del bot e guida del portale (6 lingue) citano solo i nomi inglesi. Pannello: «Comandi per gli utenti» mostra il nome inglese. I comandi del sysop non cambiano.
+
 ## 0.29.2 - 2026-12-05
 
 - Portale: la pagina `/telegram` ora spiega tutto in 6 lingue: cosa si può fare, cosa serve (registrazione confermata, con il collegamento a Registrati), i quattro passi per collegarsi con il pulsante che apre il bot, e i primi comandi. Nelle pagine di registrazione resta un riquadro breve che rimanda alla guida.

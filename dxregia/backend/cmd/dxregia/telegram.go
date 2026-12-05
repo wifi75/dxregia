@@ -367,7 +367,7 @@ type telegramView struct {
 	UsersEnabled                                         bool
 	BotName                                              string
 	UserCommands                                         map[string]userCommandSetting
-	UserCommandList                                      []userCommandInfo
+	UserCommandList                                      []userCommandView
 	Users                                                []telegramUserView
 }
 
@@ -404,7 +404,7 @@ func registerTelegram(ctx context.Context, mux *http.ServeMux, root string, auth
 			return
 		}
 		view := telegramView{Enabled: cfg.Enabled, TokenSet: cfg.Token != "", ChatIDs: cfg.ChatIDs, Commands: cfg.Commands, Builtins: telegramBuiltins, Actions: telegramActions,
-			NotifyDown: cfg.NotifyDown, NotifyBack: cfg.NotifyBack, NotifyRequest: cfg.NotifyRequest, NotifySummary: cfg.NotifySummary, Reports: cfg.Reports, ReportKinds: telegramReportKinds, NotifyUpstream: cfg.NotifyUpstream, Watches: cfg.Watches, UsersEnabled: cfg.UsersEnabled, BotName: cfg.BotName, UserCommands: cfg.UserCommands, UserCommandList: userCommandList, Users: []telegramUserView{}}
+			NotifyDown: cfg.NotifyDown, NotifyBack: cfg.NotifyBack, NotifyRequest: cfg.NotifyRequest, NotifySummary: cfg.NotifySummary, Reports: cfg.Reports, ReportKinds: telegramReportKinds, NotifyUpstream: cfg.NotifyUpstream, Watches: cfg.Watches, UsersEnabled: cfg.UsersEnabled, BotName: cfg.BotName, UserCommands: cfg.UserCommands, UserCommandList: userCommandViews(), Users: []telegramUserView{}}
 		for _, user := range readTelegramUsers(root) {
 			view.Users = append(view.Users, telegramUserView{user.Call, user.LinkedAt, len(user.Watches)})
 		}

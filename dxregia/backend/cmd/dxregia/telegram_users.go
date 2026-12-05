@@ -171,6 +171,9 @@ func telegramUserAnswer(root string, chat int64, text, langCode string) string {
 	if at := strings.Index(name, "@"); at >= 0 {
 		name = name[:at]
 	}
+	if internal := userCmdInternal(name); internal != "" {
+		name = internal // i nomi inglesi e quelli italiani vanno allo stesso comando
+	}
 	arg := ""
 	args := fields[1:]
 	if len(args) > 0 {
