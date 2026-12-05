@@ -4,7 +4,7 @@
   type Command = { Name: string; Description: string; Action: string; Text: string }
   type Report = { Kind: string; Enabled: boolean; Time: string; Days: number[]; OnlyIfNeeded: boolean }
   const weekdays = [['Lu', 1], ['Ma', 2], ['Me', 3], ['Gi', 4], ['Ve', 5], ['Sa', 6], ['Do', 0]] as const
-  type View = { Enabled: boolean; NotifyDown: boolean; NotifyBack: boolean; NotifyRequest: boolean; NotifySummary: boolean; TokenSet: boolean; TokenEnd: string; ChatIDs: number[]; Commands: Command[]; Reports: Report[]; NotifyUpstream: boolean; Watches: string[]; ReportKinds: { Name: string; Description: string; Conditional: boolean }[]; Builtins: { Name: string; Description: string }[]; Actions: Record<string, string> }
+  type View = { Enabled: boolean; NotifyDown: boolean; NotifyBack: boolean; NotifyRequest: boolean; NotifySummary: boolean; TokenSet: boolean; TokenEnd: string; ChatIDs: number[]; Commands: Command[]; Reports: Report[]; NotifyUpstream: boolean; Watches: string[]; UsersEnabled: boolean; Users: { Call: string; LinkedAt: string; Watches: number }[]; ReportKinds: { Name: string; Description: string; Conditional: boolean }[]; Builtins: { Name: string; Description: string }[]; Actions: Record<string, string> }
   let { section }: { section: 'config' | 'comandi' } = $props()
 
   let view = $state<View>()
@@ -17,6 +17,7 @@
   let watches = $state<string[]>([])
   let newWatch = $state('')
   let notifyUpstream = $state(false)
+  let usersEnabled = $state(false)
   let newChat = $state('')
   let found = $state<{ ID: number; Name: string }[]>([])
   let busy = $state(false)
@@ -35,6 +36,7 @@
       chatIDs = [...view.ChatIDs]
       watches = [...view.Watches]
       notifyUpstream = view.NotifyUpstream
+      usersEnabled = view.UsersEnabled
       reports = view.ReportKinds.map(kind => {
         const saved = view!.Reports.find(item => item.Kind === kind.Name)
         return { Kind: kind.Name, Enabled: saved?.Enabled ?? false, Time: saved?.Time ?? '08:00', Days: [...(saved?.Days ?? [])], OnlyIfNeeded: kind.Conditional && (saved?.OnlyIfNeeded ?? true) }
@@ -63,7 +65,7 @@
     busy = true
     message = error = ''
     try {
-      await request('/api/telegram', 'PUT', { Enabled: enabled, Token: token, ChatIDs: chatIDs, Commands: commands, Reports: reports, Watches: watches, NotifyUpstream: notifyUpstream, ...notify }, 8000)
+      await request('/api/telegram', 'PUT', { Enabled: enabled, Token: token, ChatIDs: chatIDs, Commands: commands, Reports: reports, Watches: watches, NotifyUpstream: notifyUpstream, UsersEnabled: usersEnabled, ...notify }, 8000)
       token = ''
       message = 'Salvato.'
       await load()
@@ -98,6 +100,20 @@
       if (found.length === 0) error = 'Nessuna chat trovata. Scrivi un messaggio al bot su Telegram e riprova.'
     } catch (problem) {
       error = problem instanceof Error ? problem.message : 'Ricerca non riuscita.'
+    } finally {
+      busy = false
+    }
+  }
+
+  async function unlink(call: string) {
+    busy = true
+    message = error = ''
+    try {
+      await request('/api/telegram/users/' + encodeURIComponent(call), 'DELETE', undefined, 8000)
+      message = 'Collegamento di ' + call + ' rimosso.'
+      await load()
+    } catch (problem) {
+      error = problem instanceof Error ? problem.message : 'Operazione non riuscita.'
     } finally {
       busy = false
     }
@@ -179,6 +195,19 @@
           <label class="choice"><input type="checkbox" bind:checked={notify.NotifySummary} /> Riepilogo giornaliero del nodo (dopo le 06:00 UTC)</label>
           <label class="choice"><input type="checkbox" bind:checked={notifyUpstream} /> Novità di EA3CV: avviso appena pubblica qualcosa sul ramo mojo (controllo ogni 20 minuti)</label>
           <p class="hint">Si sommano alle email e funzionano anche senza server di posta. Gli avvisi partner usano l'attesa in minuti scelta in Server di posta › Email. Servono il bot attivo e una chat autorizzata.</p>
+        </fieldset>
+        <fieldset disabled={busy}>
+          <legend>Utenti del portale</legend>
+          <label class="choice"><input type="checkbox" bind:checked={usersEnabled} /> Gli utenti registrati sul nodo possono collegare il proprio Telegram</label>
+          <p class="hint">Chi è registrato scrive al bot <code>/collega NOMINATIVO</code>: il nodo manda un codice all'email della registrazione e la chat si collega solo se il codice torna indietro (serve il server di posta). Gli utenti possono solo seguire i propri nominativi (<code>/allarme</code>), cercare spot (<code>/spot</code>) e vedere statistiche, propagazione e spedizioni: non vedono mai i tuoi comandi né i tuoi avvisi. Di ognuno si salvano solo il nominativo, l'identificativo della chat e i suoi allarmi (massimo 10). Spento di default.</p>
+          {#if usersEnabled && view.Users.length}
+            <ul class="users">
+              {#each view.Users as user (user.Call)}
+                <li><strong>{user.Call}</strong> <span class="hint">collegato il {new Date(user.LinkedAt).toLocaleDateString('it-IT')} · {user.Watches} allarmi</span>
+                  <button type="button" class="secondary" onclick={() => unlink(user.Call)}>Scollega</button></li>
+              {/each}
+            </ul>
+          {:else if usersEnabled}<p class="hint">Nessun utente collegato.</p>{/if}
         </fieldset>
         <fieldset disabled={busy}>
           <legend>Allarmi spot</legend>
@@ -301,6 +330,8 @@
   th, td { text-align: left; padding: .4rem .5rem; border-bottom: 1px solid #c4d6e3; }
   .report { display: grid; gap: .4rem; padding: .5rem 0; border-top: 1px solid #d3e0ea; }
   .report:first-of-type { border-top: 0; }
+  .users { display: grid; gap: .4rem; margin: 0; padding: 0; list-style: none; }
+  .users li { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; }
   .small { font-size: .86rem; color: #3a566c; }
   .when input[type=time] { width: 7.5rem; }
   .day { min-height: 36px; min-width: 40px; padding: 0 8px; background: transparent; color: #1d5f8c; border: 1px solid #9fb8ca; }

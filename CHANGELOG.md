@@ -2,6 +2,12 @@
 
 All notable changes to DXRegia (the `dxregia/` folder) are recorded here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/). The upstream engine keeps its own history in `Changes`.
 
+## 0.27.0 - 2026-12-05
+
+- Telegram per gli utenti del portale (spento di default, si accende in Telegram › Configurazione › Utenti del portale). Chi è registrato sul nodo scrive al bot `/collega NOMINATIVO`: il nodo spedisce un codice all'email della registrazione e la chat si collega solo se il codice torna indietro con `/codice`. Il collegamento decade se la registrazione viene revocata.
+- Gli utenti collegati possono seguire fino a 10 nominativi o prefissi (`/allarme`, `/allarmi`, `/rimuovi`), cercare spot, vedere statistiche, propagazione e spedizioni, e scollegarsi (`/scollega`). Non vedono i comandi né gli avvisi del sysop. Il sysop vede chi è collegato e può scollegarlo.
+- Limiti: 3 richieste di codice per chat e 30 in totale all'ora, 5 tentativi per codice, 40 avvisi all'ora per chat. Di ogni utente si salvano solo nominativo, identificativo della chat e allarmi (`local_data/dxregia-telegram-users.json`).
+
 ## 0.26.0 - 2026-12-05
 
 - Statistiche: confronto di oggi con ieri e con la media dei giorni precedenti (oggi è confrontato con quanto la media avrebbe prodotto a quest'ora, in UTC).

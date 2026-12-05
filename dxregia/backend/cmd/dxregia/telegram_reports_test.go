@@ -152,3 +152,79 @@ func TestTelegramWatches(t *testing.T) {
 		t.Fatal(got)
 	}
 }
+
+func TestTelegramUsersLinkAndWatches(t *testing.T) {
+	root := t.TempDir()
+	if err := os.MkdirAll(filepath.Join(root, "local_data"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	regs := `{"IU3XYZ":{"Call":"IU3XYZ","Email":"a@example.org","Status":"Registrato"}}`
+	if err := os.WriteFile(filepath.Join(root, ".dxregia-registrations.json"), []byte(regs), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	const chat = int64(777)
+	if got := telegramUserAnswer(root, chat, "ciao"); got != "" {
+		t.Fatalf("testo senza barra: %q", got)
+	}
+	if got := telegramUserAnswer(root, chat, "/stato"); !strings.Contains(got, "collega") {
+		t.Fatalf("chat non collegata: %q", got)
+	}
+	neutral := telegramUserAnswer(root, chat, "/collega ZZ9ZZZ")
+	if !strings.Contains(neutral, "Se il nominativo è registrato") {
+		t.Fatalf("risposta neutra: %q", neutral)
+	}
+	if got := telegramUserAnswer(root, chat, "/codice 123456"); !strings.Contains(got, "Nessun codice") {
+		t.Fatalf("codice senza richiesta: %q", got)
+	}
+	// Collegamento con codice noto.
+	userState.Lock()
+	userState.pending[chat] = pendingLink{Call: "IU3XYZ", Digest: codeDigest(chat, "123456"), Expires: time.Now().Add(time.Minute)}
+	userState.Unlock()
+	if got := telegramUserAnswer(root, chat, "/codice 000000"); !strings.Contains(got, "non corretto") {
+		t.Fatalf("codice errato: %q", got)
+	}
+	if got := telegramUserAnswer(root, chat, "/codice 123456"); !strings.Contains(got, "collegata") {
+		t.Fatalf("collegamento: %q", got)
+	}
+	if got := telegramUserAnswer(root, chat, "/stato"); !strings.Contains(got, "non disponibile") {
+		t.Fatalf("un utente non deve usare i comandi del sysop: %q", got)
+	}
+	if got := telegramUserAnswer(root, chat, "/backup"); !strings.Contains(got, "non disponibile") {
+		t.Fatalf("backup: %q", got)
+	}
+	if got := telegramUserAnswer(root, chat, "/allarme k1*"); !strings.Contains(got, "K1*") {
+		t.Fatalf("allarme: %q", got)
+	}
+	if got := telegramUserAnswer(root, chat, "/allarmi"); !strings.Contains(got, "K1*") {
+		t.Fatalf("elenco: %q", got)
+	}
+	if users := readTelegramUsers(root); len(users) != 1 || len(users[0].Watches) != 1 {
+		t.Fatalf("utenti salvati: %+v", users)
+	}
+	if got := telegramUserAnswer(root, chat, "/rimuovi K1*"); !strings.Contains(got, "tolto") {
+		t.Fatalf("rimuovi: %q", got)
+	}
+	// Registrazione revocata: il collegamento decade.
+	if err := os.WriteFile(filepath.Join(root, ".dxregia-registrations.json"), []byte(`{}`), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if got := telegramUserAnswer(root, chat, "/allarmi"); !strings.Contains(got, "collega") {
+		t.Fatalf("collegamento revocato: %q", got)
+	}
+	if len(readTelegramUsers(root)) != 0 {
+		t.Fatal("il collegamento revocato doveva sparire")
+	}
+}
+
+func TestTelegramUserAlertLimit(t *testing.T) {
+	const chat = int64(4242)
+	now := time.Now()
+	for i := 0; i < userAlertsHour; i++ {
+		if !userAlertAllowed(chat, now) {
+			t.Fatalf("avviso %d rifiutato troppo presto", i)
+		}
+	}
+	if userAlertAllowed(chat, now) {
+		t.Fatal("il limite orario non ha funzionato")
+	}
+}

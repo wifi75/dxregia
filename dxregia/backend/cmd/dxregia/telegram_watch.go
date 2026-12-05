@@ -117,12 +117,16 @@ func runTelegramWatches(ctx context.Context, root string) {
 		case <-ticker.C:
 		}
 		cfg, err := readTelegramConfig(root)
-		if err != nil || !cfg.Enabled || cfg.Token == "" || len(cfg.ChatIDs) == 0 || len(cfg.Watches) == 0 {
+		users := []telegramUser{}
+		if cfg.UsersEnabled {
+			users = readTelegramUsers(root)
+		}
+		if err != nil || !cfg.Enabled || cfg.Token == "" || (len(cfg.Watches) == 0 && len(users) == 0) {
 			primed = false
 			continue
 		}
 		now := time.Now().UTC()
-		var fresh []publicSpot
+		var fresh, all []publicSpot
 		for _, path := range spotArchivePaths(root, now) {
 			rows, err := readSpotTail(path, 600, 512<<10)
 			if err != nil {
@@ -133,7 +137,8 @@ func runTelegramWatches(ctx context.Context, root string) {
 					continue
 				}
 				seen[spot.Cursor] = true
-				if watchMatches(cfg.Watches, spot.Call) {
+				all = append(all, spot)
+				if len(cfg.ChatIDs) > 0 && watchMatches(cfg.Watches, spot.Call) {
 					fresh = append(fresh, spot)
 				}
 			}
@@ -146,26 +151,24 @@ func runTelegramWatches(ctx context.Context, root string) {
 			primed = true
 			continue
 		}
+		for _, user := range users {
+			var mine []publicSpot
+			for _, spot := range all {
+				if watchMatches(user.Watches, spot.Call) {
+					mine = append(mine, spot)
+				}
+			}
+			if len(mine) > 0 && userAlertAllowed(user.Chat, now) {
+				if _, ok := registeredEmail(root, user.Call); ok {
+					_ = telegramSend(ctx, cfg.Token, user.Chat, spotAlertText(mine))
+				}
+			}
+		}
 		if len(fresh) == 0 {
 			continue
 		}
 		sort.Slice(fresh, func(i, j int) bool { return fresh[i].At < fresh[j].At })
-		lines := []string{"<b>🎯 Allarme spot</b>", ""}
-		for i, spot := range fresh {
-			if i == 8 {
-				lines = append(lines, fmt.Sprintf("… e altri %d", len(fresh)-8))
-				break
-			}
-			line := fmt.Sprintf("<b>%s</b> · %.1f kHz (%s) · da %s", esc(spot.Call), spot.Frequency, analyticsBand(spot.Frequency), esc(spot.Spotter))
-			if comment := strings.TrimSpace(spot.Comment); comment != "" {
-				if len(comment) > 60 {
-					comment = comment[:60] + "…"
-				}
-				line += "\n      <i>" + esc(comment) + "</i>"
-			}
-			lines = append(lines, line)
-		}
-		if !telegramBroadcast(ctx, root, rich(lines...)) {
+		if !telegramBroadcast(ctx, root, spotAlertText(fresh)) {
 			log.Printf("Telegram: allarme spot non inviato")
 		}
 	}
@@ -191,4 +194,25 @@ func runUpstreamWatch(ctx context.Context, root string) {
 			telegramBroadcast(ctx, root, text)
 		}
 	}
+}
+
+// spotAlertText è il messaggio di allarme: al massimo otto spot, in ordine di arrivo.
+func spotAlertText(spots []publicSpot) string {
+	sort.Slice(spots, func(i, j int) bool { return spots[i].At < spots[j].At })
+	lines := []string{"<b>🎯 Allarme spot</b>", ""}
+	for i, spot := range spots {
+		if i == 8 {
+			lines = append(lines, fmt.Sprintf("… e altri %d", len(spots)-8))
+			break
+		}
+		line := fmt.Sprintf("<b>%s</b> · %.1f kHz (%s) · da %s", esc(spot.Call), spot.Frequency, analyticsBand(spot.Frequency), esc(spot.Spotter))
+		if comment := strings.TrimSpace(spot.Comment); comment != "" {
+			if len(comment) > 60 {
+				comment = comment[:60] + "…"
+			}
+			line += "\n      <i>" + esc(comment) + "</i>"
+		}
+		lines = append(lines, line)
+	}
+	return rich(lines...)
 }

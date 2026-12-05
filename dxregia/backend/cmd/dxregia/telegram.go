@@ -35,6 +35,8 @@ type telegramConfig struct {
 	NotifyDown, NotifyBack, NotifyRequest, NotifySummary bool
 	// NotifyUpstream: avviso immediato quando EA3CV pubblica novità sul ramo mojo.
 	NotifyUpstream bool
+	// UsersEnabled: gli utenti registrati sul nodo possono collegare la propria chat (spento di default).
+	UsersEnabled bool
 	// Watches: nominativi (o prefissi con *) di cui avvisare appena vengono spottati.
 	Watches []string
 	// Messaggi automatici: ogni rapporto con la sua ora e i suoi giorni.
@@ -311,7 +313,15 @@ func runTelegramBot(ctx context.Context, root string) {
 				continue
 			}
 			if !authorizedChat(cfg, update.Message.Chat.ID) {
-				log.Printf("Telegram: messaggio ignorato da una chat non autorizzata (%d)", update.Message.Chat.ID)
+				if cfg.UsersEnabled && update.Message.Chat.Type == "private" {
+					if answer := telegramUserAnswer(root, update.Message.Chat.ID, update.Message.Text); answer != "" {
+						if err := telegramSend(ctx, cfg.Token, update.Message.Chat.ID, answer); err != nil {
+							log.Printf("Telegram: risposta non inviata: %v", err)
+						}
+					}
+					continue
+				}
+				log.Printf("Telegram: messaggio ignorato da una chat non autorizzata")
 				continue
 			}
 			if answer := telegramAnswer(root, cfg, update.Message.Text); answer != "" {
@@ -336,6 +346,14 @@ type telegramView struct {
 	ReportKinds []telegramKind
 	NotifyUpstream bool
 	Watches        []string
+	UsersEnabled   bool
+	Users          []telegramUserView
+}
+
+type telegramUserView struct {
+	Call     string
+	LinkedAt time.Time
+	Watches  int
 }
 
 func registerTelegram(ctx context.Context, mux *http.ServeMux, root string, auth *sysopAuth) {
@@ -364,7 +382,10 @@ func registerTelegram(ctx context.Context, mux *http.ServeMux, root string, auth
 			return
 		}
 		view := telegramView{Enabled: cfg.Enabled, TokenSet: cfg.Token != "", ChatIDs: cfg.ChatIDs, Commands: cfg.Commands, Builtins: telegramBuiltins, Actions: telegramActions,
-			NotifyDown: cfg.NotifyDown, NotifyBack: cfg.NotifyBack, NotifyRequest: cfg.NotifyRequest, NotifySummary: cfg.NotifySummary, Reports: cfg.Reports, ReportKinds: telegramReportKinds, NotifyUpstream: cfg.NotifyUpstream, Watches: cfg.Watches}
+			NotifyDown: cfg.NotifyDown, NotifyBack: cfg.NotifyBack, NotifyRequest: cfg.NotifyRequest, NotifySummary: cfg.NotifySummary, Reports: cfg.Reports, ReportKinds: telegramReportKinds, NotifyUpstream: cfg.NotifyUpstream, Watches: cfg.Watches, UsersEnabled: cfg.UsersEnabled, Users: []telegramUserView{}}
+		for _, user := range readTelegramUsers(root) {
+			view.Users = append(view.Users, telegramUserView{user.Call, user.LinkedAt, len(user.Watches)})
+		}
 		if view.Watches == nil {
 			view.Watches = []string{}
 		}
@@ -443,6 +464,16 @@ func registerTelegram(ctx context.Context, mux *http.ServeMux, root string, auth
 				http.Error(w, "Invio non riuscito: "+err.Error(), http.StatusBadGateway)
 				return
 			}
+		}
+		w.WriteHeader(http.StatusNoContent)
+	})
+	mux.HandleFunc("DELETE /api/telegram/users/{call}", func(w http.ResponseWriter, r *http.Request) {
+		if !guard(w, r) {
+			return
+		}
+		if !telegramUnlinkCall(root, r.PathValue("call")) {
+			http.Error(w, "Collegamento non trovato.", http.StatusNotFound)
+			return
 		}
 		w.WriteHeader(http.StatusNoContent)
 	})
