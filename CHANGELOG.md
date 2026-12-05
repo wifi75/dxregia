@@ -2,6 +2,12 @@
 
 All notable changes to DXRegia (the `dxregia/` folder) are recorded here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/). The upstream engine keeps its own history in `Changes`.
 
+## 0.26.0 - 2026-12-05
+
+- Statistiche: confronto di oggi con ieri e con la media dei giorni precedenti (oggi è confrontato con quanto la media avrebbe prodotto a quest'ora, in UTC).
+- Statistiche: andamento giorno per giorno di una banda a scelta (7 e 30 giorni), per vedere quando si apre e quando si chiude.
+- Statistiche: classifica degli Stati degli spotter, accanto a quella degli Stati dei DX.
+
 ## 0.25.0 - 2026-12-05
 
 - Telegram: avviso immediato sulle novità di EA3CV (opzione in Telegram › Configurazione, controllo ogni 20 minuti).

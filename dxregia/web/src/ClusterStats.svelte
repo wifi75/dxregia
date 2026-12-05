@@ -6,7 +6,8 @@
   import ColumnChart from './ColumnChart.svelte'
 
   type Item = { Name: string; Count: number; DXCC?: number }
-  type Report = { Date: string; Period: number; Spots: {
+  type Report = { Date: string; Period: number; Compare?: { Today: number; Yesterday: number; Average: number; Days: number }; Spots: {
+    SpotterEntities: Item[] | null; BandDays: Record<string, number[]> | null
     Days: { Date: string; Spots: number }[] | null; Hours: number[] | null
     Total: number; UniqueDX: number; UniqueSpotters: number; UniqueEntities: number; UniqueModes: number
     BandHours: Record<string, Record<string, number[]>>; Bands: Item[] | null; Entities: Item[] | null; TopDX: Item[] | null; TopSpotters: Item[] | null
@@ -21,6 +22,7 @@
   let continent = $state('all')
   let loading = false
   let period = $state(0)
+  let trendBand = $state('20m')
 
   const number = $derived(new Intl.NumberFormat(lang()))
   const rows = $derived.by(() => {
@@ -30,6 +32,13 @@
       return { band, values, max: Math.max(1, ...values), color: palette[i % palette.length] }
     })
   })
+  const trendBands = $derived(report?.Spots.BandDays ? bands.filter(band => report!.Spots.BandDays![band]) : [])
+  // Oggi è incompleto: lo si confronta con quanto la media avrebbe già prodotto a quest'ora (UTC).
+  const vsAverage = (compare: { Today: number; Average: number }) => {
+    const now = new Date()
+    const fraction = (now.getUTCHours() * 3600 + now.getUTCMinutes() * 60 + now.getUTCSeconds()) / 86400
+    return fraction < 0.08 || compare.Average <= 0 ? undefined : Math.round((compare.Today / (compare.Average * fraction) - 1) * 100)
+  }
   const bars = (items: Item[] | null) => (items ?? []).map(item => ({ name: item.Name, count: item.Count, flag: item.DXCC ? dxccFlags[item.DXCC] : undefined }))
 
   async function load() {
@@ -74,6 +83,19 @@
         <button type="button" aria-pressed={period === value} onclick={() => choose(Number(value))}>{label}</button>
       {/each}
     </div>
+    {#if report.Compare && report.Compare.Days > 0}
+      {@const compare = report.Compare}
+      {@const change = vsAverage(compare)}
+      <section class="glass-panel card compare" aria-label={t('statsCompare')}>
+        <h2>{t('statsCompare')}</h2>
+        <div class="compare-row">
+          <div><strong>{number.format(compare.Today)}</strong><span>{t('statsTodaySoFar')}</span></div>
+          <div><strong>{number.format(compare.Yesterday)}</strong><span>{t('statsYesterday')}</span></div>
+          <div><strong>{number.format(Math.round(compare.Average))}</strong><span>{t('statsAvgPrev')} ({compare.Days})</span></div>
+          <div><strong class:up={(change ?? 0) >= 0}>{change === undefined ? '–' : (change > 0 ? '+' : '') + change + '%'}</strong><span>{t('statsVsAvg')}</span></div>
+        </div>
+      </section>
+    {/if}
     <div class="totals">
       {#each [['Spot', spots.Total], [t('statsUniqueDx'), spots.UniqueDX], [t('statsUniqueSpotters'), spots.UniqueSpotters], [t('statsEntities'), spots.UniqueEntities], [t('bands'), spots.Bands?.length ?? 0], [t('statsModes'), spots.UniqueModes]] as [label, value]}
         <div class="glass-panel metric"><strong>{number.format(Number(value))}</strong><span>{label}</span></div>
@@ -114,6 +136,16 @@
         <ColumnChart items={spots.Days.map(day => ({ label: day.Date.slice(8), value: day.Spots, hint: day.Date + ': ' + number.format(day.Spots) }))} every={period > 7 ? 3 : 1} />
       </section>
     {/if}
+    {#if period > 0 && trendBands.length}
+      <section class="glass-panel card"><h2>{t('statsBandTrend')}</h2>
+        <div class="continents" role="group" aria-label={t('statsBandTrend')}>
+          {#each trendBands as band (band)}
+            <button type="button" aria-pressed={trendBand === band} onclick={() => { trendBand = band }}>{band}</button>
+          {/each}
+        </div>
+        <ColumnChart items={(spots.BandDays?.[trendBand] ?? []).map((count, i) => ({ label: (spots.Days?.[i]?.Date ?? '').slice(8), value: count, hint: (spots.Days?.[i]?.Date ?? '') + ' · ' + trendBand + ': ' + number.format(count) }))} every={period > 7 ? 3 : 1} color="#9bc2a4" />
+      </section>
+    {/if}
     {#if spots.Hours}
       <section class="glass-panel card"><h2>{t('statsPerHour')}</h2>
         <ColumnChart items={spots.Hours.map((count, hour) => ({ label: String(hour).padStart(2, '0'), value: count, hint: String(hour).padStart(2, '0') + ':00 UTC: ' + number.format(count) }))} every={2} />
@@ -124,7 +156,10 @@
       <section class="glass-panel card"><h2>{t('statsTopDx')}</h2><BarList items={bars(spots.TopDX)} total={spots.Total} empty={t('noRecent')} /></section>
       <section class="glass-panel card"><h2>{t('statsTopSpotters')}</h2><BarList items={bars(spots.TopSpotters)} total={spots.Total} empty={t('noRecent')} /></section>
     </div>
-    <section class="glass-panel card entities"><h2>{t('statsEntities')}</h2><BarList items={bars(spots.Entities)} total={spots.Total} empty={t('noRecent')} /></section>
+    <div class="rankings">
+      <section class="glass-panel card entities"><h2>{t('statsEntities')}</h2><BarList items={bars(spots.Entities)} total={spots.Total} empty={t('noRecent')} /></section>
+      <section class="glass-panel card entities"><h2>{t('statsSpotterEntities')}</h2><BarList items={bars(spots.SpotterEntities)} total={spots.Total} empty={t('noRecent')} /></section>
+    </div>
   {:else if !failed}
     <p role="status">{t('loading')}</p>
   {/if}
@@ -134,6 +169,10 @@
   .cluster-stats { width: min(100% - 28px, 1176px); margin: 20px auto 32px; display: grid; gap: 14px; }
   .stats-heading h1 { margin: 0; font-size: clamp(1.5rem, 4vw, 2rem); }
   .stats-heading p { margin: 4px 0 0; }
+  .compare-row { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; text-align: center; }
+  .compare-row strong { display: block; font-size: clamp(1.2rem, 3vw, 1.7rem); font-variant-numeric: tabular-nums; color: #a02527; }
+  .compare-row strong.up { color: #1c6b3f; }
+  .compare-row span { font-size: .82rem; }
   .periods { display: flex; flex-wrap: wrap; gap: 6px; }
   .periods button { min-height: 34px; padding: 0 14px; border: 1px solid #aac0d0; border-radius: 8px; background: #f8fcff; color: #143a60; box-shadow: none; }
   .periods button[aria-pressed='true'] { background: #1c5276; color: #fff; border-color: #1c5276; }
@@ -159,5 +198,5 @@
   .cell { display: block; height: 13px; border-radius: 3px; border: 1px solid #52718824; background: var(--heat); }
   .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; clip-path: inset(50%); overflow: hidden; white-space: nowrap; }
   .entities { max-height: 590px; overflow-y: auto; }
-  @media (max-width: 760px) { .totals { grid-template-columns: repeat(3, minmax(0, 1fr)); } .rankings { grid-template-columns: minmax(0, 1fr); } }
+  @media (max-width: 760px) { .compare-row { grid-template-columns: repeat(2, minmax(0, 1fr)); } .totals { grid-template-columns: repeat(3, minmax(0, 1fr)); } .rankings { grid-template-columns: minmax(0, 1fr); } }
 </style>

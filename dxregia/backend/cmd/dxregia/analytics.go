@@ -51,6 +51,8 @@ type spotsReport struct {
 	Bands                                                 []countItem
 	Modes                                                 []countItem
 	Entities                                              []countItem
+	SpotterEntities                                       []countItem
+	BandDays                                              map[string][]uint64
 	TopDX                                                 []countItem
 	TopSpotters                                           []countItem
 	BandHours                                             map[string]map[string][]uint64
@@ -158,6 +160,8 @@ func analyzeSpots(root string, days int, now time.Time, names, continents map[in
 	perDay := map[string]uint64{}
 	bands, modes, dx, spotters := map[string]uint64{}, map[string]uint64{}, map[string]uint64{}, map[string]uint64{}
 	entityCounts := map[int]uint64{}
+	spotterCounts := map[int]uint64{}
+	bandDays := map[string]map[string]uint64{}
 	dxEntities, spotterEntities := make(map[string]int), make(map[string]int)
 	addHour := func(continent, band string, hour int) {
 		if report.BandHours[continent] == nil {
@@ -196,6 +200,10 @@ func analyzeSpots(root string, days int, now time.Time, names, continents map[in
 			report.Hours[when.Hour()]++
 			band := analyticsBand(khz)
 			bands[band]++
+			if bandDays[band] == nil {
+				bandDays[band] = map[string]uint64{}
+			}
+			bandDays[band][when.Format(time.DateOnly)]++
 			addHour("all", band, when.Hour())
 			mode := strings.ToUpper(analyticsMode.FindString(columns[3]))
 			if mode == "" {
@@ -219,6 +227,7 @@ func analyzeSpots(root string, days int, now time.Time, names, continents map[in
 			if len(columns) > 6 {
 				if entity, err := strconv.Atoi(columns[6]); err == nil && entity > 0 && entity != 666 {
 					spotterEntities[columns[4]] = entity
+					spotterCounts[entity]++
 				}
 			}
 		}
@@ -227,6 +236,14 @@ func analyzeSpots(root string, days int, now time.Time, names, continents map[in
 	for back := days - 1; back >= 0; back-- {
 		date := now.UTC().AddDate(0, 0, -back).Format(time.DateOnly)
 		report.Days = append(report.Days, dayPoint{Date: date, Spots: perDay[date]})
+	}
+	report.BandDays = map[string][]uint64{}
+	for band, perDate := range bandDays {
+		series := make([]uint64, len(report.Days))
+		for i, day := range report.Days {
+			series[i] = perDate[day.Date]
+		}
+		report.BandDays[band] = series
 	}
 	order := map[string]int{}
 	for i, band := range analyticsBands {
@@ -263,6 +280,19 @@ func analyzeSpots(root string, days int, now time.Time, names, continents map[in
 		}
 		report.Entities = append(report.Entities, countItem{Name: name, Count: count, DXCC: code})
 	}
+	for code, count := range spotterCounts {
+		name := names[code]
+		if name == "" {
+			name = "DXCC " + strconv.Itoa(code)
+		}
+		report.SpotterEntities = append(report.SpotterEntities, countItem{Name: name, Count: count, DXCC: code})
+	}
+	sort.Slice(report.SpotterEntities, func(i, j int) bool {
+		if report.SpotterEntities[i].Count != report.SpotterEntities[j].Count {
+			return report.SpotterEntities[i].Count > report.SpotterEntities[j].Count
+		}
+		return report.SpotterEntities[i].Name < report.SpotterEntities[j].Name
+	})
 	sort.Slice(report.Entities, func(i, j int) bool {
 		if report.Entities[i].Count != report.Entities[j].Count {
 			return report.Entities[i].Count > report.Entities[j].Count

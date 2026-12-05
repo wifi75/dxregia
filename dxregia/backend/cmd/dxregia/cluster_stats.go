@@ -71,26 +71,47 @@ func registerClusterStats(mux *http.ServeMux, root string) {
 		Spots       spotsReport
 	}
 	cache := map[int]cached{}
-	mux.HandleFunc("GET /api/cluster-stats", func(w http.ResponseWriter, r *http.Request) {
-		days, _ := strconv.Atoi(r.URL.Query().Get("days"))
-		if days != 7 && days != 30 {
-			days = 0
-		}
+	get := func(days int) cached {
 		now := time.Now().UTC()
 		date := now.Format(time.DateOnly)
 		lock.Lock()
+		defer lock.Unlock()
 		entry := cache[days]
 		if entry.Date != date || now.Sub(entry.GeneratedAt) >= 30*time.Second {
 			entry = cached{GeneratedAt: now, Date: date, Spots: analyzeSpots(root, days, now, names, continents)}
 			cache[days] = entry
 		}
-		lock.Unlock()
+		return entry
+	}
+	mux.HandleFunc("GET /api/cluster-stats", func(w http.ResponseWriter, r *http.Request) {
+		days, _ := strconv.Atoi(r.URL.Query().Get("days"))
+		if days != 7 && days != 30 {
+			days = 0
+		}
+		entry := get(days)
+		// Confronto di oggi con la media dei sei giorni precedenti, sempre sull'archivio dei sette giorni.
+		var compare struct {
+			Today, Yesterday uint64
+			Average          float64
+			Days             int
+		}
+		if week := get(7).Spots.Days; len(week) == 8 || len(week) == 7 {
+			compare.Today = week[len(week)-1].Spots
+			compare.Yesterday = week[len(week)-2].Spots
+			var sum uint64
+			for _, day := range week[:len(week)-1] {
+				sum += day.Spots
+			}
+			compare.Days = len(week) - 1
+			compare.Average = float64(sum) / float64(compare.Days)
+		}
 		report := struct {
 			GeneratedAt time.Time
 			Date        string
 			Period      int
 			Spots       spotsReport
-		}{entry.GeneratedAt, entry.Date, days, entry.Spots}
+			Compare     any
+		}{entry.GeneratedAt, entry.Date, days, entry.Spots, compare}
 		w.Header().Set("Content-Type", "application/json")
 		w.Header().Set("Cache-Control", "public, max-age=15")
 		json.NewEncoder(w).Encode(report)
