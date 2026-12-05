@@ -270,7 +270,7 @@
     gap: 18px;
     background: #ffffffe6;
     border-bottom: 1px solid #a9c3d088;
-    padding: 8px clamp(12px, 2vw, 32px);
+    padding: calc(8px + env(safe-area-inset-top)) clamp(12px, 2vw, 32px) 8px;
   }
   .tool { display: inline-grid; place-items: center; width: 40px; min-height: 40px; padding: 0; border-radius: 50%; --button-face: #ffffffd9; --button-edge: #a4bccb; --button-ink: #214e80; box-shadow: none; }
   .tool[aria-pressed=false] { --button-ink: #7d8fa0; }

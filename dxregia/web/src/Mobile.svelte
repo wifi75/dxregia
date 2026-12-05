@@ -302,7 +302,7 @@
   .phone { font-size: clamp(14px, 3.9vw, 16px); --ink: #14293a; --muted: #4d6578; --line: #c9d9e5; --brand: #175c82; --green: #1fa86b; --amber: #e0a21a; --red: #d0343f;
     min-height: 100dvh; max-width: 640px; margin: 0 auto; padding-bottom: calc(76px + env(safe-area-inset-bottom)); color: var(--ink); }
   .bar { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; justify-content: space-between; min-height: 48px; padding: calc(8px + env(safe-area-inset-top)) 16px 8px;
-    background: #ffffffe6; backdrop-filter: blur(14px); border-bottom: 1px solid var(--line); }
+    background: #fffffff2; border-bottom: 1px solid var(--line); }
   .logo { display: block; height: 29px; width: auto; }
   .stamp { display: inline-flex; align-items: center; gap: 7px; margin: 0; font-size: .85rem; font-weight: 600; color: var(--muted); font-variant-numeric: tabular-nums; }
   main { display: grid; gap: 12px; padding: 14px max(14px, env(safe-area-inset-left)) 0 max(14px, env(safe-area-inset-right)); }

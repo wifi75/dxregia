@@ -2,6 +2,10 @@
 
 All notable changes to DXRegia (the `dxregia/` folder) are recorded here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/). The upstream engine keeps its own history in `Changes`.
 
+## 0.32.1 - 2026-12-05
+
+- Portale su smartphone con tema scuro: le righe nuove del cluster si evidenziano ora in ambra pieno, ben visibile (prima, con il tema invertito, il giallo diventava un marrone quasi invisibile). Intestazione: margine superiore che rispetta sempre l'area sicura dell'iPhone (notch e barra di stato) a ogni larghezza, e barra della vista mobile senza sfocatura.
+
 ## 0.32.0 - 2026-12-05
 
 - Telegram, benvenuto per i nuovi utenti: appena un utente conferma il codice di collegamento riceve, nella sua lingua (10), la conferma, una breve spiegazione di cosa può fare (bande, silenzio, avvisi subito o raggruppati, rapporto giornaliero) e l'elenco dei suoi comandi attivi.

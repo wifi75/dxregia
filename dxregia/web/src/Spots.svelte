@@ -675,6 +675,9 @@
   @media (max-width: 700px) {
     tbody tr.fresh, tbody tr.fresh:nth-child(even) { animation: none; background: #fff1a0; box-shadow: inset 4px 0 #e0a020; }
     tbody tr.fresh > td { animation: none; background: #fff1a0; color: #14293a; }
+    /* Tema scuro: l'app è invertita, quindi il giallo chiaro diventava un marrone appena visibile. Si usa un ambra pieno, che resta acceso anche invertito. */
+    :global(html[data-theme=dark]) tbody tr.fresh, :global(html[data-theme=dark]) tbody tr.fresh:nth-child(even) { background: #e0a020; box-shadow: inset 5px 0 #ffd24a; }
+    :global(html[data-theme=dark]) tbody tr.fresh > td { background: #e0a020; color: #000; }
   }
   .qsl-marks { display: flex; flex-wrap: nowrap; white-space: nowrap; gap: 3px; }
   .qsl-mark { border-radius: 3px; padding: 1px 3px; background: #dfedf6; color: #244d68; font-size: .65rem; line-height: 1.25; font-weight: 700; }
