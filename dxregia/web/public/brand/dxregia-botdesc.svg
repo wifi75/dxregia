@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360" width="640" height="360">
+  <title>DXRegia bot</title>
+  <defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1b4a78"/><stop offset="1" stop-color="#0e2c4a"/></linearGradient></defs>
+  <rect width="640" height="360" fill="url(#g)"/>
+  <g fill="none" stroke="#3a82c0" stroke-width="2" opacity=".35"><circle cx="540" cy="70" r="40"/><circle cx="540" cy="70" r="80"/><circle cx="540" cy="70" r="120"/><circle cx="540" cy="70" r="160"/></g>
+  <g transform="translate(60 70) scale(.62)">
+    <path d="M10 20V160H70A60 70 0 0 0 70 20Z" fill="none" stroke="#fff" stroke-width="44"/>
+    <path d="M205 20L315 160M315 20L205 160" fill="none" stroke="#f0a23a" stroke-width="44" stroke-linecap="round"/>
+  </g>
+  <text x="48" y="262" font-family="Segoe UI, Arial, sans-serif" font-size="40" font-weight="800" fill="#fff">DXRegia</text>
+  <text x="48" y="300" font-family="Segoe UI, Arial, sans-serif" font-size="21" fill="#bcd6ea">Il tuo nodo DX Cluster su Telegram</text>
+  <text x="48" y="330" font-family="Segoe UI, Arial, sans-serif" font-size="16" fill="#8fb3d0">Stato · spot · allarmi · statistiche · novità</text>
+</svg>

@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 640" width="640" height="640">
+  <title>DXRegia bot</title>
+  <rect width="640" height="640" fill="#143a60"/>
+  <path d="M296.9 122.4 A36 36 0 0 1 343.1 122.4" stroke="#3a82c0" stroke-width="15" stroke-linecap="round" fill="none"/>
+  <path d="M276.3 97.9 A68 68 0 0 1 363.7 97.9" stroke="#3a82c0" stroke-width="15" stroke-linecap="round" fill="none"/>
+  <path d="M255.7 73.4 A100 100 0 0 1 384.3 73.4" stroke="#3a82c0" stroke-width="15" stroke-linecap="round" fill="none"/>
+  <circle cx="320" cy="150" r="11" fill="#f0a23a"/>
+  <g transform="translate(-17 0)">
+    <path d="M150 232V412H215A70 90 0 0 0 215 232Z" fill="none" stroke="#ffffff" stroke-width="56" stroke-linejoin="miter"/>
+    <path d="M377 232L527 412M527 232L377 412" fill="none" stroke="#f0a23a" stroke-width="56" stroke-linecap="round"/>
+  </g>
+  <rect x="150" y="468" width="340" height="20" rx="10" fill="#3a82c0"/>
+</svg>
