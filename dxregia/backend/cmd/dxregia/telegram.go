@@ -66,7 +66,7 @@ var telegramBuiltins = []telegramBuiltin{
 
 var (
 	telegramTokenPattern = regexp.MustCompile(`^\d{6,12}:[A-Za-z0-9_-]{30,50}$`)
-	telegramBotName      = regexp.MustCompile(`(?i)^[a-z][a-z0-9_]{2,28}bot$`)
+	telegramBotName      = regexp.MustCompile(`(?i)^[a-z][a-z0-9_]{1,28}bot$`)
 	telegramNamePattern  = regexp.MustCompile(`^[a-z0-9_]{1,32}$`)
 	telegramActions      = map[string]string{"text": "Risposta con un testo fisso", "stato": "Stato del nodo", "partner": "Stato dei nodi partner"}
 )
