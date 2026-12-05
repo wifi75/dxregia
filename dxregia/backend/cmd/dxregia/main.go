@@ -207,6 +207,11 @@ func main() {
 		w.Header().Set("Cache-Control", "no-cache")
 		http.ServeFile(w, r, filepath.Join(*web, "index.html"))
 	})
+	mux.HandleFunc("GET /telegram", func(w http.ResponseWriter, r *http.Request) {
+		traffic.view(r)
+		w.Header().Set("Cache-Control", "no-cache")
+		http.ServeFile(w, r, filepath.Join(*web, "index.html"))
+	})
 	mux.HandleFunc("GET /statistiche", func(w http.ResponseWriter, r *http.Request) {
 		traffic.view(r)
 		w.Header().Set("Cache-Control", "no-cache")

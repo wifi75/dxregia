@@ -5,7 +5,7 @@
   type Report = { Kind: string; Enabled: boolean; Time: string; Days: number[]; OnlyIfNeeded: boolean }
   const weekdays = [['Lu', 1], ['Ma', 2], ['Me', 3], ['Gi', 4], ['Ve', 5], ['Sa', 6], ['Do', 0]] as const
   type View = { Enabled: boolean; NotifyDown: boolean; NotifyBack: boolean; NotifyRequest: boolean; NotifySummary: boolean; TokenSet: boolean; TokenEnd: string; ChatIDs: number[]; Commands: Command[]; Reports: Report[]; NotifyUpstream: boolean; Watches: string[]; UsersEnabled: boolean; BotName: string; UserCommands: Record<string, { Off: boolean; Description: string }> | null; UserCommandList: { Name: string; Description: string; Group: string }[]; Users: { Call: string; LinkedAt: string; Watches: number }[]; ReportKinds: { Name: string; Description: string; Conditional: boolean }[]; Builtins: { Name: string; Description: string }[]; Actions: Record<string, string> }
-  let { section }: { section: 'config' | 'comandi' } = $props()
+  let { section }: { section: 'config' | 'comandi' | 'utenti' | 'ucomandi' } = $props()
 
   let view = $state<View>()
   let enabled = $state(false)
@@ -202,38 +202,6 @@
           <p class="hint">Si sommano alle email e funzionano anche senza server di posta. Gli avvisi partner usano l'attesa in minuti scelta in Server di posta › Email. Servono il bot attivo e una chat autorizzata.</p>
         </fieldset>
         <fieldset disabled={busy}>
-          <legend>Utenti del portale</legend>
-          <label class="choice"><input type="checkbox" bind:checked={usersEnabled} /> Gli utenti registrati sul nodo possono collegare il proprio Telegram</label>
-          <p class="hint">Chi è registrato scrive al bot <code>/collega NOMINATIVO</code>: il nodo manda un codice all'email della registrazione e la chat si collega solo se il codice torna indietro (serve il server di posta). Gli utenti possono solo seguire i propri nominativi (<code>/allarme</code>), cercare spot (<code>/spot</code>) e vedere statistiche, propagazione e spedizioni: non vedono mai i tuoi comandi né i tuoi avvisi. Di ognuno si salvano solo il nominativo, l'identificativo della chat e i suoi allarmi (massimo 10). Spento di default.</p>
-          <label class="field">Nome del bot (per il collegamento nel portale)
-            <input type="text" maxlength="40" spellcheck="false" placeholder="DXRegia_IU3WJQ_bot" bind:value={botName} />
-          </label>
-          <p class="hint">Se lo scrivi, il piè di pagina del portale mostra «Bot Telegram» con il collegamento a t.me/… Compare solo con il bot attivo e gli utenti abilitati.</p>
-          {#if usersEnabled && view.Users.length}
-            <ul class="users">
-              {#each view.Users as user (user.Call)}
-                <li><strong>{user.Call}</strong> <span class="hint">collegato il {new Date(user.LinkedAt).toLocaleDateString('it-IT')} · {user.Watches} allarmi</span>
-                  <button type="button" class="secondary" onclick={() => unlink(user.Call)}>Scollega</button></li>
-              {/each}
-            </ul>
-          {:else if usersEnabled}<p class="hint">Nessun utente collegato.</p>{/if}
-        </fieldset>
-        <fieldset disabled={busy}>
-          <legend>Comandi per gli utenti</legend>
-          <p class="hint">Sono i comandi che vedono gli utenti del portale, separati dai tuoi. Tutti attivi di fabbrica: togli la spunta per spegnerne uno, oppure scrivi una descrizione tua (compare nel menu «/» del bot). Collegamento, codice e aiuto restano sempre attivi.</p>
-          {#if view}
-            {#each [...new Set(view.UserCommandList.map(item => item.Group))] as group (group)}
-              <h3 class="group">{group}</h3>
-              {#each view.UserCommandList.filter(item => item.Group === group) as item (item.Name)}
-                <div class="ucmd">
-                  <label class="choice"><input type="checkbox" checked={!userCmds[item.Name]?.Off} onchange={event => { userCmds[item.Name].Off = !event.currentTarget.checked }} /> <code>/{item.Name}</code></label>
-                  <input type="text" maxlength="80" placeholder={item.Description} bind:value={userCmds[item.Name].Description} aria-label={'Descrizione di /' + item.Name} />
-                </div>
-              {/each}
-            {/each}
-          {/if}
-        </fieldset>
-        <fieldset disabled={busy}>
           <legend>Allarmi spot</legend>
           <p class="hint">Quando uno di questi nominativi viene spottato, ricevi subito un messaggio, anche a portale chiuso. Usa un nominativo intero (3Y0K) o un prefisso con asterisco (K1*). Puoi gestirli anche da Telegram con <code>/allarme</code>, <code>/allarmi</code> e <code>/rimuovi</code>. Dopo aver aggiunto o tolto un nominativo qui, premi Salva.</p>
           {#if watches.length === 0}<p class="hint">Nessun nominativo seguito.</p>{/if}
@@ -280,9 +248,63 @@
     {/if}
     {#if message}<p role="status">{message}</p>{/if}
   </section>
+{:else if section === 'utenti' || section === 'ucomandi'}
+  <section class="glass-panel" aria-labelledby="tg-users">
+    <h1 id="tg-users">{section === 'utenti' ? 'Utenti Telegram · Collegamento e utenti' : 'Utenti Telegram · Comandi degli utenti'}</h1>
+    <p class="hint">Questa area riguarda solo gli utenti normali registrati sul nodo, ed è separata dalla gestione Telegram del sysop (gruppo «Telegram»). Il bot e il token si impostano in Telegram › Configurazione.</p>
+    {#if error}<p role="alert">{error}</p>{/if}
+    {#if view}
+      {#if !view.Enabled}<p class="hint">Il bot non è attivo: attivalo in Telegram › Configurazione.</p>{/if}
+      <form onsubmit={save}>
+        {#if section === 'utenti'}
+        <fieldset disabled={busy}>
+          <legend>Utenti del portale</legend>
+          <label class="choice"><input type="checkbox" bind:checked={usersEnabled} /> Gli utenti registrati sul nodo possono collegare il proprio Telegram</label>
+          <p class="hint">Chi è registrato scrive al bot <code>/collega NOMINATIVO</code>: il nodo manda un codice all'email della registrazione e la chat si collega solo se il codice torna indietro (serve il server di posta). Gli utenti possono solo seguire i propri nominativi (<code>/allarme</code>), cercare spot (<code>/spot</code>) e vedere statistiche, propagazione e spedizioni: non vedono mai i tuoi comandi né i tuoi avvisi. Di ognuno si salvano solo il nominativo, l'identificativo della chat e i suoi allarmi (massimo 10). Spento di default.</p>
+          <label class="field">Nome del bot (per il collegamento nel portale)
+            <input type="text" maxlength="40" spellcheck="false" placeholder="DXRegia_IU3WJQ_bot" bind:value={botName} />
+          </label>
+          <p class="hint">Se lo scrivi, il piè di pagina del portale mostra «Bot Telegram» con il collegamento a t.me/… Compare solo con il bot attivo e gli utenti abilitati.</p>
+          {#if usersEnabled && view.Users.length}
+            <ul class="users">
+              {#each view.Users as user (user.Call)}
+                <li><strong>{user.Call}</strong> <span class="hint">collegato il {new Date(user.LinkedAt).toLocaleDateString('it-IT')} · {user.Watches} allarmi</span>
+                  <button type="button" class="secondary" onclick={() => unlink(user.Call)}>Scollega</button></li>
+              {/each}
+            </ul>
+          {:else if usersEnabled}<p class="hint">Nessun utente collegato.</p>{/if}
+        </fieldset>
+        {:else}
+        <fieldset disabled={busy}>
+          <legend>Comandi per gli utenti</legend>
+          <p class="hint">Sono i comandi che vedono gli utenti del portale, separati dai tuoi. Tutti attivi di fabbrica: togli la spunta per spegnerne uno, oppure scrivi una descrizione tua (compare nel menu «/» del bot). Collegamento, codice e aiuto restano sempre attivi.</p>
+          {#if view}
+            {#each [...new Set(view.UserCommandList.map(item => item.Group))] as group (group)}
+              <h3 class="group">{group}</h3>
+              {#each view.UserCommandList.filter(item => item.Group === group) as item (item.Name)}
+                <div class="ucmd">
+                  <label class="choice"><input type="checkbox" checked={!userCmds[item.Name]?.Off} onchange={event => { userCmds[item.Name].Off = !event.currentTarget.checked }} /> <code>/{item.Name}</code></label>
+                  <input type="text" maxlength="80" placeholder={item.Description} bind:value={userCmds[item.Name].Description} aria-label={'Descrizione di /' + item.Name} />
+                </div>
+              {/each}
+            {/each}
+          {/if}
+        </fieldset>
+        {/if}
+        <div class="row">
+          <button disabled={busy}>Salva</button>
+        </div>
+      </form>
+    {:else if busy}
+      <p role="status">Caricamento…</p>
+    {:else}
+      <button type="button" class="secondary" onclick={load}>Riprova</button>
+    {/if}
+    {#if message}<p role="status">{message}</p>{/if}
+  </section>
 {:else}
   <section class="glass-panel" aria-labelledby="tg-cmd">
-    <h1 id="tg-cmd">Telegram · Gestione comandi</h1>
+    <h1 id="tg-cmd">Telegram · Gestione comandi (sysop)</h1>
     {#if error}<p role="alert">{error}</p>{/if}
     {#if view}
       <h2>Comandi di serie</h2>

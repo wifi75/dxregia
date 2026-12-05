@@ -1,4 +1,5 @@
 <script lang="ts">
+  import TelegramPage from './TelegramPage.svelte'
   import { onMount } from 'svelte'
   import Auth from './Auth.svelte'
   import Dashboard from './Dashboard.svelte'
@@ -51,6 +52,7 @@
   const registerPage = window.location.pathname === '/registrazione'
   const confirmPage = window.location.pathname === '/registrazione/conferma'
   const statsPage = window.location.pathname === '/statistiche'
+  const telegramPage = window.location.pathname === '/telegram'
   const mobilePage = window.location.pathname === '/mobile'
   function viewFromURL(): SpotView {
     const view = new URLSearchParams(location.search).get('view')
@@ -64,7 +66,7 @@
     history.pushState(null, '', next === 'feed' ? '/spots' : '/spots?view=' + next)
     spotView = next
   }
-  const toolPage = contactPage || registerPage || confirmPage || statsPage
+  const toolPage = contactPage || registerPage || confirmPage || statsPage || telegramPage
   let registrationOpen = $state(false)
   let registrationConnection = $state<{ Host: string; Port: number }>()
   if (typeof window !== 'undefined' && !window.location.pathname.startsWith('/admin') && !mobilePage) {
@@ -114,7 +116,7 @@
   $effect(() => { adminTranslator?.setLanguage(lang()) })
 
   $effect(() => {
-    document.title = 'DXRegia – ' + (!publicPortal ? translate('Amministrazione', lang() as never) : contactPage ? t('cTitle') : registerPage ? t('regTitle') : confirmPage ? t('confTitle') : statsPage ? t('navStats') : portalTitle)
+    document.title = 'DXRegia – ' + (!publicPortal ? translate('Amministrazione', lang() as never) : contactPage ? t('cTitle') : registerPage ? t('regTitle') : confirmPage ? t('confTitle') : statsPage ? t('navStats') : telegramPage ? t('tgTitle') : portalTitle)
   })
 </script>
 
@@ -133,6 +135,7 @@
       <a href="/spots?view=rbn" aria-current={!toolPage && spotView === 'rbn' ? 'page' : undefined} onclick={event => openSpotView(event, 'rbn')} class="extra">RBN</a>
     {/if}
     {#if publicPortal}<a class="stats-link extra" href="/statistiche" aria-current={statsPage ? 'page' : undefined}>{t('navStats')}</a>{/if}
+    {#if publicPortal}<a href="/telegram" aria-current={telegramPage ? 'page' : undefined}>Telegram</a>{/if}
     <a href="/contatti" aria-current={contactPage ? 'page' : undefined}>{publicPortal ? t('navContact') : 'Contatti'}</a>
     {#if publicPortal && registrationOpen}<a href="/registrazione" aria-current={registerPage || confirmPage ? 'page' : undefined}>{t('navRegister')}</a>{/if}
   </nav>
@@ -223,6 +226,8 @@
     <Register connection={registrationConnection} />
   {:else if contactPage}
     <Contact />
+  {:else if telegramPage}
+    <TelegramPage />
   {:else}
     <ClusterStats />
   {/if}

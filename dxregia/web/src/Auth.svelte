@@ -41,12 +41,13 @@
     { label: 'Diagnostica', items: [['log-dxspider', 'Log DXSpider']] },
     { label: 'Collegamenti', items: [['partner', 'Nodi partner'], ['rbn', 'Reverse Beacon Network'], ['email-partner', 'Storico email partner'], ['richieste', 'Richieste ricevute'], ['utenti', 'Utenti registrati']] },
     { label: 'Telegram', items: [['telegram-config', 'Configurazione'], ['telegram-comandi', 'Gestione comandi']] },
+    { label: 'Utenti Telegram', items: [['telegram-utenti', 'Collegamento e utenti'], ['telegram-ucomandi', 'Comandi degli utenti']] },
     { label: 'Gestione', items: [['analytics', 'Analytics'], ['effetti', 'Effetti grafici'], ['posta', 'Server di posta'], ['backup', 'Backup'], ['aggiornamenti', 'Aggiornamenti'], ['sicurezza', 'Sicurezza'], ['password', 'Password']] },
   ] as const
   type Page = typeof groups[number]['items'][number][0]
   let page = $state<Page>('stato')
 
-  const groupColor: Record<string, string> = { Nodo: '#4a9be0', Collegamenti: '#2fc58a', Telegram: '#2aabee', Gestione: '#f0a23a' }
+  const groupColor: Record<string, string> = { Nodo: '#4a9be0', Collegamenti: '#2fc58a', Telegram: '#2aabee', 'Utenti Telegram': '#8a6fe0', Gestione: '#f0a23a' }
   const readJson = (key: string): Record<string, boolean> => {
     try { return JSON.parse(localStorage.getItem(key) ?? '{}') } catch { return {} }
   }
@@ -398,6 +399,10 @@
           <Telegram section="config" />
         {:else if page === 'telegram-comandi'}
           <Telegram section="comandi" />
+        {:else if page === 'telegram-utenti'}
+          <Telegram section="utenti" />
+        {:else if page === 'telegram-ucomandi'}
+          <Telegram section="ucomandi" />
         {:else if page === 'posta'}
           <EmailSettings />
         {:else if page === 'backup'}

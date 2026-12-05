@@ -2,6 +2,11 @@
 
 All notable changes to DXRegia (the `dxregia/` folder) are recorded here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/). The upstream engine keeps its own history in `Changes`.
 
+## 0.29.1 - 2026-12-05
+
+- Pannello sysop: gruppo di menu «Utenti Telegram» separato da «Telegram». Telegram (sysop) resta con Configurazione e Gestione comandi; Utenti Telegram ha «Collegamento e utenti» (abilitazione, nome del bot, utenti collegati) e «Comandi degli utenti» (attivare, spegnere o rinominare ogni comando).
+- Portale: voce «Telegram» sempre presente nel menu a sinistra, con la pagina `/telegram` che spiega come collegarsi in 6 lingue; se il bot non è ancora attivo lo dice invece di sparire.
+
 ## 0.29.0 - 2026-12-05
 
 - Telegram, utenti del portale: il bot risponde in 10 lingue (italiano, inglese, francese, tedesco, spagnolo, portoghese, russo, cinese, giapponese, olandese). Prima del collegamento la lingua è quella di Telegram dell'utente (`language_code`, italiano se non è tra le dieci); al collegamento si fissa nell'utente, anche per gli allarmi, i rapporti e l'email del codice. Chi era già collegato prende la lingua di Telegram al primo messaggio.

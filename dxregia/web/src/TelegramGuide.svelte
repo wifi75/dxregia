@@ -1,12 +1,13 @@
 <script lang="ts">
   import { t } from './i18n.svelte'
+  let { always = false }: { always?: boolean } = $props()
   let botName = $state('')
   void fetch('/api/telegram/bot').then(async response => {
     if (response.ok) botName = (await response.json()).Name ?? ''
   }).catch(() => {})
 </script>
 
-{#if botName}
+{#if botName || always}
   <aside class="glass-panel telegram-guide" aria-labelledby="telegram-guide-title">
     <h2 id="telegram-guide-title">{t('tgTitle')}</h2>
     <p>{t('tgIntro')}</p>
@@ -15,7 +16,11 @@
       <li>{t('tgStep2')}</li>
       <li>{t('tgStep3')}</li>
     </ol>
-    <p><a class="open" href={'https://t.me/' + botName} target="_blank" rel="noopener noreferrer">{t('tgOpen')} · @{botName}</a></p>
+    {#if botName}
+      <p><a class="open" href={'https://t.me/' + botName} target="_blank" rel="noopener noreferrer">{t('tgOpen')} · @{botName}</a></p>
+    {:else}
+      <p class="note">{t('tgInactive')}</p>
+    {/if}
     <p class="note">{t('tgNote')}</p>
   </aside>
 {/if}
