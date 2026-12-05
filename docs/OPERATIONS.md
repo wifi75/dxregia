@@ -95,3 +95,13 @@ Il flusso live amministrativo usa ID con epoca e sequenza. Alla riconnessione co
 **Grafici del server.** La dashboard mostra occupazione e spazio disponibile del volume dati, memoria RAM disponibile e utilizzo nel tempo. Su Linux la RAM si legge dalle metriche visibili al servizio. Il grafico conserva fino a un’ora e riparte al riavvio.
 
 **Lingue del banner Telnet.** Salva le traduzioni in **Messaggio e pianificazione**. Per un IP pubblico, il nodo usa il Paese rilevato da DB-IP quando il database è disponibile. Per un IP locale, usa la lingua associata all’indicativo del nodo. Se manca la traduzione disponibile, usa il testo inglese.
+
+## Bot Telegram
+
+**Attivazione.** Su Telegram apri @BotFather, scrivi `/newbot` e copia il token. Nel pannello, in **Telegram › Configurazione**, incolla il token, scrivi un messaggio al bot, premi «Cerca le mie chat», autorizza la tua chat e attiva il bot. Un token può essere letto da un solo programma alla volta: se lo usa già un altro bot, i comandi non rispondono (errore 409) e serve un bot dedicato.
+
+**Comandi.** `/aiuto` elenca tutto: `/stato`, `/partner`, `/spot NOMINATIVO`, `/statistiche`, `/visite`, `/propagazione`, `/spedizioni`, `/novita`, `/backup`, `/risorse`, `/allarme`, `/allarmi`, `/rimuovi`. Il bot non esegue mai comandi della console DXSpider.
+
+**Messaggi automatici.** In Configurazione scegli quali rapporti ricevere da soli, a che ora (ora del server) e in quali giorni. I rapporti di controllo (partner, novità EA3CV, propagazione, spedizioni, backup, risorse) partono solo quando serve. «Invia ora» manda sempre il messaggio. La spunta «Novità di EA3CV» controlla il ramo mojo ogni 20 minuti. Gli **allarmi spot** avvisano appena un nominativo o un prefisso (`K1*`) viene spottato.
+
+**Immagini e testi per BotFather.** Le immagini sono in `dxregia/web/public/brand/`: `dxregia-botpic.png` (640×640, `/setuserpic`) e `dxregia-botdesc.png` (640×360, `/setdescriptionpic`); i file `.svg` sono i sorgenti. Per `/setabout`, `/setdescription` e `/setcommands` usa i testi del pannello e dell'elenco `/aiuto`.
