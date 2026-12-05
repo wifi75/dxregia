@@ -2,6 +2,10 @@
 
 All notable changes to DXRegia (the `dxregia/` folder) are recorded here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/). The upstream engine keeps its own history in `Changes`.
 
+## 0.23.3 - 2026-12-05
+
+- Smartphone: il giallo dei nuovi spot ora è applicato alle celle della riga, perché alcuni browser per telefono non mostravano lo sfondo animato sulla riga.
+
 ## 0.23.2 - 2026-12-04
 
 - Smartphone: tolta la striscia degli indici solari (SFI, K, SSN) sotto l'intestazione; le notizie scorrevoli non compaiono su telefono.

@@ -704,7 +704,7 @@
   main { position: relative; display: flex; flex-direction: column; width: 100%; max-width: 1240px; min-height: calc(100dvh - 60px); margin: 0 auto; padding: 14px clamp(12px, 2vw, 32px) 24px; }
   @media (min-width: 901px) { main { max-width: none; width: calc(100% - 300px); } }
   .foot-gap { flex: 1 0 22px; }
-  @media (prefers-reduced-motion: reduce) { tbody tr.fresh, tbody tr.fresh:nth-child(even) { animation: none; background: #fff1a0; } }
+  @media (prefers-reduced-motion: reduce) { tbody tr.fresh, tbody tr.fresh:nth-child(even), tbody tr.fresh > td { animation: none; background: #fff1a0; } }
   .filters { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; padding: 7px 10px; margin-bottom: 12px; min-width: 0; }
   .chip-row, .search-row, .quick-row { display: contents; }
   .chips { display: flex; flex-wrap: wrap; gap: 4px; }
@@ -737,7 +737,9 @@
   tbody tr:nth-child(odd) { background: #fbfdff; }
   tbody tr:nth-child(even) { background: #d6e8f3; }
   tbody tr.fresh, tbody tr.fresh:nth-child(even) { animation: fresh 14s ease-out both; }
+  tbody tr.fresh > td { animation: fresh-cell 14s ease-out both; }
   @keyframes fresh { 0%, 71% { background: #fff1a0; box-shadow: inset 4px 0 #e0a020; } 100% { background: transparent; box-shadow: inset 4px 0 transparent; } }
+  @keyframes fresh-cell { 0%, 71% { background: #fff1a0; } 100% { background: transparent; } }
   .qsl-marks { display: flex; flex-wrap: nowrap; white-space: nowrap; gap: 3px; }
   .qsl-mark { border-radius: 3px; padding: 1px 3px; background: #dfedf6; color: #244d68; font-size: .65rem; line-height: 1.25; font-weight: 700; }
   .callcell { display: inline-flex; align-items: center; gap: 6px; }
