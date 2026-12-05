@@ -1,5 +1,6 @@
 <script lang="ts">
   import TelegramPage from './TelegramPage.svelte'
+  import SiteFooter from './SiteFooter.svelte'
   import { onMount } from 'svelte'
   import Auth from './Auth.svelte'
   import Dashboard from './Dashboard.svelte'
@@ -237,8 +238,10 @@
     <aside class="tool-side">{@render portalNav()}</aside>
     <div class="tool-body">{@render toolContent()}</div>
   </div>
+  <div class="tool-foot"><SiteFooter /></div>
 {:else if toolPage}
   {@render toolContent()}
+  <div class="tool-foot"><SiteFooter /></div>
 {:else if publicPortal}
   <Spots activePage={spotView} nav={sideNav ? portalNav : undefined} />
 {:else}
@@ -298,6 +301,7 @@
   .portal-nav.vertical a:hover, .portal-nav.vertical a[aria-current=page] { background: #e7f0f7; color: #143a60; }
   .portal-nav.vertical .stats-link { background: transparent; }
   .tool-shell { display: grid; grid-template-columns: 224px minmax(0, 1fr); gap: 12px; align-items: start; padding: 24px clamp(14px, 2vw, 36px) 0; }
+  .tool-foot { padding: 12px clamp(14px, 2vw, 36px) 16px; }
   .tool-side { position: sticky; top: 8px; }
   .tool-body { min-width: 0; }
   .tool-body :global(main) { padding-top: 0; }
