@@ -2,6 +2,10 @@
 
 All notable changes to DXRegia (the `dxregia/` folder) are recorded here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/). The upstream engine keeps its own history in `Changes`.
 
+## 0.30.3 - 2026-12-05
+
+- Portale su smartphone (iPhone): le righe nuove del cluster mostrano il testo subito, con evidenziazione gialla fissa invece dell'animazione che su iOS lasciava solo il bagliore; intestazione nitida (tolto lo sfocato dietro la barra).
+
 ## 0.30.2 - 2026-12-05
 
 - Portale: «Visite per Stato» si apre ora come finestra al centro dello schermo, con sfondo che si chiude al clic, tasto × ed Esc; prima era un riquadro sopra il piè di pagina che su alcuni schermi non compariva. Il piè di pagina è un componente unico (`SiteFooter.svelte`) presente su tutte le pagine.

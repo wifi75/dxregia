@@ -268,8 +268,7 @@
     display: flex;
     align-items: baseline;
     gap: 18px;
-    background: #ffffffb9;
-    backdrop-filter: blur(14px);
+    background: #ffffffe6;
     border-bottom: 1px solid #a9c3d088;
     padding: 8px clamp(12px, 2vw, 32px);
   }
