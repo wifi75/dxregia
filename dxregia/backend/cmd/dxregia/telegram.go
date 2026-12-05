@@ -39,6 +39,8 @@ type telegramConfig struct {
 	UsersEnabled bool
 	// BotName: nome pubblico del bot (senza @), per il collegamento nel portale.
 	BotName string
+	// UserCommands: comandi degli utenti spenti o con descrizione propria (assenti = attivi di fabbrica).
+	UserCommands map[string]userCommandSetting
 	// Watches: nominativi (o prefissi con *) di cui avvisare appena vengono spottati.
 	Watches []string
 	// Messaggi automatici: ogni rapporto con la sua ora e i suoi giorni.
@@ -112,6 +114,9 @@ func (c telegramConfig) validate() error {
 		return err
 	}
 	if err := validateWatches(c.Watches); err != nil {
+		return err
+	}
+	if err := validateUserCommands(c.UserCommands); err != nil {
 		return err
 	}
 	if c.BotName != "" && !telegramBotName.MatchString(c.BotName) {
@@ -282,7 +287,7 @@ func authorizedChat(cfg telegramConfig, id int64) bool {
 
 func runTelegramBot(ctx context.Context, root string) {
 	var offset int64
-	var lastToken, lastProblem string
+	var lastToken, lastProblem, menuKey string
 	log.Printf("Telegram: ascolto dei comandi avviato")
 	defer log.Printf("Telegram: ascolto dei comandi fermato")
 	for ctx.Err() == nil {
@@ -296,8 +301,12 @@ func runTelegramBot(ctx context.Context, root string) {
 			}
 			continue
 		}
-		if cfg.Token != lastToken {
-			offset, lastToken = 0, cfg.Token
+		if cfg.Token != lastToken || menuKey != telegramMenuKey(cfg) {
+			if cfg.Token != lastToken {
+				offset = 0
+			}
+			lastToken, menuKey = cfg.Token, telegramMenuKey(cfg)
+			telegramSetMenus(ctx, cfg)
 		}
 		updates, err := telegramUpdates(ctx, cfg.Token, offset, 25)
 		if err != nil {
@@ -340,21 +349,23 @@ func runTelegramBot(ctx context.Context, root string) {
 }
 
 type telegramView struct {
-	Enabled  bool
-	TokenSet bool
-	TokenEnd string
-	ChatIDs  []int64
-	Commands []telegramCommand
-	Builtins []telegramBuiltin
-	Actions  map[string]string
+	Enabled                                              bool
+	TokenSet                                             bool
+	TokenEnd                                             string
+	ChatIDs                                              []int64
+	Commands                                             []telegramCommand
+	Builtins                                             []telegramBuiltin
+	Actions                                              map[string]string
 	NotifyDown, NotifyBack, NotifyRequest, NotifySummary bool
-	Reports     []telegramReport
-	ReportKinds []telegramKind
-	NotifyUpstream bool
-	Watches        []string
-	UsersEnabled   bool
-	BotName        string
-	Users          []telegramUserView
+	Reports                                              []telegramReport
+	ReportKinds                                          []telegramKind
+	NotifyUpstream                                       bool
+	Watches                                              []string
+	UsersEnabled                                         bool
+	BotName                                              string
+	UserCommands                                         map[string]userCommandSetting
+	UserCommandList                                      []userCommandInfo
+	Users                                                []telegramUserView
 }
 
 type telegramUserView struct {
@@ -370,6 +381,7 @@ func registerTelegram(ctx context.Context, mux *http.ServeMux, root string, auth
 	go runTelegramBot(ctx, root)
 	go runTelegramReports(ctx, root)
 	go runTelegramWatches(ctx, root)
+	go runTelegramUserDigests(ctx, root)
 	go runUpstreamWatch(ctx, root)
 	guard := func(w http.ResponseWriter, r *http.Request) bool {
 		w.Header().Set("Cache-Control", "no-store")
@@ -389,7 +401,7 @@ func registerTelegram(ctx context.Context, mux *http.ServeMux, root string, auth
 			return
 		}
 		view := telegramView{Enabled: cfg.Enabled, TokenSet: cfg.Token != "", ChatIDs: cfg.ChatIDs, Commands: cfg.Commands, Builtins: telegramBuiltins, Actions: telegramActions,
-			NotifyDown: cfg.NotifyDown, NotifyBack: cfg.NotifyBack, NotifyRequest: cfg.NotifyRequest, NotifySummary: cfg.NotifySummary, Reports: cfg.Reports, ReportKinds: telegramReportKinds, NotifyUpstream: cfg.NotifyUpstream, Watches: cfg.Watches, UsersEnabled: cfg.UsersEnabled, BotName: cfg.BotName, Users: []telegramUserView{}}
+			NotifyDown: cfg.NotifyDown, NotifyBack: cfg.NotifyBack, NotifyRequest: cfg.NotifyRequest, NotifySummary: cfg.NotifySummary, Reports: cfg.Reports, ReportKinds: telegramReportKinds, NotifyUpstream: cfg.NotifyUpstream, Watches: cfg.Watches, UsersEnabled: cfg.UsersEnabled, BotName: cfg.BotName, UserCommands: cfg.UserCommands, UserCommandList: userCommandList, Users: []telegramUserView{}}
 		for _, user := range readTelegramUsers(root) {
 			view.Users = append(view.Users, telegramUserView{user.Call, user.LinkedAt, len(user.Watches)})
 		}

@@ -241,3 +241,21 @@ func TestTelegramBotName(t *testing.T) {
 		}
 	}
 }
+
+func TestUserPrefs(t *testing.T) {
+	u := telegramUser{QuietOn: true, QuietFrom: 23, QuietTo: 7, Bands: []string{"20m"}}
+	at := func(h int) time.Time { return time.Date(2026, 1, 1, h, 0, 0, 0, time.UTC) }
+	if !u.quiet(at(23)) || !u.quiet(at(3)) || u.quiet(at(12)) {
+		t.Fatal("ore di silenzio")
+	}
+	if !u.bandOK(14074) || u.bandOK(7074) || !(telegramUser{}).bandOK(7074) {
+		t.Fatal("filtro bande")
+	}
+	cfg := telegramConfig{UserCommands: map[string]userCommandSetting{"spot": {Off: true}}}
+	if userCmdOn(cfg, "spot") || !userCmdOn(cfg, "oggi") {
+		t.Fatal("comandi spenti")
+	}
+	if validateUserCommands(map[string]userCommandSetting{"x": {}}) == nil || validateUserCommands(map[string]userCommandSetting{"spot": {Description: "<b>"}}) == nil {
+		t.Fatal("validazione")
+	}
+}

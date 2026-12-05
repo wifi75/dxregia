@@ -4,7 +4,7 @@
   type Command = { Name: string; Description: string; Action: string; Text: string }
   type Report = { Kind: string; Enabled: boolean; Time: string; Days: number[]; OnlyIfNeeded: boolean }
   const weekdays = [['Lu', 1], ['Ma', 2], ['Me', 3], ['Gi', 4], ['Ve', 5], ['Sa', 6], ['Do', 0]] as const
-  type View = { Enabled: boolean; NotifyDown: boolean; NotifyBack: boolean; NotifyRequest: boolean; NotifySummary: boolean; TokenSet: boolean; TokenEnd: string; ChatIDs: number[]; Commands: Command[]; Reports: Report[]; NotifyUpstream: boolean; Watches: string[]; UsersEnabled: boolean; BotName: string; Users: { Call: string; LinkedAt: string; Watches: number }[]; ReportKinds: { Name: string; Description: string; Conditional: boolean }[]; Builtins: { Name: string; Description: string }[]; Actions: Record<string, string> }
+  type View = { Enabled: boolean; NotifyDown: boolean; NotifyBack: boolean; NotifyRequest: boolean; NotifySummary: boolean; TokenSet: boolean; TokenEnd: string; ChatIDs: number[]; Commands: Command[]; Reports: Report[]; NotifyUpstream: boolean; Watches: string[]; UsersEnabled: boolean; BotName: string; UserCommands: Record<string, { Off: boolean; Description: string }> | null; UserCommandList: { Name: string; Description: string; Group: string }[]; Users: { Call: string; LinkedAt: string; Watches: number }[]; ReportKinds: { Name: string; Description: string; Conditional: boolean }[]; Builtins: { Name: string; Description: string }[]; Actions: Record<string, string> }
   let { section }: { section: 'config' | 'comandi' } = $props()
 
   let view = $state<View>()
@@ -19,6 +19,7 @@
   let notifyUpstream = $state(false)
   let usersEnabled = $state(false)
   let botName = $state('')
+  let userCmds = $state<Record<string, { Off: boolean; Description: string }>>({})
   let newChat = $state('')
   let found = $state<{ ID: number; Name: string }[]>([])
   let busy = $state(false)
@@ -31,7 +32,8 @@
     try {
       const response = await fetch('/api/telegram', { cache: 'no-store', signal: AbortSignal.timeout(8000) })
       if (!response.ok) throw new Error()
-      view = await response.json() as View
+      const loaded = await response.json() as View
+      view = loaded
       enabled = view.Enabled
       notify = { NotifyDown: view.NotifyDown, NotifyBack: view.NotifyBack, NotifyRequest: view.NotifyRequest, NotifySummary: view.NotifySummary }
       chatIDs = [...view.ChatIDs]
@@ -39,6 +41,7 @@
       notifyUpstream = view.NotifyUpstream
       usersEnabled = view.UsersEnabled
       botName = view.BotName ?? ''
+      userCmds = Object.fromEntries(view.UserCommandList.map(item => [item.Name, { Off: loaded.UserCommands?.[item.Name]?.Off ?? false, Description: loaded.UserCommands?.[item.Name]?.Description ?? '' }]))
       reports = view.ReportKinds.map(kind => {
         const saved = view!.Reports.find(item => item.Kind === kind.Name)
         return { Kind: kind.Name, Enabled: saved?.Enabled ?? false, Time: saved?.Time ?? '08:00', Days: [...(saved?.Days ?? [])], OnlyIfNeeded: kind.Conditional && (saved?.OnlyIfNeeded ?? true) }
@@ -67,7 +70,7 @@
     busy = true
     message = error = ''
     try {
-      await request('/api/telegram', 'PUT', { Enabled: enabled, Token: token, ChatIDs: chatIDs, Commands: commands, Reports: reports, Watches: watches, NotifyUpstream: notifyUpstream, UsersEnabled: usersEnabled, BotName: botName.trim().replace(/^@/, ''), ...notify }, 8000)
+      await request('/api/telegram', 'PUT', { Enabled: enabled, Token: token, ChatIDs: chatIDs, Commands: commands, Reports: reports, Watches: watches, NotifyUpstream: notifyUpstream, UsersEnabled: usersEnabled, BotName: botName.trim().replace(/^@/, ''), UserCommands: Object.fromEntries(Object.entries(userCmds).filter(([, v]) => v.Off || v.Description.trim()).map(([k, v]) => [k, { Off: v.Off, Description: v.Description.trim() }])), ...notify }, 8000)
       token = ''
       message = 'Salvato.'
       await load()
@@ -216,6 +219,21 @@
           {:else if usersEnabled}<p class="hint">Nessun utente collegato.</p>{/if}
         </fieldset>
         <fieldset disabled={busy}>
+          <legend>Comandi per gli utenti</legend>
+          <p class="hint">Sono i comandi che vedono gli utenti del portale, separati dai tuoi. Tutti attivi di fabbrica: togli la spunta per spegnerne uno, oppure scrivi una descrizione tua (compare nel menu «/» del bot). Collegamento, codice e aiuto restano sempre attivi.</p>
+          {#if view}
+            {#each [...new Set(view.UserCommandList.map(item => item.Group))] as group (group)}
+              <h3 class="group">{group}</h3>
+              {#each view.UserCommandList.filter(item => item.Group === group) as item (item.Name)}
+                <div class="ucmd">
+                  <label class="choice"><input type="checkbox" checked={!userCmds[item.Name]?.Off} onchange={event => { userCmds[item.Name].Off = !event.currentTarget.checked }} /> <code>/{item.Name}</code></label>
+                  <input type="text" maxlength="80" placeholder={item.Description} bind:value={userCmds[item.Name].Description} aria-label={'Descrizione di /' + item.Name} />
+                </div>
+              {/each}
+            {/each}
+          {/if}
+        </fieldset>
+        <fieldset disabled={busy}>
           <legend>Allarmi spot</legend>
           <p class="hint">Quando uno di questi nominativi viene spottato, ricevi subito un messaggio, anche a portale chiuso. Usa un nominativo intero (3Y0K) o un prefisso con asterisco (K1*). Puoi gestirli anche da Telegram con <code>/allarme</code>, <code>/allarmi</code> e <code>/rimuovi</code>. Dopo aver aggiunto o tolto un nominativo qui, premi Salva.</p>
           {#if watches.length === 0}<p class="hint">Nessun nominativo seguito.</p>{/if}
@@ -336,6 +354,9 @@
   th, td { text-align: left; padding: .4rem .5rem; border-bottom: 1px solid #c4d6e3; }
   .report { display: grid; gap: .4rem; padding: .5rem 0; border-top: 1px solid #d3e0ea; }
   .report:first-of-type { border-top: 0; }
+  .group { margin: .6rem 0 .2rem; font-size: .9rem; color: #2a516f; }
+  .ucmd { display: grid; grid-template-columns: 170px minmax(0, 1fr); gap: .6rem; align-items: center; }
+  @media (max-width: 560px) { .ucmd { grid-template-columns: 1fr; } }
   .users { display: grid; gap: .4rem; margin: 0; padding: 0; list-style: none; }
   .users li { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; }
   .small { font-size: .86rem; color: #3a566c; }

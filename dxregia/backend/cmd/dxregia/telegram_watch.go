@@ -158,10 +158,8 @@ func runTelegramWatches(ctx context.Context, root string) {
 					mine = append(mine, spot)
 				}
 			}
-			if len(mine) > 0 && userAlertAllowed(user.Chat, now) {
-				if _, ok := registeredEmail(root, user.Call); ok {
-					_ = telegramSend(ctx, cfg.Token, user.Chat, spotAlertText(mine))
-				}
+			if _, ok := registeredEmail(root, user.Call); ok && (len(mine) > 0 || user.BatchHours > 0) {
+				userDeliver(ctx, cfg.Token, user, mine, now)
 			}
 		}
 		if len(fresh) == 0 {

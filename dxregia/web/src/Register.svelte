@@ -1,6 +1,7 @@
 <script lang="ts">
   import { t, lang } from './i18n.svelte'
   import LoggerGuide from './LoggerGuide.svelte'
+  import TelegramGuide from './TelegramGuide.svelte'
 
   let { connection }: { connection?: { Host: string; Port: number } } = $props()
 
@@ -45,13 +46,15 @@
 </script>
 
 <main class="registration">
+  <div class="reg-head">
+    <h1>{t('regTitle')}</h1>
+    {#if !sent}<p class="intro">{t('regIntro')}</p>{/if}
+  </div>
   <div class="registration-form">
-  <h1>{t('regTitle')}</h1>
   {#if sent}
     <p class="done glass-panel" role="status">{t('regSent')}</p>
     <p><a href="/spots">{t('confBack')}</a></p>
   {:else}
-    <p class="intro">{t('regIntro')}</p>
     <p class="guide-link"><a href="#logger-guide-title">{t('regLoggerTitle')}</a></p>
     <form class="glass-panel glass-enter" onsubmit={submit}>
       <label>{t('regCall')}
@@ -88,18 +91,24 @@
   {/if}
   </div>
   <div class="logger-wrap"><LoggerGuide {connection} /></div>
+  <div class="tg-wrap"><TelegramGuide /></div>
 </main>
 
 <style>
-  .registration { width: 100%; max-width: 1080px; margin: 0 auto; padding: 24px clamp(14px, 2vw, 36px); display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); align-items: start; gap: 20px; }
+  .registration { width: 100%; max-width: 1080px; margin: 0 auto; padding: 24px clamp(14px, 2vw, 36px); display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); align-items: stretch; gap: 20px; }
   @media (max-width: 720px) { .registration { grid-template-columns: 1fr; } }
+  .reg-head, .tg-wrap { grid-column: 1 / -1; }
+  .reg-head { text-align: center; max-width: 720px; margin: 0 auto; }
+  .registration-form, .logger-wrap { display: grid; }
+  .registration-form > form, .logger-wrap > :global(aside) { align-self: stretch; }
+  form, .logger-wrap :global(.logger-guide) { padding: 20px 22px; }
   h1 { margin: 0 0 .6rem; font-size: 1.6rem; color: #143a60; }
   .guide-link { margin: 0 0 1rem; }
   @media (min-width: 721px) { .guide-link { display: none; } }
   /* Sul telefono i dati per il logger non servono: gli spot si inviano dal logger sul PC. */
   @media (max-width: 720px) { .logger-wrap, .guide-link { display: none; } }
   .intro { margin: 0 0 1rem; color: #3b566d; }
-  form, .done { display: grid; gap: 14px; padding: 18px 20px; }
+  form, .done { display: grid; gap: 14px; padding: 20px 22px; align-content: start; }
   label { display: grid; gap: 4px; font-weight: 600; min-width: 0; }
   input { padding: 8px 10px; min-height: 42px; border: 1px solid #aab8c5; border-radius: 6px; font: inherit; font-weight: 450; min-width: 0; }
   .location { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 12px; }

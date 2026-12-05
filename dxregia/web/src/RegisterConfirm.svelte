@@ -2,6 +2,7 @@
   import { onMount } from 'svelte'
   import { t } from './i18n.svelte'
   import LoggerGuide from './LoggerGuide.svelte'
+  import TelegramGuide from './TelegramGuide.svelte'
 
   let { connection }: { connection?: { Host: string; Port: number } } = $props()
 
@@ -36,7 +37,7 @@
     {:else if state === 'pending'}{t('confPending')}
     {:else}{t('confBad')}{/if}
   </p>
-  {#if state === 'ok'}<LoggerGuide {connection} {call} />{/if}
+  {#if state === 'ok'}<LoggerGuide {connection} {call} /><TelegramGuide />{/if}
   <p><a href="/spots">{t('confBack')}</a></p>
 </main>
 

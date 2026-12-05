@@ -2,6 +2,12 @@
 
 All notable changes to DXRegia (the `dxregia/` folder) are recorded here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/). The upstream engine keeps its own history in `Changes`.
 
+## 0.28.0 - 2026-12-05
+
+- Telegram, utenti del portale: comandi per personalizzare il servizio. `/bande` (solo le bande che interessano), `/avvisi` (subito o raggruppati ogni 1/3/6/12 ore), `/silenzio` (ore senza avvisi), `/rapporto` (un messaggio al giorno all'ora scelta, con allarmi, propagazione, spedizioni, statistiche), `/oggi`, `/ultimi`, `/impostazioni`. Menu «/» di Telegram separato: ridotto per gli utenti, completo per le chat del sysop.
+- Pannello: sezione «Comandi per gli utenti», separata dai comandi del sysop. Tutti attivi di fabbrica; il sysop può spegnerne uno o cambiarne la descrizione.
+- Portale: le pagine Contatti, Registrazione e Statistiche usano lo stesso menu a sinistra delle altre. Registrazione: titolo centrato sopra due schede affiancate e uguali; riquadro «Avvisi su Telegram» con i passi per collegarsi, in 6 lingue, visibile solo se il bot è attivo e il nome del bot è scritto.
+
 ## 0.27.1 - 2026-12-05
 
 - Portale: il piè di pagina mostra «Bot Telegram» con il collegamento al bot, se il sysop ha scritto il nome del bot in Telegram › Configurazione › Utenti del portale (con bot attivo e utenti abilitati). Il portale chiede solo il nome pubblico del bot, mai il token.

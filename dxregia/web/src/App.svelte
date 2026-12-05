@@ -78,7 +78,7 @@
   // Il pannello sysop è solo su /admin; ogni altra pagina è il portale pubblico.
   const publicPortal = !(window.location.pathname === '/admin' || window.location.pathname.startsWith('/admin/') || mobilePage)
   if (publicPortal) trackPortalPresence()
-  const sideNav = $derived(wide && publicPortal && !toolPage)
+  const sideNav = $derived(wide && publicPortal)
   const titles = { feed: 'spotsTitle', research: 'spotResearch', alerts: 'radioAlerts', propagation: 'navPropagation', rbn: 'rbnTitle' } as const
   const portalTitle = $derived(t(titles[spotView]))
 
@@ -152,7 +152,7 @@
       {:else}<h1 id="spots-title" class="page">{t('spotsTitle')}</h1>{/if}
     {/if}
   </div>
-  {#if sideNav}<div class="head-news"><NewsTicker inline /></div>{/if}
+  {#if sideNav && !toolPage}<div class="head-news"><NewsTicker inline /></div>{/if}
   <div class="tools">
   {#if !sideNav}{@render portalNav()}{/if}
   {#if publicPortal}<Clocks />{/if}
@@ -216,14 +216,24 @@
   <p class="install-hint" role="status">{t('installIos')}</p>
 {/if}
 
-{#if confirmPage}
-  <RegisterConfirm connection={registrationConnection} />
-{:else if registerPage}
-  <Register connection={registrationConnection} />
-{:else if contactPage}
-  <Contact />
-{:else if statsPage}
-  <ClusterStats />
+{#snippet toolContent()}
+  {#if confirmPage}
+    <RegisterConfirm connection={registrationConnection} />
+  {:else if registerPage}
+    <Register connection={registrationConnection} />
+  {:else if contactPage}
+    <Contact />
+  {:else}
+    <ClusterStats />
+  {/if}
+{/snippet}
+{#if toolPage && sideNav}
+  <div class="tool-shell">
+    <aside class="tool-side">{@render portalNav()}</aside>
+    <div class="tool-body">{@render toolContent()}</div>
+  </div>
+{:else if toolPage}
+  {@render toolContent()}
 {:else if publicPortal}
   <Spots activePage={spotView} nav={sideNav ? portalNav : undefined} />
 {:else}
@@ -282,6 +292,10 @@
   .portal-nav.vertical a { display: block; padding: .3rem .6rem; border-radius: 7px; font-size: .84rem; font-weight: 650; color: #234968; text-decoration: none; }
   .portal-nav.vertical a:hover, .portal-nav.vertical a[aria-current=page] { background: #e7f0f7; color: #143a60; }
   .portal-nav.vertical .stats-link { background: transparent; }
+  .tool-shell { display: grid; grid-template-columns: 224px minmax(0, 1fr); gap: 12px; align-items: start; padding: 24px clamp(14px, 2vw, 36px) 0; }
+  .tool-side { position: sticky; top: 8px; }
+  .tool-body { min-width: 0; }
+  .tool-body :global(main) { padding-top: 0; }
   .pull { position: fixed; z-index: 60; top: 0; left: 50%; margin: 6px 0 0 -80px; width: 160px; padding: 6px 10px; border-radius: 999px; background: #143a60e6; color: #fff; font-size: .85rem; font-weight: 650; text-align: center; pointer-events: none; }
   @media (max-width: 640px) {
     header { position: relative; flex-wrap: wrap; gap: 2px 6px; padding: calc(5px + env(safe-area-inset-top)) calc(10px + env(safe-area-inset-right)) 5px calc(10px + env(safe-area-inset-left)); backdrop-filter: none; }

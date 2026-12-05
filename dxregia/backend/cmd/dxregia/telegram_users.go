@@ -35,6 +35,15 @@ type telegramUser struct {
 	Chat     int64
 	LinkedAt time.Time
 	Watches  []string
+	// Preferenze personali (vedi telegram_users_prefs.go).
+	Bands       []string
+	QuietOn     bool
+	QuietFrom   int
+	QuietTo     int
+	BatchHours  int
+	DigestAt    string
+	DigestKinds []string
+	DigestSent  string
 }
 
 type pendingLink struct {
@@ -178,13 +187,18 @@ func telegramUserAnswer(root string, chat int64, text string) string {
 		name = name[:at]
 	}
 	arg := ""
-	if len(fields) > 1 {
-		arg = fields[1]
+	args := fields[1:]
+	if len(args) > 0 {
+		arg = args[0]
 	}
+	cfg, _ := readTelegramConfig(root)
 	user, linked := telegramUserByChat(root, chat)
 	switch name {
 	case "start", "aiuto":
-		return telegramUserHelp(linked)
+		if linked {
+			return telegramUserHelpFor(cfg)
+		}
+		return telegramUserHelp(false)
 	case "collega":
 		return telegramRequestLink(root, chat, arg)
 	case "codice":
@@ -192,6 +206,13 @@ func telegramUserAnswer(root string, chat int64, text string) string {
 	}
 	if !linked {
 		return rich("🔒 Prima collega questa chat: scrivi <code>/collega IU3XYZ</code> con il tuo nominativo registrato.")
+	}
+	known := false
+	for _, info := range userCommandList {
+		known = known || info.Name == name
+	}
+	if known && !userCmdOn(cfg, name) {
+		return rich("Comando non disponibile su questo nodo. Scrivi /aiuto per l'elenco.")
 	}
 	switch name {
 	case "spot":
@@ -204,6 +225,8 @@ func telegramUserAnswer(root string, chat int64, text string) string {
 		return telegramDXpeditions(root)
 	case "allarme", "allarmi", "rimuovi":
 		return telegramUserWatchEdit(root, user, name, arg)
+	case "impostazioni", "bande", "silenzio", "avvisi", "rapporto", "oggi", "ultimi":
+		return telegramUserPrefs(root, user, name, args)
 	case "scollega":
 		if telegramUnlink(root, chat) {
 			return rich("✅ Chat scollegata. I tuoi allarmi sono stati cancellati.")
