@@ -228,3 +228,16 @@ func TestTelegramUserAlertLimit(t *testing.T) {
 		t.Fatal("il limite orario non ha funzionato")
 	}
 }
+
+func TestTelegramBotName(t *testing.T) {
+	for _, ok := range []string{"DXRegia_IU3WJQ_bot", "mio_bot", "DxBot"} {
+		if !telegramBotName.MatchString(ok) {
+			t.Errorf("%s rifiutato", ok)
+		}
+	}
+	for _, bad := range []string{"", "bot", "1abc_bot", "nome senza bot", "x/../bot", "mio_bot_extra"} {
+		if telegramBotName.MatchString(bad) {
+			t.Errorf("%q accettato", bad)
+		}
+	}
+}

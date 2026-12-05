@@ -4,7 +4,7 @@
   type Command = { Name: string; Description: string; Action: string; Text: string }
   type Report = { Kind: string; Enabled: boolean; Time: string; Days: number[]; OnlyIfNeeded: boolean }
   const weekdays = [['Lu', 1], ['Ma', 2], ['Me', 3], ['Gi', 4], ['Ve', 5], ['Sa', 6], ['Do', 0]] as const
-  type View = { Enabled: boolean; NotifyDown: boolean; NotifyBack: boolean; NotifyRequest: boolean; NotifySummary: boolean; TokenSet: boolean; TokenEnd: string; ChatIDs: number[]; Commands: Command[]; Reports: Report[]; NotifyUpstream: boolean; Watches: string[]; UsersEnabled: boolean; Users: { Call: string; LinkedAt: string; Watches: number }[]; ReportKinds: { Name: string; Description: string; Conditional: boolean }[]; Builtins: { Name: string; Description: string }[]; Actions: Record<string, string> }
+  type View = { Enabled: boolean; NotifyDown: boolean; NotifyBack: boolean; NotifyRequest: boolean; NotifySummary: boolean; TokenSet: boolean; TokenEnd: string; ChatIDs: number[]; Commands: Command[]; Reports: Report[]; NotifyUpstream: boolean; Watches: string[]; UsersEnabled: boolean; BotName: string; Users: { Call: string; LinkedAt: string; Watches: number }[]; ReportKinds: { Name: string; Description: string; Conditional: boolean }[]; Builtins: { Name: string; Description: string }[]; Actions: Record<string, string> }
   let { section }: { section: 'config' | 'comandi' } = $props()
 
   let view = $state<View>()
@@ -18,6 +18,7 @@
   let newWatch = $state('')
   let notifyUpstream = $state(false)
   let usersEnabled = $state(false)
+  let botName = $state('')
   let newChat = $state('')
   let found = $state<{ ID: number; Name: string }[]>([])
   let busy = $state(false)
@@ -37,6 +38,7 @@
       watches = [...view.Watches]
       notifyUpstream = view.NotifyUpstream
       usersEnabled = view.UsersEnabled
+      botName = view.BotName ?? ''
       reports = view.ReportKinds.map(kind => {
         const saved = view!.Reports.find(item => item.Kind === kind.Name)
         return { Kind: kind.Name, Enabled: saved?.Enabled ?? false, Time: saved?.Time ?? '08:00', Days: [...(saved?.Days ?? [])], OnlyIfNeeded: kind.Conditional && (saved?.OnlyIfNeeded ?? true) }
@@ -65,7 +67,7 @@
     busy = true
     message = error = ''
     try {
-      await request('/api/telegram', 'PUT', { Enabled: enabled, Token: token, ChatIDs: chatIDs, Commands: commands, Reports: reports, Watches: watches, NotifyUpstream: notifyUpstream, UsersEnabled: usersEnabled, ...notify }, 8000)
+      await request('/api/telegram', 'PUT', { Enabled: enabled, Token: token, ChatIDs: chatIDs, Commands: commands, Reports: reports, Watches: watches, NotifyUpstream: notifyUpstream, UsersEnabled: usersEnabled, BotName: botName.trim().replace(/^@/, ''), ...notify }, 8000)
       token = ''
       message = 'Salvato.'
       await load()
@@ -200,6 +202,10 @@
           <legend>Utenti del portale</legend>
           <label class="choice"><input type="checkbox" bind:checked={usersEnabled} /> Gli utenti registrati sul nodo possono collegare il proprio Telegram</label>
           <p class="hint">Chi è registrato scrive al bot <code>/collega NOMINATIVO</code>: il nodo manda un codice all'email della registrazione e la chat si collega solo se il codice torna indietro (serve il server di posta). Gli utenti possono solo seguire i propri nominativi (<code>/allarme</code>), cercare spot (<code>/spot</code>) e vedere statistiche, propagazione e spedizioni: non vedono mai i tuoi comandi né i tuoi avvisi. Di ognuno si salvano solo il nominativo, l'identificativo della chat e i suoi allarmi (massimo 10). Spento di default.</p>
+          <label class="field">Nome del bot (per il collegamento nel portale)
+            <input type="text" maxlength="40" spellcheck="false" placeholder="DXRegia_IU3WJQ_bot" bind:value={botName} />
+          </label>
+          <p class="hint">Se lo scrivi, il piè di pagina del portale mostra «Bot Telegram» con il collegamento a t.me/… Compare solo con il bot attivo e gli utenti abilitati.</p>
           {#if usersEnabled && view.Users.length}
             <ul class="users">
               {#each view.Users as user (user.Call)}

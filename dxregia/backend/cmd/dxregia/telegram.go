@@ -37,6 +37,8 @@ type telegramConfig struct {
 	NotifyUpstream bool
 	// UsersEnabled: gli utenti registrati sul nodo possono collegare la propria chat (spento di default).
 	UsersEnabled bool
+	// BotName: nome pubblico del bot (senza @), per il collegamento nel portale.
+	BotName string
 	// Watches: nominativi (o prefissi con *) di cui avvisare appena vengono spottati.
 	Watches []string
 	// Messaggi automatici: ogni rapporto con la sua ora e i suoi giorni.
@@ -64,6 +66,7 @@ var telegramBuiltins = []telegramBuiltin{
 
 var (
 	telegramTokenPattern = regexp.MustCompile(`^\d{6,12}:[A-Za-z0-9_-]{30,50}$`)
+	telegramBotName      = regexp.MustCompile(`(?i)^[a-z][a-z0-9_]{2,28}bot$`)
 	telegramNamePattern  = regexp.MustCompile(`^[a-z0-9_]{1,32}$`)
 	telegramActions      = map[string]string{"text": "Risposta con un testo fisso", "stato": "Stato del nodo", "partner": "Stato dei nodi partner"}
 )
@@ -110,6 +113,9 @@ func (c telegramConfig) validate() error {
 	}
 	if err := validateWatches(c.Watches); err != nil {
 		return err
+	}
+	if c.BotName != "" && !telegramBotName.MatchString(c.BotName) {
+		return errors.New("Il nome del bot ha 5-32 caratteri (lettere, numeri, trattino basso) e finisce con «bot».")
 	}
 	if len(c.Commands) > 30 {
 		return errors.New("Puoi creare al massimo 30 comandi.")
@@ -347,6 +353,7 @@ type telegramView struct {
 	NotifyUpstream bool
 	Watches        []string
 	UsersEnabled   bool
+	BotName        string
 	Users          []telegramUserView
 }
 
@@ -382,7 +389,7 @@ func registerTelegram(ctx context.Context, mux *http.ServeMux, root string, auth
 			return
 		}
 		view := telegramView{Enabled: cfg.Enabled, TokenSet: cfg.Token != "", ChatIDs: cfg.ChatIDs, Commands: cfg.Commands, Builtins: telegramBuiltins, Actions: telegramActions,
-			NotifyDown: cfg.NotifyDown, NotifyBack: cfg.NotifyBack, NotifyRequest: cfg.NotifyRequest, NotifySummary: cfg.NotifySummary, Reports: cfg.Reports, ReportKinds: telegramReportKinds, NotifyUpstream: cfg.NotifyUpstream, Watches: cfg.Watches, UsersEnabled: cfg.UsersEnabled, Users: []telegramUserView{}}
+			NotifyDown: cfg.NotifyDown, NotifyBack: cfg.NotifyBack, NotifyRequest: cfg.NotifyRequest, NotifySummary: cfg.NotifySummary, Reports: cfg.Reports, ReportKinds: telegramReportKinds, NotifyUpstream: cfg.NotifyUpstream, Watches: cfg.Watches, UsersEnabled: cfg.UsersEnabled, BotName: cfg.BotName, Users: []telegramUserView{}}
 		for _, user := range readTelegramUsers(root) {
 			view.Users = append(view.Users, telegramUserView{user.Call, user.LinkedAt, len(user.Watches)})
 		}
@@ -466,6 +473,17 @@ func registerTelegram(ctx context.Context, mux *http.ServeMux, root string, auth
 			}
 		}
 		w.WriteHeader(http.StatusNoContent)
+	})
+	// Pubblico: dice al portale se mostrare il collegamento al bot. Non rivela altro.
+	mux.HandleFunc("GET /api/telegram/bot", func(w http.ResponseWriter, r *http.Request) {
+		cfg, err := readTelegramConfig(root)
+		w.Header().Set("Content-Type", "application/json")
+		w.Header().Set("Cache-Control", "public, max-age=300")
+		name := ""
+		if err == nil && cfg.Enabled && cfg.UsersEnabled && telegramBotName.MatchString(cfg.BotName) {
+			name = cfg.BotName
+		}
+		json.NewEncoder(w).Encode(struct{ Name string }{name})
 	})
 	mux.HandleFunc("DELETE /api/telegram/users/{call}", func(w http.ResponseWriter, r *http.Request) {
 		if !guard(w, r) {

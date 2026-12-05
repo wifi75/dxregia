@@ -2,6 +2,10 @@
 
 All notable changes to DXRegia (the `dxregia/` folder) are recorded here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/). The upstream engine keeps its own history in `Changes`.
 
+## 0.27.1 - 2026-12-05
+
+- Portale: il piè di pagina mostra «Bot Telegram» con il collegamento al bot, se il sysop ha scritto il nome del bot in Telegram › Configurazione › Utenti del portale (con bot attivo e utenti abilitati). Il portale chiede solo il nome pubblico del bot, mai il token.
+
 ## 0.27.0 - 2026-12-05
 
 - Telegram per gli utenti del portale (spento di default, si accende in Telegram › Configurazione › Utenti del portale). Chi è registrato sul nodo scrive al bot `/collega NOMINATIVO`: il nodo spedisce un codice all'email della registrazione e la chat si collega solo se il codice torna indietro con `/codice`. Il collegamento decade se la registrazione viene revocata.

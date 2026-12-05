@@ -180,6 +180,7 @@
   let arrivalDelay = $state<number>()
   let archiveUpdatedAt = 0
   let views = $state<number>()
+  let botName = $state('')
   let visitsOpen = $state(false)
   let visitCountries = $state<{ Code: string; Count: number }[]>()
   async function toggleVisits() {
@@ -350,6 +351,9 @@
     const closePopup = () => { popup = undefined; menu = undefined; visitsOpen = false }
     window.addEventListener('click', closePopup)
     window.addEventListener('keydown', event => { if (event.key === 'Escape') popup = undefined })
+    void fetch('/api/telegram/bot').then(async response => {
+      if (response.ok) botName = (await response.json()).Name ?? ''
+    }).catch(() => {})
     void fetch('/api/visits').then(async response => {
       if (response.ok) views = (await response.json()).Views
     }).catch(() => {})
@@ -621,6 +625,12 @@
           <svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>
           <strong>{khz.format(views)}</strong> {t('visitsShort')}
         </button>
+      {/if}
+      {#if botName}
+        <a class="project" href={'https://t.me/' + botName} target="_blank" rel="noopener noreferrer">
+          <svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 4L3 11l6 2 2 6 3-4 5 4z"/></svg>
+          {t('telegramBot')}
+        </a>
       {/if}
       <a class="project" href="https://github.com/wifi75/dxregia" target="_blank" rel="noopener noreferrer" title={t('projectNote')}>
         <svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 7l-5 5 5 5M16 7l5 5-5 5M14 4l-4 16"/></svg>
