@@ -4,6 +4,8 @@ All notable changes to DXRegia (the `dxregia/` folder) are recorded here. The fo
 
 ## 0.36.1 - 2026-12-06
 
+- Email di conferma in tutte le 6 lingue: dice chiaramente che è una conferma di registrazione, che senza il clic non si registra nulla e che subito dopo arriva la seconda email con i dati e la password scelta dal sistema (il testo vecchio parlava ancora di password scelta da chi si registra).
+- Email meno sospette per i filtri antispam: ogni messaggio ha ora Date, Message-ID con il dominio del mittente e le intestazioni di messaggio automatico (Auto-Submitted, X-Auto-Response-Suppress); il link punta al portale e il testo mostra anche l’indirizzo per intero.
 - Log DXSpider su smartphone: al posto della tabella larga e altissima ogni evento è una scheda compatta di 2-3 righe (ora, categoria, direzione, nominativo con bandiera e messaggio, poi IP e sessione in piccolo), con una barra colorata per categoria.
 
 ## 0.36.0 - 2026-12-06

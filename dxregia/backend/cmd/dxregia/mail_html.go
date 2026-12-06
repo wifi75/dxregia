@@ -1,12 +1,14 @@
 package main
 
 import (
+	"crypto/rand"
 	_ "embed"
 	"encoding/base64"
 	"fmt"
 	"html"
 	"mime"
 	"strings"
+	"time"
 )
 
 // mailContent è un messaggio pronto: oggetto, versione testo e versione HTML.
@@ -208,6 +210,8 @@ func buildMessage(from, to, replyTo string, c mailContent) string {
 	from, to, replyTo = headerSafe(from), headerSafe(to), headerSafe(replyTo)
 	var m strings.Builder
 	fmt.Fprintf(&m, "From: %s\r\nTo: %s\r\n", from, to)
+	// Senza Date e Message-ID i filtri antispam diffidano; le altre due righe dichiarano un messaggio automatico legittimo.
+	fmt.Fprintf(&m, "Date: %s\r\nMessage-ID: %s\r\nAuto-Submitted: auto-generated\r\nX-Auto-Response-Suppress: All\r\n", time.Now().Format(time.RFC1123Z), newMessageID(from))
 	if replyTo != "" {
 		fmt.Fprintf(&m, "Reply-To: %s\r\n", replyTo)
 	}
@@ -220,6 +224,17 @@ func buildMessage(from, to, replyTo string, c mailContent) string {
 	fmt.Fprintf(&m, "--%s--\r\n", related)
 	fmt.Fprintf(&m, "--%s--\r\n", boundary)
 	return m.String()
+}
+
+// newMessageID costruisce un identificatore unico con il dominio dell'indirizzo mittente.
+func newMessageID(from string) string {
+	domain := "dxregia.local"
+	if at := strings.LastIndex(from, "@"); at >= 0 {
+		domain = strings.Trim(from[at+1:], "<> ")
+	}
+	random := make([]byte, 12)
+	_, _ = rand.Read(random)
+	return fmt.Sprintf("<%x.%d@%s>", random, time.Now().UnixNano(), domain)
 }
 
 // ——— Messaggi specifici ———

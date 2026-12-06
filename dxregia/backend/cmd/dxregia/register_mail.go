@@ -14,37 +14,37 @@ type registerTexts struct {
 var registerMailTexts = map[string]registerTexts{
 	"it": {
 		Subject: "Conferma la registrazione su {node}", Title: "Conferma la tua registrazione",
-		Intro:  "Hai chiesto di registrare l’indicativo {call} per inviare spot sul cluster. Conferma che l’email è tua cliccando il pulsante: da quel momento potrai collegarti via Telnet con l’indicativo e la password scelti.",
+		Intro:  "Questa è una email di conferma della registrazione. Hai chiesto di registrare l’indicativo {call} per inviare spot sul cluster. Conferma che l’indirizzo è tuo cliccando il pulsante: finché non confermi non viene registrato nulla. Subito dopo il clic riceverai una seconda email con i dati di collegamento e la password, scelta dal sistema.",
 		Button: "Conferma la registrazione", Expiry: "Il link vale 24 ore e si usa una sola volta.",
 		Ignore: "Se non sei stato tu, ignora questo messaggio: senza la conferma non viene registrato nulla.",
 	},
 	"en": {
 		Subject: "Confirm your registration on {node}", Title: "Confirm your registration",
-		Intro:  "You asked to register the callsign {call} so you can send spots on the cluster. Confirm the email is yours by clicking the button: from then on you can connect by Telnet with that callsign and the password you chose.",
+		Intro:  "This is a registration confirmation email. You asked to register the callsign {call} so you can send spots on the cluster. Confirm the address is yours by clicking the button: nothing is registered until you do. Right after the click you will receive a second email with your connection details and the password, chosen by the system.",
 		Button: "Confirm registration", Expiry: "The link is valid for 24 hours and works once.",
 		Ignore: "If it was not you, ignore this message: nothing is registered without the confirmation.",
 	},
 	"es": {
 		Subject: "Confirma tu registro en {node}", Title: "Confirma tu registro",
-		Intro:  "Has pedido registrar el indicativo {call} para enviar spots en el clúster. Confirma que el correo es tuyo pulsando el botón: desde ese momento podrás conectarte por Telnet con ese indicativo y la contraseña elegida.",
+		Intro:  "Este es un correo de confirmación de registro. Has pedido registrar el indicativo {call} para enviar spots en el clúster. Confirma que la dirección es tuya pulsando el botón: hasta que confirmes no se registra nada. Justo después recibirás un segundo correo con los datos de conexión y la contraseña, elegida por el sistema.",
 		Button: "Confirmar el registro", Expiry: "El enlace vale 24 horas y se usa una sola vez.",
 		Ignore: "Si no has sido tú, ignora este mensaje: sin la confirmación no se registra nada.",
 	},
 	"de": {
 		Subject: "Bestätige deine Registrierung auf {node}", Title: "Bestätige deine Registrierung",
-		Intro:  "Du hast darum gebeten, das Rufzeichen {call} zu registrieren, um Spots im Cluster zu senden. Bestätige mit einem Klick auf den Button, dass die E-Mail dir gehört: Danach kannst du dich per Telnet mit diesem Rufzeichen und dem gewählten Passwort verbinden.",
+		Intro:  "Dies ist eine E-Mail zur Bestätigung der Registrierung. Du hast darum gebeten, das Rufzeichen {call} zu registrieren, um Spots im Cluster zu senden. Bestätige mit einem Klick auf den Button, dass die Adresse dir gehört: Bis dahin wird nichts registriert. Direkt danach erhältst du eine zweite E-Mail mit den Verbindungsdaten und dem vom System gewählten Passwort.",
 		Button: "Registrierung bestätigen", Expiry: "Der Link gilt 24 Stunden und nur einmal.",
 		Ignore: "Wenn du das nicht warst, ignoriere diese Nachricht: Ohne Bestätigung wird nichts registriert.",
 	},
 	"fr": {
 		Subject: "Confirmez votre inscription sur {node}", Title: "Confirmez votre inscription",
-		Intro:  "Vous avez demandé d’enregistrer l’indicatif {call} pour envoyer des spots sur le cluster. Confirmez que l’adresse e-mail est la vôtre en cliquant sur le bouton : vous pourrez ensuite vous connecter en Telnet avec cet indicatif et le mot de passe choisi.",
+		Intro:  "Ceci est un e-mail de confirmation d’inscription. Vous avez demandé d’enregistrer l’indicatif {call} pour envoyer des spots sur le cluster. Confirmez que l’adresse est la vôtre en cliquant sur le bouton : tant que vous ne confirmez pas, rien n’est enregistré. Juste après, vous recevrez un second e-mail avec vos données de connexion et le mot de passe choisi par le système.",
 		Button: "Confirmer l’inscription", Expiry: "Le lien est valable 24 heures et ne sert qu’une fois.",
 		Ignore: "Si ce n’était pas vous, ignorez ce message : sans confirmation, rien n’est enregistré.",
 	},
 	"pt": {
 		Subject: "Confirme o seu registo em {node}", Title: "Confirme o seu registo",
-		Intro:  "Pediu para registar o indicativo {call} para enviar spots no cluster. Confirme que o email é seu clicando no botão: a partir daí poderá ligar-se por Telnet com esse indicativo e a palavra-passe escolhida.",
+		Intro:  "Este é um email de confirmação de registo. Pediu para registar o indicativo {call} para enviar spots no cluster. Confirme que o endereço é seu clicando no botão: enquanto não confirmar, nada é registado. Logo a seguir receberá um segundo email com os dados de ligação e a palavra-passe, escolhida pelo sistema.",
 		Button: "Confirmar o registo", Expiry: "A ligação vale 24 horas e só pode ser usada uma vez.",
 		Ignore: "Se não foi você, ignore esta mensagem: sem a confirmação nada é registado.",
 	},
