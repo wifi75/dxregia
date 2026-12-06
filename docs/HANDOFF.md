@@ -772,6 +772,7 @@ Limiti: nulla provato dal vivo (registrazione vera, email, file connect, menu de
 - Limiti: per CC Cluster e AR-Cluster non c'è un file di configurazione (formato non documentato). Il file JS principale è unico da circa 780 KB: da spezzare.
 - Prossimo passo: provare dal vivo registrazione, recupero e visite; aggiornare i testi «Hint» con i vecchi nomi del menu; controllare «Utenti web» in `/status`.
 
+- 0.37.7: `GET /api/visits/diagnosis` (sysop) mostra database Paesi, indirizzo visto, intestazioni e ultime 5 visite non risolte (`traffic.lastMiss`, solo in memoria). Prossimo passo: leggere il risultato dal vivo e correggere l'inoltro dell'indirizzo.
 - 0.37.6: il contatore visite è un link/popup solo se `/api/visits/countries` ha dati; altrimenti numero semplice. Causa radice (Paesi non risolti dietro proxy) ancora da verificare sul server.
 - 0.37.5: `notifyTelegramRegistration` (kind `registration`, campo `MuteRegistration` = acceso di fabbrica) chiamato alla conferma «Registrato»; test `tg_registration_test.go`. Popup visite per Stato: sempre nota neutra.
 - 0.37.3/0.37.4: modulo Contatti con scelta in evidenza del programma del nodo (`Software` in `contactInput`, mostrato nella richiesta); l'email al partner NON cambia ancora in base al programma. Testo «Collega il tuo nodo a questo cluster».

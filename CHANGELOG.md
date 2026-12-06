@@ -2,6 +2,10 @@
 
 All notable changes to DXRegia (the `dxregia/` folder) are recorded here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/). The upstream engine keeps its own history in `Changes`.
 
+## 0.37.7 - 2026-12-06
+
+- Visite per Stato: pagina di diagnosi per il sysop `/api/visits/diagnosis` (da aperta con il login sysop): dice se il database dei Paesi c'è, quale indirizzo vede il portale per te e le ultime 5 visite senza Paese con le intestazioni del proxy.
+
 ## 0.37.6 - 2026-12-06
 
 - Visite: se non ci sono dati per Stato il contatore resta un semplice numero e non apre più nessun popup; i dati si caricano in anticipo.

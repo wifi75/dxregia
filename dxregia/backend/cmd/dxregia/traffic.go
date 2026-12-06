@@ -46,6 +46,7 @@ type traffic struct {
 	salt      [16]byte
 	seen      map[string]map[[16]byte]struct{} // visitatori già contati oggi, solo in memoria
 	geo       *maxminddb.Reader
+	lastMiss  []map[string]string // ultime visite senza Paese: come arrivano (solo per la diagnosi del sysop, in memoria)
 	geoTry    time.Time // ultimo tentativo di aprire il database dei Paesi
 }
 
@@ -105,6 +106,27 @@ func registerTraffic(mux *http.ServeMux, root string, auth *sysopAuth) (*traffic
 		mux.HandleFunc("POST /api/visits/heartbeat", t.heartbeat)
 	}
 	if auth != nil {
+		// Diagnosi dei Paesi delle visite: database presente, indirizzo di chi chiede e ultime visite non riconosciute.
+		mux.HandleFunc("GET /api/visits/diagnosis", func(w http.ResponseWriter, r *http.Request) {
+			if !auth.allowed(r) {
+				http.Error(w, "Accesso sysop richiesto.", http.StatusUnauthorized)
+				return
+			}
+			t.mu.Lock()
+			defer t.mu.Unlock()
+			t.openGeo(time.Now())
+			mine := statsIP(r)
+			w.Header().Set("Content-Type", "application/json; charset=utf-8")
+			w.Header().Set("Cache-Control", "no-store")
+			enc := json.NewEncoder(w)
+			enc.SetIndent("", "  ")
+			enc.Encode(map[string]any{"DatabasePaesi": t.geo != nil, "IlTuoIndirizzoVisto": mine, "IlTuoPaese": func() string {
+				if t.geo == nil {
+					return ""
+				}
+				return accessCountry(t.geo, mine)
+			}(), "RemoteAddr": r.RemoteAddr, "X-Forwarded-For": strings.Join(r.Header.Values("X-Forwarded-For"), " | "), "X-Real-IP": r.Header.Get("X-Real-IP"), "UltimeVisiteSenzaPaese": t.lastMiss})
+		})
 		mux.HandleFunc("GET /api/traffic", func(w http.ResponseWriter, r *http.Request) {
 			if !auth.allowed(r) {
 				http.Error(w, "Accesso sysop richiesto.", http.StatusUnauthorized)
@@ -257,6 +279,7 @@ func (t *traffic) countAudience(day *trafficDay, r *http.Request, now time.Time,
 			day.Countries[code]++
 		} else {
 			day.NoCountry++
+			t.noteMiss(r, host)
 		}
 	}
 	sum := sha256.Sum256([]byte(string(t.salt[:]) + "|" + host + "|" + r.UserAgent() + "|" + date))
@@ -273,6 +296,15 @@ func (t *traffic) countAudience(day *trafficDay, r *http.Request, now time.Time,
 	if _, known := t.seen[date][id]; !known && len(t.seen[date]) < 100000 {
 		t.seen[date][id] = struct{}{}
 		day.Visitors++
+	}
+}
+
+// noteMiss ricorda come è arrivata una visita senza Paese (porta, intestazioni del proxy, indirizzo scelto): niente cookie né dati personali oltre all'indirizzo, solo in memoria e solo per il sysop.
+func (t *traffic) noteMiss(r *http.Request, chosen string) {
+	sample := map[string]string{"Scelto": chosen, "RemoteAddr": r.RemoteAddr, "X-Forwarded-For": strings.Join(r.Header.Values("X-Forwarded-For"), " | "), "X-Real-IP": r.Header.Get("X-Real-IP"), "CF-Connecting-IP": r.Header.Get("CF-Connecting-IP"), "Forwarded": r.Header.Get("Forwarded")}
+	t.lastMiss = append(t.lastMiss, sample)
+	if len(t.lastMiss) > 5 {
+		t.lastMiss = t.lastMiss[len(t.lastMiss)-5:]
 	}
 }
 
