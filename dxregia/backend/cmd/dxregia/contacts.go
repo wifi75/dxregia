@@ -34,6 +34,7 @@ type contactRequest struct {
 	ReceivedAt time.Time
 	MailStatus string
 	Auto       bool `json:",omitempty"`
+	Handled    bool `json:",omitempty"` // il sysop l'ha evasa (segnata a mano)
 }
 
 // contactReply è la risposta al modulo: se la configurazione automatica è partita contiene la scheda di collegamento.
@@ -217,6 +218,34 @@ func registerContacts(ctx context.Context, mux *http.ServeMux, root string, auth
 			return
 		}
 		requests = remaining
+		w.WriteHeader(http.StatusNoContent)
+	})
+	mux.HandleFunc("PUT /api/contact-requests/{id}/handled", func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Cache-Control", "no-store")
+		if !auth.allowed(r) {
+			http.Error(w, "Accesso sysop richiesto.", http.StatusUnauthorized)
+			return
+		}
+		var input struct{ Handled bool }
+		if json.NewDecoder(http.MaxBytesReader(w, r.Body, 256)).Decode(&input) != nil {
+			http.Error(w, "Richiesta non valida.", http.StatusBadRequest)
+			return
+		}
+		id := r.PathValue("id")
+		lock.Lock()
+		defer lock.Unlock()
+		at := slices.IndexFunc(requests, func(item contactRequest) bool { return item.ID == id })
+		if at < 0 {
+			http.Error(w, "Richiesta non trovata.", http.StatusNotFound)
+			return
+		}
+		updated := slices.Clone(requests)
+		updated[at].Handled = input.Handled
+		if err := saveContacts(path, updated); err != nil {
+			http.Error(w, "Impossibile salvare.", http.StatusInternalServerError)
+			return
+		}
+		requests = updated
 		w.WriteHeader(http.StatusNoContent)
 	})
 	mux.HandleFunc("GET /api/contact-requests", func(w http.ResponseWriter, r *http.Request) {

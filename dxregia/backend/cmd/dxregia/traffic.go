@@ -27,6 +27,7 @@ type trafficDay struct {
 	Languages map[string]uint64 `json:",omitempty"`
 	Devices   map[string]uint64 `json:",omitempty"`
 	Hours     []uint64          `json:",omitempty"` // 24 fasce orarie UTC
+	NoCountry uint64            `json:",omitempty"` // visite di cui non si è riconosciuto il Paese (indirizzo del proxy, privato o non nel database)
 	Countries map[string]uint64 `json:",omitempty"` // visite per Stato (codice ISO), dall'indirizzo del visitatore: l'indirizzo non si salva
 }
 
@@ -43,8 +44,8 @@ type traffic struct {
 	nextSweep time.Time
 	salt      [16]byte
 	seen      map[string]map[[16]byte]struct{} // visitatori già contati oggi, solo in memoria
-	geoOnce   sync.Once
 	geo       *maxminddb.Reader
+	geoTry    time.Time // ultimo tentativo di aprire il database dei Paesi
 }
 
 func registerTraffic(mux *http.ServeMux, root string, auth *sysopAuth) (*traffic, error) {
@@ -78,7 +79,10 @@ func registerTraffic(mux *http.ServeMux, root string, auth *sysopAuth) (*traffic
 		t.mu.Lock()
 		defer t.mu.Unlock()
 		total := make(map[string]uint64)
+		var unknown uint64
+		t.openGeo(time.Now())
 		for _, day := range t.data.Days {
+			unknown += day.NoCountry
 			for code, n := range day.Countries {
 				total[code] += n
 			}
@@ -94,7 +98,7 @@ func registerTraffic(mux *http.ServeMux, root string, auth *sysopAuth) (*traffic
 		sort.Slice(rows, func(i, j int) bool { return rows[i].Count > rows[j].Count || rows[i].Count == rows[j].Count && rows[i].Code < rows[j].Code })
 		w.Header().Set("Content-Type", "application/json")
 		w.Header().Set("Cache-Control", "no-store")
-		json.NewEncoder(w).Encode(map[string]any{"Views": t.data.Views, "Days": len(t.data.Days), "Countries": rows})
+		json.NewEncoder(w).Encode(map[string]any{"Views": t.data.Views, "Days": len(t.data.Days), "Countries": rows, "Geo": t.geo != nil, "NoCountry": unknown})
 	})
 	if root != "" {
 		mux.HandleFunc("POST /api/visits/heartbeat", t.heartbeat)
@@ -243,19 +247,15 @@ func (t *traffic) countAudience(day *trafficDay, r *http.Request, now time.Time,
 		return
 	}
 	host, _ := clientIP(r)
-	t.geoOnce.Do(func() {
-		if t.path != "" {
-			if db, err := maxminddb.Open(filepath.Join(filepath.Dir(t.path), "dbip-country.mmdb")); err == nil {
-				t.geo = db
-			}
-		}
-	})
+	t.openGeo(now)
 	if t.geo != nil {
 		if code := accessCountry(t.geo, host); code != "" {
 			if day.Countries == nil {
 				day.Countries = make(map[string]uint64)
 			}
 			day.Countries[code]++
+		} else {
+			day.NoCountry++
 		}
 	}
 	sum := sha256.Sum256([]byte(string(t.salt[:]) + "|" + host + "|" + r.UserAgent() + "|" + date))
@@ -272,6 +272,17 @@ func (t *traffic) countAudience(day *trafficDay, r *http.Request, now time.Time,
 	if _, known := t.seen[date][id]; !known && len(t.seen[date]) < 100000 {
 		t.seen[date][id] = struct{}{}
 		day.Visitors++
+	}
+}
+
+// openGeo apre il database dei Paesi; se manca (o arriva dopo) riprova al massimo una volta al minuto.
+func (t *traffic) openGeo(now time.Time) {
+	if t.geo != nil || t.path == "" || now.Sub(t.geoTry) < time.Minute {
+		return
+	}
+	t.geoTry = now
+	if db, err := maxminddb.Open(filepath.Join(filepath.Dir(t.path), "dbip-country.mmdb")); err == nil {
+		t.geo = db
 	}
 }
 

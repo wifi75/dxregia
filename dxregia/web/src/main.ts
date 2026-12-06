@@ -17,6 +17,13 @@ window.fetch = async (...args: Parameters<typeof fetch>) => {
   }
   return response
 }
+// Gli aggiornamenti periodici (da 5 secondi in su) si fermano quando la scheda è in secondo piano o il telefono è bloccato:
+// niente richieste inutili al nodo e meno batteria. Gli orologi al secondo continuano e al ritorno tutto riparte da solo.
+const nativeInterval = window.setInterval.bind(window)
+window.setInterval = ((handler: TimerHandler, delay?: number, ...args: unknown[]) => {
+  if (typeof handler !== 'function' || delay === undefined || delay < 5000) return nativeInterval(handler, delay, ...args)
+  return nativeInterval(() => { if (!document.hidden) handler(...args) }, delay)
+}) as typeof window.setInterval
 // Dopo un aggiornamento i nomi dei file cambiano: un browser con la pagina vecchia non trova più la parte richiesta.
 // Si ricarica una sola volta per prendere la versione nuova.
 window.addEventListener('vite:preloadError', () => {

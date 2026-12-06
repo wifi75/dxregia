@@ -2,6 +2,14 @@
 
 All notable changes to DXRegia (the `dxregia/` folder) are recorded here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/). The upstream engine keeps its own history in `Changes`.
 
+## 0.36.2 - 2026-12-06
+
+- Piè di pagina su una sola riga, centrato, uguale in tutte le pagine (portale e pannello); il contatore visite è un link come gli altri, non un pulsante.
+- Visite per Stato: se il conteggio è vuoto la finestra dice il motivo (database dei Paesi mancante, oppure indirizzo dei visitatori non riconoscibile dietro un proxy), e il database si cerca di nuovo ogni minuto invece che solo all’avvio.
+- Accessi al nodo: la pagina non resta più bloccata su «Caricamento…». Il log del mese si legge senza creare una stringa per ogni riga, il risultato vale 20 secondi e dopo 25 secondi senza risposta compare un messaggio.
+- Richieste dal portale: ogni richiesta ha uno stato chiaro (Da evadere, In configurazione automatica, Evasa, Evasa · partner collegato), filtri Tutte/Da evadere/Evase e il tasto «Segna come evasa».
+- Prestazioni: gli aggiornamenti periodici da 5 secondi in su si fermano quando la scheda è in secondo piano o il telefono è bloccato.
+
 ## 0.36.1 - 2026-12-06
 
 - Email di conferma in tutte le 6 lingue: dice chiaramente che è una conferma di registrazione, che senza il clic non si registra nulla e che subito dopo arriva la seconda email con i dati e la password scelta dal sistema (il testo vecchio parlava ancora di password scelta da chi si registra).

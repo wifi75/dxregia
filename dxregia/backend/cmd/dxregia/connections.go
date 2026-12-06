@@ -2,6 +2,7 @@ package main
 
 import (
 	"bufio"
+	"bytes"
 	"encoding/json"
 	"fmt"
 	"net"
@@ -12,6 +13,7 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/oschwald/maxminddb-golang"
@@ -39,6 +41,16 @@ type accessCaller struct {
 	Host    string
 	Country string `json:",omitempty"`
 }
+
+type cachedAccess struct {
+	at   time.Time
+	data []byte
+}
+
+var accessCache = struct {
+	sync.Mutex
+	body map[int]cachedAccess
+}{body: map[int]cachedAccess{}}
 
 var (
 	accessConnect    = regexp.MustCompile(`^([A-Z0-9/-]{3,16}) connected from (\S+)`)
@@ -137,9 +149,10 @@ func readAccessLines(root string, days int, now time.Time) []string {
 		scanner := bufio.NewScanner(file)
 		scanner.Buffer(make([]byte, 64*1024), 1<<20)
 		for scanner.Scan() {
-			text := scanner.Text()
-			if strings.Contains(text, "onnected") && (strings.Contains(text, "^DXCommand^") || strings.Contains(text, "^DXProt^")) {
-				lines = append(lines, text)
+			// Si lavora sui byte: il log del mese è enorme e quasi tutte le righe non servono, così non si crea una stringa per ognuna.
+			raw := scanner.Bytes()
+			if bytes.Contains(raw, []byte("onnected")) && (bytes.Contains(raw, []byte("^DXCommand^")) || bytes.Contains(raw, []byte("^DXProt^"))) {
+				lines = append(lines, string(raw))
 			}
 		}
 		file.Close()
@@ -162,6 +175,16 @@ func registerConnections(mux *http.ServeMux, root string, auth *sysopAuth) {
 			days = 7
 		}
 		now := time.Now()
+		// Il calcolo rilegge il log del mese: lo stesso risultato vale 20 secondi, così più clic o più sysop non lo ripetono.
+		accessCache.Lock()
+		if cached, ok := accessCache.body[days]; ok && now.Sub(cached.at) < 20*time.Second {
+			body := cached.data
+			accessCache.Unlock()
+			w.Header().Set("Content-Type", "application/json")
+			w.Write(body)
+			return
+		}
+		accessCache.Unlock()
 		snapshot := readPresence(filepath.Join(root, "local_data", "dxregia-presence.json"))
 		live := map[string]bool{}
 		for _, channel := range snapshot.Channels {
@@ -202,8 +225,16 @@ func registerConnections(mux *http.ServeMux, root string, auth *sysopAuth) {
 				callers[i].Country = countryFor(callers[i].Host)
 			}
 		}
+		body, err := json.Marshal(map[string]any{"Days": days, "Sessions": sessions, "Callers": callers})
+		if err != nil {
+			http.Error(w, "Errore interno.", http.StatusInternalServerError)
+			return
+		}
+		accessCache.Lock()
+		accessCache.body[days] = cachedAccess{at: now, data: body}
+		accessCache.Unlock()
 		w.Header().Set("Content-Type", "application/json")
-		json.NewEncoder(w).Encode(map[string]any{"Days": days, "Sessions": sessions, "Callers": callers})
+		w.Write(body)
 	})
 }
 

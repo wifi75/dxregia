@@ -32,14 +32,15 @@
 
   async function load() {
     status = ''
+    loaded = false
     try {
-      const response = await fetch('/api/connections?days=' + days, { cache: 'no-store' })
+      const response = await fetch('/api/connections?days=' + days, { cache: 'no-store', signal: AbortSignal.timeout(25000) })
       if (!response.ok) throw new Error()
       const data = await response.json()
       sessions = data.Sessions
       callers = data.Callers
     } catch {
-      status = 'Impossibile leggere lo storico degli accessi.'
+      status = 'Il nodo non ha risposto in tempo: riprova con «Aggiorna» o scegli un periodo più breve.'
     } finally {
       loaded = true
     }

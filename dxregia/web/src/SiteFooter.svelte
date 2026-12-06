@@ -8,12 +8,17 @@
   let botName = $state('')
   let visitsOpen = $state(false)
   let visitCountries = $state<{ Code: string; Count: number }[]>()
+  let visitGeo = $state(true)
+  let visitUnknown = $state(0)
   async function toggleVisits() {
     visitsOpen = !visitsOpen
     if (!visitsOpen || visitCountries) return
     try {
       const response = await fetch('/api/visits/countries', { cache: 'no-store', signal: AbortSignal.timeout(8000) })
-      visitCountries = response.ok ? (await response.json()).Countries ?? [] : []
+      const data = response.ok ? await response.json() : {}
+      visitCountries = data.Countries ?? []
+      visitGeo = data.Geo !== false
+      visitUnknown = data.NoCountry ?? 0
     } catch { visitCountries = [] }
   }
   const countryName = (code: string) => {
@@ -51,7 +56,7 @@
     </div>
     <div class="foot-side">
       {#if views !== undefined}
-        <button type="button" class="stat visits-btn secondary" aria-expanded={visitsOpen} title={t('visitsCountries')} onclick={event => { event.stopPropagation(); void toggleVisits() }}>
+        <button type="button" class="project visits-link" aria-expanded={visitsOpen} title={t('visitsCountries')} onclick={event => { event.stopPropagation(); void toggleVisits() }}>
           <svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>
           <strong>{khz.format(views)}</strong> {t('visitsShort')}
         </button>
@@ -76,7 +81,7 @@
       {#if visitCountries === undefined}
         <p>{t('loading')}</p>
       {:else if visitCountries.length === 0}
-        <p>{t('visitsCountriesEmpty')}</p>
+        <p>{!visitGeo ? t('visitsNoGeo') : visitUnknown > 0 ? t('visitsNoIp') : t('visitsCountriesEmpty')}</p>
       {:else}
         <ul>
           {#each visitCountries.slice(0, 40) as row (row.Code)}
@@ -93,21 +98,23 @@
 {/if}
 
 <style>
-  .foot { position: relative; display: flex; flex-wrap: nowrap; align-items: center; justify-content: space-between; gap: 10px 24px; margin: 0 auto; flex: none; padding: 10px 22px; width: 100%; max-width: none; box-sizing: border-box; border: 1px solid #b9cbd9; border-radius: 14px; background: #ffffffc4; backdrop-filter: blur(10px); color: #274760; font-size: .88rem; }
-  .foot-brand { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 16px; white-space: nowrap; }
+  .foot { position: relative; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px 22px; margin: 0 auto; flex: none; padding: 10px 22px; width: 100%; max-width: none; box-sizing: border-box; border: 1px solid #b9cbd9; border-radius: 14px; background: #ffffffc4; backdrop-filter: blur(10px); color: #274760; font-size: .88rem; }
+  .foot-brand { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: center; gap: 6px 16px; white-space: nowrap; }
   .foot-name { font-size: 1.15rem; font-weight: 800; color: #143a60; letter-spacing: .01em; }
   .foot-name span { margin-left: 4px; padding: 1px 8px; border-radius: 999px; background: #dcecf8; color: #1d5d8c; font-size: .78rem; font-weight: 700; vertical-align: 2px; }
   .foot-by { color: #3a566c; }
-  .foot-derived { flex-basis: 100%; color: #3a566c; font-size: .8rem; }
+  .foot-derived { flex-basis: auto; color: #3a566c; font-size: .8rem; }
   .foot-derived strong { color: #143a60; }
   .foot-by b { color: #143a60; font-weight: 800; }
-  .foot-side { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 18px; }
-  .stat, .project { display: inline-flex; align-items: center; gap: 7px; white-space: nowrap; }
-  .stat strong { font-variant-numeric: tabular-nums; color: #143a60; font-weight: 800; }
-  .visits-btn { min-height: 34px; padding: 0 12px; font-size: .88rem; }
+  .foot-side { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px 18px; }
+  .project { display: inline-flex; align-items: center; gap: 7px; white-space: nowrap; }
+  .visits-link strong { font-variant-numeric: tabular-nums; color: #143a60; font-weight: 800; }
+  .visits-link { background: none; border: 0; box-shadow: none; min-height: 0; margin: 0; padding: 0; font: inherit; cursor: pointer; }
+  .visits-link strong { color: inherit; }
+  .visits-link:hover:not(:disabled) { background: none; transform: none; filter: none; text-decoration: underline; }
   .engine-link { color: inherit; text-decoration: none; }
   .engine-link:hover, .engine-link:focus-visible { text-decoration: underline; }
-  .stat svg, .project svg { color: #3a82c0; }
+  .project svg { color: #3a82c0; }
   .project { color: #175c82; font-weight: 650; text-decoration: none; }
   .project:hover { text-decoration: underline; }
   .visits-backdrop { position: fixed; inset: 0; z-index: 200; display: grid; place-items: center; padding: 16px; background: #0f283d73; }

@@ -5,12 +5,42 @@
   import { onMount } from 'svelte'
   export type ContactRequest = {
     ID: string; Kind: string; Call: string; Name: string; Contact: string; Email: string;
-    Host: string; Port: number; Message: string; MailStatus: string; ReceivedAt: string; Country?: string; Lang?: string; Auto?: boolean
+    Host: string; Port: number; Message: string; MailStatus: string; ReceivedAt: string; Country?: string; Lang?: string; Auto?: boolean; Handled?: boolean
   }
+  type Partner = { Call: string; Connection?: string }
 
   let { onDraft }: { onDraft: (request: ContactRequest) => void } = $props()
   let requests = $state<ContactRequest[]>()
   let failed = $state(false)
+  let partners = $state<Partner[]>([])
+  let filter = $state<'all' | 'open' | 'done'>('all')
+  // Evasa = segnata dal sysop, oppure c'è già la scheda del partner con lo stesso nominativo.
+  function statusOf(request: ContactRequest): { done: boolean; text: string } {
+    if (request.Handled) return { done: true, text: 'Evasa' }
+    if (request.Kind === 'partner') {
+      const found = partners.find(item => item.Call.toUpperCase() === request.Call.toUpperCase())
+      if (found) return { done: true, text: found.Connection === 'Collegato' ? 'Evasa · partner collegato' : 'Evasa · partner configurato' }
+      if (request.Auto) return { done: false, text: 'In configurazione automatica' }
+    }
+    return { done: false, text: 'Da evadere' }
+  }
+  const counts = $derived({ open: (requests ?? []).filter(item => !statusOf(item).done).length, done: (requests ?? []).filter(item => statusOf(item).done).length })
+  const shown = $derived((requests ?? []).filter(item => filter === 'all' || (filter === 'done') === statusOf(item).done))
+  async function mark(request: ContactRequest, handled: boolean) {
+    try {
+      const response = await fetch('/api/contact-requests/' + encodeURIComponent(request.ID) + '/handled', {
+        method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ Handled: handled }),
+      })
+      if (!response.ok) { autoError = (await response.text()).trim(); return }
+      requests = (requests ?? []).map(item => item.ID === request.ID ? { ...item, Handled: handled } : item)
+    } catch { autoError = 'Impossibile salvare lo stato.' }
+  }
+  async function loadPartners() {
+    try {
+      const response = await fetch('/api/partners', { cache: 'no-store' })
+      if (response.ok) { const rows = await response.json(); if (Array.isArray(rows)) partners = rows }
+    } catch { /* senza elenco partner resta lo stato segnato a mano */ }
+  }
   const date = new Intl.DateTimeFormat('it-IT', { dateStyle: 'short', timeStyle: 'short' })
   const languageNames: Record<string, string> = { it: 'Italiano', en: 'English', es: 'Español', de: 'Deutsch', fr: 'Français', pt: 'Português' }
   function country(code?: string) {
@@ -61,7 +91,7 @@
       failed = true
     }
   }
-  onMount(() => { void refresh(); void loadAuto() })
+  onMount(() => { void refresh(); void loadAuto(); void loadPartners() })
 </script>
 
 <section class="glass-panel" aria-labelledby="requests-title">
@@ -78,9 +108,15 @@
   {/if}
   {#if failed}<p role="status">Richieste non disponibili.</p>
   {:else if requests?.length}
-    {#each requests as request (request.ID)}
-      <details>
-        <summary>{request.Call} · {request.Kind === 'partner' ? 'Peering' : 'Messaggio'} · {date.format(new Date(request.ReceivedAt))}</summary>
+    <div class="tabs" role="group" aria-label="Filtro richieste">
+      <button type="button" class:on={filter === 'all'} onclick={() => filter = 'all'}>Tutte ({requests.length})</button>
+      <button type="button" class:on={filter === 'open'} onclick={() => filter = 'open'}>Da evadere ({counts.open})</button>
+      <button type="button" class:on={filter === 'done'} onclick={() => filter = 'done'}>Evase ({counts.done})</button>
+    </div>
+    {#each shown as request (request.ID)}
+      {@const st = statusOf(request)}
+      <details class:done={st.done}>
+        <summary><span class="badge" class:ok={st.done}>{st.text}</span> {request.Call} · {request.Kind === 'partner' ? 'Peering' : 'Messaggio'} · {date.format(new Date(request.ReceivedAt))}</summary>
         <p>{request.Contact || 'Referente non indicato'} · <a href={'mailto:' + request.Email}>{request.Email}</a></p>
         {#if request.Auto}<p class="auto-tag">Richiesta accodata per la configurazione automatica. Controlla l’esito in Nodi partner e nello Storico email partner.</p>{/if}
         <p>Paese: {country(request.Country)} · Rispondi in: <strong>{languageNames[request.Lang ?? ''] ?? 'English'}</strong></p>
@@ -90,6 +126,11 @@
         <div class="row-actions">
           {#if request.Kind === 'partner'}
             <button type="button" onclick={() => onDraft(request)}>Prepara scheda partner</button>
+          {/if}
+          {#if request.Handled}
+            <button class="secondary" type="button" onclick={() => mark(request, false)}>Segna da evadere</button>
+          {:else if !st.done}
+            <button type="button" onclick={() => mark(request, true)}>Segna come evasa</button>
           {/if}
           <button class="secondary" type="button" onclick={() => remove(request)}>Elimina richiesta</button>
         </div>
@@ -113,6 +154,12 @@
   h2 { margin: 0; font-size: 1.15rem; }
   details { border-top: 1px solid #d7dfe7; padding: 8px 0; }
   summary { cursor: pointer; font-weight: 650; }
+  .tabs { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0 6px; }
+  .tabs button { min-height: 34px; margin: 0; padding: 0 12px; font-size: .88rem; background: #e3ecf4; color: #143a60; border: 1px solid #b9ccdb; box-shadow: none; }
+  .tabs button.on { background: #143a60; color: #fff; }
+  .badge { display: inline-block; margin-right: 6px; padding: 1px 9px; border-radius: 999px; background: #fdf0e0; color: #8a4b00; font-size: .75rem; font-weight: 800; }
+  .badge.ok { background: #e1f4ea; color: #167b50; }
+  details.done > summary { color: #5b6e80; font-weight: 600; }
   .message { white-space: pre-wrap; overflow-wrap: anywhere; }
 
   :focus-visible { outline: 2px solid #214e80; outline-offset: 2px; }
