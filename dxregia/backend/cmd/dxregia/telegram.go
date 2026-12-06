@@ -33,6 +33,8 @@ type telegramConfig struct {
 	Commands []telegramCommand
 	// Avvisi del nodo: si aggiungono a quelli per email, ciascuno col suo interruttore.
 	NotifyDown, NotifyBack, NotifyRequest, NotifySummary bool
+	// MuteRegistration: spegne l'avviso «nuova registrazione utente» (acceso di fabbrica, quindi si salva lo spegnimento).
+	MuteRegistration bool
 	// NotifyUpstream: avviso immediato quando EA3CV pubblica novità sul ramo mojo.
 	NotifyUpstream bool
 	// UsersEnabled: gli utenti registrati sul nodo possono collegare la propria chat (spento di default).
@@ -373,6 +375,7 @@ type telegramView struct {
 	Reports                                              []telegramReport
 	ReportKinds                                          []telegramKind
 	NotifyUpstream                                       bool
+	MuteRegistration                                     bool
 	Watches                                              []string
 	UsersEnabled                                         bool
 	BotName                                              string
@@ -414,7 +417,7 @@ func registerTelegram(ctx context.Context, mux *http.ServeMux, root string, auth
 			return
 		}
 		view := telegramView{Enabled: cfg.Enabled, TokenSet: cfg.Token != "", ChatIDs: cfg.ChatIDs, Commands: cfg.Commands, Builtins: telegramBuiltins, Actions: telegramActions,
-			NotifyDown: cfg.NotifyDown, NotifyBack: cfg.NotifyBack, NotifyRequest: cfg.NotifyRequest, NotifySummary: cfg.NotifySummary, Reports: cfg.Reports, ReportKinds: telegramReportKinds, NotifyUpstream: cfg.NotifyUpstream, Watches: cfg.Watches, UsersEnabled: cfg.UsersEnabled, BotName: cfg.BotName, UserCommands: cfg.UserCommands, UserCommandList: userCommandViews(), Users: []telegramUserView{}}
+			NotifyDown: cfg.NotifyDown, NotifyBack: cfg.NotifyBack, NotifyRequest: cfg.NotifyRequest, NotifySummary: cfg.NotifySummary, MuteRegistration: cfg.MuteRegistration, Reports: cfg.Reports, ReportKinds: telegramReportKinds, NotifyUpstream: cfg.NotifyUpstream, Watches: cfg.Watches, UsersEnabled: cfg.UsersEnabled, BotName: cfg.BotName, UserCommands: cfg.UserCommands, UserCommandList: userCommandViews(), Users: []telegramUserView{}}
 		for _, user := range readTelegramUsers(root) {
 			view.Users = append(view.Users, telegramUserView{user.Call, user.LinkedAt, len(user.Watches)})
 		}
@@ -602,7 +605,7 @@ func telegramNotify(root, kind, text string) bool {
 	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
 	defer cancel()
 	if strings.HasPrefix(text, richMark) {
-		emoji := map[string]string{"down": "🔴", "back": "🟢", "request": "📨", "summary": "📋"}[kind]
+		emoji := map[string]string{"down": "🔴", "back": "🟢", "request": "📨", "summary": "📋", "registration": "🆕"}[kind]
 		text = richMark + emoji + " " + strings.TrimPrefix(text, richMark)
 	}
 	sent := false
@@ -624,6 +627,8 @@ func (c telegramConfig) wants(kind string) bool {
 		return c.NotifyBack
 	case "request":
 		return c.NotifyRequest
+	case "registration":
+		return !c.MuteRegistration
 	case "summary":
 		return c.NotifySummary
 	}
@@ -656,6 +661,9 @@ func notifyTelegramRequest(root string, request contactRequest) {
 	}
 	if request.Kind == "partner" {
 		lines = append(lines, fmt.Sprintf("🖧 Nodo: <b>%s</b> (<code>%s:%d</code>)", esc(request.Name), esc(request.Host), request.Port))
+		if request.Software != "" {
+			lines = append(lines, "⚙️ Programma: "+esc(clusterKindName(request.Software)))
+		}
 	}
 	if message := strings.TrimSpace(request.Message); message != "" {
 		if len(message) > 500 {
@@ -664,4 +672,29 @@ func notifyTelegramRequest(root string, request contactRequest) {
 		lines = append(lines, "", "💬 "+esc(message))
 	}
 	telegramNotify(root, "request", rich(lines...))
+}
+
+// clusterKindName è il nome leggibile del sistema scelto da chi si registra o chiede il collegamento.
+func clusterKindName(kind string) string {
+	switch kind {
+	case "dxspider":
+		return "DXSpider"
+	case "cc":
+		return "CC Cluster"
+	case "ar":
+		return "AR-Cluster"
+	case "logger":
+		return "logger / Telnet"
+	}
+	return "altro"
+}
+
+// notifyTelegramRegistration avvisa il sysop di una nuova registrazione utente (senza email né password).
+func notifyTelegramRegistration(root string, item registration) {
+	lines := []string{"<b>DXRegia · nuova registrazione</b>", "", "🆔 Indicativo: <b>" + esc(item.Call) + "</b>"}
+	if item.Name != "" {
+		lines = append(lines, "👤 "+esc(item.Name)+" · "+esc(item.QTH)+" ("+esc(item.Locator)+")")
+	}
+	lines = append(lines, "⚙️ Sistema: "+esc(clusterKindName(item.Cluster)), "🌐 Lingua: "+esc(item.Lang))
+	telegramNotify(root, "registration", rich(lines...))
 }

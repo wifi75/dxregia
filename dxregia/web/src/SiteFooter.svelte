@@ -8,8 +8,6 @@
   let botName = $state('')
   let visitsOpen = $state(false)
   let visitCountries = $state<{ Code: string; Count: number }[]>()
-  let visitGeo = $state(true)
-  let visitUnknown = $state(0)
   async function toggleVisits() {
     visitsOpen = !visitsOpen
     if (!visitsOpen || visitCountries) return
@@ -17,8 +15,6 @@
       const response = await fetch('/api/visits/countries', { cache: 'no-store', signal: AbortSignal.timeout(8000) })
       const data = response.ok ? await response.json() : {}
       visitCountries = data.Countries ?? []
-      visitGeo = data.Geo !== false
-      visitUnknown = data.NoCountry ?? 0
     } catch { visitCountries = [] }
   }
   const countryName = (code: string) => {
@@ -81,7 +77,7 @@
       {#if visitCountries === undefined}
         <p>{t('loading')}</p>
       {:else if visitCountries.length === 0}
-        <p>{!visitGeo ? t('visitsNoGeo') : visitUnknown > 0 ? t('visitsNoIp') : t('visitsCountriesEmpty')}</p>
+        <p>{t('visitsCountriesEmpty')}</p>
       {:else}
         <ul>
           {#each visitCountries.slice(0, 40) as row (row.Code)}

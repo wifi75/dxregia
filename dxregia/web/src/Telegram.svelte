@@ -4,13 +4,13 @@
   type Command = { Name: string; Description: string; Action: string; Text: string }
   type Report = { Kind: string; Enabled: boolean; Time: string; Days: number[]; OnlyIfNeeded: boolean }
   const weekdays = [['Lu', 1], ['Ma', 2], ['Me', 3], ['Gi', 4], ['Ve', 5], ['Sa', 6], ['Do', 0]] as const
-  type View = { Enabled: boolean; NotifyDown: boolean; NotifyBack: boolean; NotifyRequest: boolean; NotifySummary: boolean; TokenSet: boolean; TokenEnd: string; ChatIDs: number[]; Commands: Command[]; Reports: Report[]; NotifyUpstream: boolean; Watches: string[]; UsersEnabled: boolean; BotName: string; UserCommands: Record<string, { Off: boolean; Description: string }> | null; UserCommandList: { Name: string; Command: string; Description: string; Group: string }[]; Users: { Call: string; LinkedAt: string; Watches: number }[]; ReportKinds: { Name: string; Description: string; Conditional: boolean }[]; Builtins: { Name: string; Description: string }[]; Actions: Record<string, string> }
+  type View = { Enabled: boolean; NotifyDown: boolean; NotifyBack: boolean; NotifyRequest: boolean; NotifySummary: boolean; MuteRegistration?: boolean; TokenSet: boolean; TokenEnd: string; ChatIDs: number[]; Commands: Command[]; Reports: Report[]; NotifyUpstream: boolean; Watches: string[]; UsersEnabled: boolean; BotName: string; UserCommands: Record<string, { Off: boolean; Description: string }> | null; UserCommandList: { Name: string; Command: string; Description: string; Group: string }[]; Users: { Call: string; LinkedAt: string; Watches: number }[]; ReportKinds: { Name: string; Description: string; Conditional: boolean }[]; Builtins: { Name: string; Description: string }[]; Actions: Record<string, string> }
   let { section }: { section: 'config' | 'comandi' | 'utenti' | 'ucomandi' } = $props()
 
   let view = $state<View>()
   let enabled = $state(false)
   let token = $state('')
-  let notify = $state({ NotifyDown: false, NotifyBack: false, NotifyRequest: false, NotifySummary: false })
+  let notify = $state({ NotifyDown: false, NotifyBack: false, NotifyRequest: false, NotifySummary: false, NotifyRegistration: true })
   let chatIDs = $state<number[]>([])
   let commands = $state<Command[]>([])
   let reports = $state<Report[]>([])
@@ -35,7 +35,7 @@
       const loaded = await response.json() as View
       view = loaded
       enabled = view.Enabled
-      notify = { NotifyDown: view.NotifyDown, NotifyBack: view.NotifyBack, NotifyRequest: view.NotifyRequest, NotifySummary: view.NotifySummary }
+      notify = { NotifyDown: view.NotifyDown, NotifyBack: view.NotifyBack, NotifyRequest: view.NotifyRequest, NotifySummary: view.NotifySummary, NotifyRegistration: !view.MuteRegistration }
       chatIDs = [...view.ChatIDs]
       watches = [...view.Watches]
       notifyUpstream = view.NotifyUpstream
@@ -70,7 +70,7 @@
     busy = true
     message = error = ''
     try {
-      await request('/api/telegram', 'PUT', { Enabled: enabled, Token: token, ChatIDs: chatIDs, Commands: commands, Reports: reports, Watches: watches, NotifyUpstream: notifyUpstream, UsersEnabled: usersEnabled, BotName: botName.trim().replace(/^@/, ''), UserCommands: Object.fromEntries(Object.entries(userCmds).filter(([, v]) => v.Off || v.Description.trim()).map(([k, v]) => [k, { Off: v.Off, Description: v.Description.trim() }])), ...notify }, 8000)
+      await request('/api/telegram', 'PUT', { Enabled: enabled, Token: token, ChatIDs: chatIDs, Commands: commands, Reports: reports, Watches: watches, NotifyUpstream: notifyUpstream, UsersEnabled: usersEnabled, BotName: botName.trim().replace(/^@/, ''), UserCommands: Object.fromEntries(Object.entries(userCmds).filter(([, v]) => v.Off || v.Description.trim()).map(([k, v]) => [k, { Off: v.Off, Description: v.Description.trim() }])), NotifyDown: notify.NotifyDown, NotifyBack: notify.NotifyBack, NotifyRequest: notify.NotifyRequest, NotifySummary: notify.NotifySummary, MuteRegistration: !notify.NotifyRegistration }, 8000)
       token = ''
       message = 'Salvato.'
       await load()
@@ -197,6 +197,7 @@
           <label class="choice"><input type="checkbox" bind:checked={notify.NotifyDown} /> Un nodo partner resta scollegato</label>
           <label class="choice"><input type="checkbox" bind:checked={notify.NotifyBack} /> Un nodo partner torna collegato</label>
           <label class="choice"><input type="checkbox" bind:checked={notify.NotifyRequest} /> Nuova richiesta o messaggio dal portale</label>
+          <label class="choice"><input type="checkbox" bind:checked={notify.NotifyRegistration} /> Nuova registrazione di un utente (nominativo, sistema, lingua)</label>
           <label class="choice"><input type="checkbox" bind:checked={notify.NotifySummary} /> Riepilogo giornaliero del nodo (dopo le 06:00 UTC)</label>
           <label class="choice"><input type="checkbox" bind:checked={notifyUpstream} /> Novità di EA3CV: avviso appena pubblica qualcosa sul ramo mojo (controllo ogni 20 minuti)</label>
           <p class="hint">Si sommano alle email e funzionano anche senza server di posta. Gli avvisi partner usano l'attesa in minuti scelta in Server di posta › Email. Servono il bot attivo e una chat autorizzata.</p>

@@ -772,4 +772,5 @@ Limiti: nulla provato dal vivo (registrazione vera, email, file connect, menu de
 - Limiti: per CC Cluster e AR-Cluster non c'è un file di configurazione (formato non documentato). Il file JS principale è unico da circa 780 KB: da spezzare.
 - Prossimo passo: provare dal vivo registrazione, recupero e visite; aggiornare i testi «Hint» con i vecchi nomi del menu; controllare «Utenti web» in `/status`.
 
+- 0.37.5: `notifyTelegramRegistration` (kind `registration`, campo `MuteRegistration` = acceso di fabbrica) chiamato alla conferma «Registrato»; test `tg_registration_test.go`. Popup visite per Stato: sempre nota neutra.
 - 0.37.3/0.37.4: modulo Contatti con scelta in evidenza del programma del nodo (`Software` in `contactInput`, mostrato nella richiesta); l'email al partner NON cambia ancora in base al programma. Testo «Collega il tuo nodo a questo cluster».
