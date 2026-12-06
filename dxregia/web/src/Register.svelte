@@ -10,8 +10,6 @@
   let qth = $state('')
   let locator = $state('')
   let email = $state('')
-  let password = $state('')
-  let repeat = $state('')
   let website = $state('') // campo trappola: le persone non lo vedono
   let busy = $state(false)
   let sent = $state(false)
@@ -21,19 +19,14 @@
     event.preventDefault()
     if (busy) return
     error = ''
-    if (password !== repeat) {
-      error = t('regMismatch')
-      return
-    }
     busy = true
     try {
       const response = await fetch('/api/register', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ Call: call, Name: name, QTH: qth, Locator: locator, Email: email, Password: password, Lang: lang(), Website: website }),
+        body: JSON.stringify({ Call: call, Name: name, QTH: qth, Locator: locator, Email: email, Lang: lang(), Website: website }),
       })
       if (response.ok) {
         sent = true
-        password = repeat = ''
       } else {
         error = ({ 400: t('regInvalid'), 409: t('regTaken'), 429: t('regLimit'), 502: t('regMailFail'), 503: t('regDown') } as Record<number, string>)[response.status] ?? t('regError')
       }
@@ -74,13 +67,6 @@
       <label>{t('regEmail')}
         <input type="email" bind:value={email} required maxlength="254" autocomplete="email" disabled={busy} />
         <small>{t('regNote')}</small>
-      </label>
-      <label>{t('regPassword')}
-        <input type="password" bind:value={password} required minlength="8" maxlength="72" pattern={'[\\x21-\\x7e]{8,72}'} autocomplete="new-password" disabled={busy} />
-        <small>{t('regPasswordHint')}</small>
-      </label>
-      <label>{t('regPassword2')}
-        <input type="password" bind:value={repeat} required minlength="8" maxlength="72" autocomplete="new-password" disabled={busy} />
       </label>
       <label class="trap" aria-hidden="true">Website
         <input bind:value={website} tabindex="-1" autocomplete="off" />

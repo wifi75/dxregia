@@ -6,9 +6,10 @@
   import { tr } from './adminI18n'
   import { lang } from './i18n.svelte'
 
-  type Row = { Call: string; Email: string; Lang: string; Status: string; RequestedAt: string; ConfirmedAt?: string }
+  type Row = { Call: string; Email: string; Lang: string; Status: string; RequestedAt: string; ConfirmedAt?: string; Connected?: boolean; Deadline?: string }
   let enabled = $state(false)
   let publicURL = $state('')
+  let unusedDays = $state(2)
   let smtp = $state(true)
   let rows = $state<Row[]>([])
   let registrationMode = $state<number>()
@@ -24,6 +25,7 @@
         const data = await settings.json()
         enabled = data.Enabled
         publicURL = data.PublicURL || location.origin
+        unusedDays = data.UnusedDays ?? 2
         smtp = data.SMTP
       }
       if (list.ok) rows = await list.json()
@@ -40,7 +42,7 @@
     status = ''
     try {
       const response = await fetch('/api/register/settings', {
-        method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ Enabled: enabled, PublicURL: publicURL }),
+        method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ Enabled: enabled, PublicURL: publicURL, UnusedDays: unusedDays }),
       })
       status = response.ok ? 'Impostazioni salvate.' : (await response.text()).trim()
     } catch { status = 'Connessione interrotta.' } finally { busy = false }
@@ -68,7 +70,7 @@
 </script>
 
 <section class="glass-panel" aria-labelledby="users-title">
-  <h1 id="users-title">Utenti registrati<Hint text="Chi si registra dal portale sceglie nominativo, email e password, conferma l'email e può poi inviare spot collegandosi via Telnet con quella password." /></h1>
+  <h1 id="users-title">Utenti registrati<Hint text="Chi si registra dal portale indica nominativo ed email e conferma l'email: il nodo lo abilita subito e il sistema sceglie la password, che gli arriva per email e si vede una volta nella pagina. Se non si collega entro i giorni impostati la registrazione si elimina da sola." /></h1>
 
   {#if registrationMode !== undefined && registrationMode !== 1}
     <p class="warn" role="alert">
@@ -83,6 +85,9 @@
     <label>Indirizzo pubblico del sito<Hint text="È la base dei link nelle email di conferma, ad esempio https://dxregia.iu3wjq.com. Va indicato qui per sicurezza: non lo ricaviamo dalla richiesta, così nessuno può far inviare link a siti diversi dal tuo." />
       <input bind:value={publicURL} placeholder="https://dxregia.example.org" required disabled={busy} />
     </label>
+    <label>Giorni per collegarsi dopo la registrazione<Hint text="Chi si registra e non si collega mai entro questi giorni viene eliminato in automatico (e il nodo ne revoca l'accesso). Chi si è collegato almeno una volta non viene mai tolto da questa regola. Predefinito: 2." />
+      <input type="number" min="1" max="30" bind:value={unusedDays} required disabled={busy} />
+    </label>
     <button disabled={busy}>Salva</button>
   </form>
   {#if status}<p class="note" role="status">{status}</p>{/if}
@@ -95,7 +100,7 @@
         <tbody>
           {#each rows as row (row.Call)}
             <tr>
-              <td><strong>{row.Call}</strong></td><td>{row.Email}</td><td>{row.Status}</td>
+              <td><strong>{row.Call}</strong></td><td>{row.Email}</td><td>{row.Status}{#if row.Connected} · collegato{:else if row.Deadline} · da collegare entro {date.format(new Date(row.Deadline))}{/if}</td>
               <td>{date.format(new Date(row.RequestedAt))}</td>
               <td><button type="button" class="secondary" onclick={() => revoke(row)}>Revoca</button></td>
             </tr>

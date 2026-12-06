@@ -2,6 +2,11 @@
 
 All notable changes to DXRegia (the `dxregia/` folder) are recorded here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/). The upstream engine keeps its own history in `Changes`.
 
+## 0.33.0 - 2026-12-06
+
+- Registrazione dal portale: la password non la sceglie più la persona. Alla conferma dell'email il sistema abilita il nominativo in automatico (senza attendere il sysop), genera la password, la mostra una sola volta nella pagina e la spedisce per email insieme ai dati di collegamento (server, porta, nominativo) e a un file connect per DXSpider; per CC Cluster, AR-Cluster e logger valgono gli stessi dati. La pagina offre anche il download dei file di configurazione.
+- Chi non si collega entro 2 giorni dalla registrazione viene eliminato in automatico (e il nodo ne revoca l'accesso); chi si è collegato almeno una volta non viene mai tolto da questa regola. I giorni si cambiano in Utenti registrati; l'elenco mostra chi è collegato e la scadenza di chi non lo è ancora. Vale per le nuove registrazioni, non per quelle già presenti.
+
 ## 0.32.1 - 2026-12-05
 
 - Portale su smartphone con tema scuro: le righe nuove del cluster si evidenziano ora in ambra pieno, ben visibile (prima, con il tema invertito, il giallo diventava un marrone quasi invisibile). Intestazione: margine superiore che rispetta sempre l'area sicura dell'iPhone (notch e barra di stato) a ogni larghezza, e barra della vista mobile senza sfocatura.

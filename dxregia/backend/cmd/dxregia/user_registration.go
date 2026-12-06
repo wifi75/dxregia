@@ -1,11 +1,13 @@
 package main
 
 import (
+	"crypto/rand"
 	"crypto/sha256"
 	"crypto/subtle"
 	"encoding/hex"
 	"encoding/json"
 	"io"
+	"math/big"
 	"log"
 	"net/http"
 	"net/mail"
@@ -22,9 +24,10 @@ import (
 	"golang.org/x/crypto/bcrypt"
 )
 
-// Registrazione degli utenti dal portale. Chi vuole inviare spot sceglie nominativo, email e password;
-// riceve un'email con un link, e solo cliccandolo il nominativo viene registrato in DXSpider con quella
-// password (salvata come hash bcrypt). Il collegamento Telnet chiede poi la password.
+// Registrazione degli utenti dal portale. Chi vuole inviare spot indica nominativo, email e dati personali;
+// riceve un'email con un link e, solo cliccandolo, il nominativo viene registrato in DXSpider in automatico, senza
+// attendere il sysop. La password la sceglie il sistema (non la persona): si genera alla conferma, si salva solo come
+// hash bcrypt, si mostra una volta nella pagina e si spedisce per email. Il collegamento Telnet chiede poi la password.
 
 const (
 	registrationTTL      = 24 * time.Hour
@@ -41,6 +44,16 @@ var (
 type registerSettings struct {
 	Enabled   bool
 	PublicURL string
+	// UnusedDays: giorni dalla registrazione entro cui ci si deve collegare almeno una volta, poi la registrazione si elimina da sola.
+	UnusedDays int `json:",omitempty"`
+}
+
+// unusedDays è il valore in uso: 2 giorni se il sysop non ha scelto altro.
+func (s registerSettings) unusedDays() int {
+	if s.UnusedDays < 1 || s.UnusedDays > 30 {
+		return 2
+	}
+	return s.UnusedDays
 }
 
 func registerSettingsPath(root string) string {
@@ -71,6 +84,33 @@ func cleanPublicURL(raw string) (string, bool) {
 	return parsed.Scheme + "://" + parsed.Host, true
 }
 
+// passwordAlphabet non contiene caratteri che si confondono (0/O, 1/l/I): la password si legge e si digita senza errori.
+const passwordAlphabet = "abcdefghjkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789"
+
+func newUserPassword() (string, error) {
+	const length = 14
+	out := make([]byte, length)
+	limit := big.NewInt(int64(len(passwordAlphabet)))
+	for i := range out {
+		n, err := rand.Int(rand.Reader, limit)
+		if err != nil {
+			return "", err
+		}
+		out[i] = passwordAlphabet[n.Int64()]
+	}
+	return string(out), nil
+}
+
+// advertisedConnection è l'indirizzo e la porta Telnet del nodo, se il sysop li ha impostati.
+func advertisedConnection(root string) (string, int) {
+	data, err := os.ReadFile(filepath.Join(root, "local", "dxregia-node.json"))
+	var node nodeConfig
+	if err == nil && json.Unmarshal(data, &node) == nil && node.validate() == nil && node.AdvertisedHost != "" {
+		return node.AdvertisedHost, node.Port
+	}
+	return "", 0
+}
+
 type registrationProfile struct {
 	Name, QTH, Locator string
 }
@@ -98,6 +138,9 @@ type registration struct {
 	ExpiresAt   time.Time
 	ConfirmedAt *time.Time `json:",omitempty"`
 	Status      string
+	// AutoExpire: registrata con la regola «entro 2 giorni ti devi collegare»; Connected: si è collegata almeno una volta e non scade più.
+	AutoExpire bool `json:",omitempty"`
+	Connected  bool `json:",omitempty"`
 }
 
 type registrationView struct {
@@ -107,6 +150,9 @@ type registrationView struct {
 	Status      string
 	RequestedAt time.Time
 	ConfirmedAt *time.Time `json:",omitempty"`
+	// Connected: si è collegato almeno una volta (non scade più). Deadline: entro quando deve collegarsi, se non l'ha ancora fatto.
+	Connected bool       `json:",omitempty"`
+	Deadline  *time.Time `json:",omitempty"`
 }
 
 const (
@@ -157,6 +203,8 @@ var registrationMailer = func(root string) *registrationSender {
 	return &registrationSender{send: m.send, from: m.from}
 }
 
+func settingsURL(root string) string { return readRegisterSettings(root).PublicURL }
+
 func nodeCallOf(root string) string {
 	data, err := os.ReadFile(filepath.Join(root, "local", "dxregia-node.json"))
 	var node nodeConfig
@@ -164,6 +212,45 @@ func nodeCallOf(root string) string {
 		return "DXRegia"
 	}
 	return node.Node
+}
+
+// Chi si registra e non si collega mai entro i giorni impostati (predefinito 2) viene tolto in automatico.
+// Chi si è collegato anche una sola volta non viene mai tolto da qui, qualunque problema abbia dopo.
+
+// expireUnusedRegistrations segna chi si è collegato e revoca chi non l'ha fatto in tempo. Dice se ha cambiato qualcosa.
+func expireUnusedRegistrations(root string, items map[string]registration, now time.Time, ttl time.Duration) bool {
+	changed, loaded := false, false
+	var callers []accessCaller
+	for call, item := range items {
+		if !item.AutoExpire || item.Connected || (item.Status != regDone && item.Status != regQueued) || item.ConfirmedAt == nil {
+			continue
+		}
+		if !loaded {
+			_, callers = buildAccess(readAccessLines(root, 4, now), 0, nil)
+			loaded = true
+		}
+		used := false
+		for _, caller := range callers {
+			if strings.EqualFold(caller.Call, call) && caller.Last >= item.ConfirmedAt.Unix() {
+				used = true
+				break
+			}
+		}
+		if used {
+			item.Connected = true
+			items[call] = item
+			changed = true
+			continue
+		}
+		if now.Sub(*item.ConfirmedAt) > ttl {
+			dir := registrationQueueDir(root)
+			if os.MkdirAll(dir, 0700) == nil && os.WriteFile(filepath.Join(dir, call+".revoke"), []byte("1"), 0600) == nil {
+				delete(items, call)
+				changed = true
+			}
+		}
+	}
+	return changed
 }
 
 // registrationRetention è per quanto si tengono email e dati di chi non ha mai completato la registrazione.
@@ -208,6 +295,16 @@ func registerUsers(mux *http.ServeMux, root string, auth *sysopAuth) {
 		time.AfterFunc(24*time.Hour, sweep)
 	}
 	sweep()
+	var sweepUnused func()
+	sweepUnused = func() {
+		lock.Lock()
+		if expireUnusedRegistrations(root, items, time.Now(), time.Duration(readRegisterSettings(root).unusedDays())*24*time.Hour) {
+			save()
+		}
+		lock.Unlock()
+		time.AfterFunc(time.Hour, sweepUnused)
+	}
+	sweepUnused()
 	decode := func(w http.ResponseWriter, r *http.Request, into any) bool {
 		if r.Header.Get("Content-Type") != "application/json" {
 			http.Error(w, "Formato non valido.", http.StatusUnsupportedMediaType)
@@ -236,11 +333,7 @@ func registerUsers(mux *http.ServeMux, root string, auth *sysopAuth) {
 			Port    int    `json:",omitempty"`
 		}{Enabled: settings.Enabled && registrationMailer(root) != nil}
 		if status.Enabled {
-			data, err := os.ReadFile(filepath.Join(root, "local", "dxregia-node.json"))
-			var node nodeConfig
-			if err == nil && json.Unmarshal(data, &node) == nil && node.validate() == nil && node.AdvertisedHost != "" {
-				status.Host, status.Port = node.AdvertisedHost, node.Port
-			}
+			status.Host, status.Port = advertisedConnection(root)
 		}
 		reply(w, status)
 	})
@@ -248,7 +341,7 @@ func registerUsers(mux *http.ServeMux, root string, auth *sysopAuth) {
 	mux.HandleFunc("POST /api/register", func(w http.ResponseWriter, r *http.Request) {
 		var input struct {
 			registrationProfile
-			Call, Email, Password, Lang, Website string
+			Call, Email, Password, Lang, Website string // Password si accetta e si ignora: le pagine già aperte la inviano ancora
 		}
 		if !decode(w, r, &input) {
 			return
@@ -266,8 +359,8 @@ func registerUsers(mux *http.ServeMux, root string, auth *sysopAuth) {
 		call := strings.ToUpper(strings.TrimSpace(input.Call))
 		email := strings.TrimSpace(input.Email)
 		address, err := mail.ParseAddress(email)
-		if !userCall.MatchString(call) || len(call) > 10 || err != nil || address.Address != email || len(email) > 254 || !userPassword.MatchString(input.Password) || !input.registrationProfile.normalize() {
-			http.Error(w, "Controlla indicativo, email e password.", http.StatusBadRequest)
+		if !userCall.MatchString(call) || len(call) > 10 || err != nil || address.Address != email || len(email) > 254 || !input.registrationProfile.normalize() {
+			http.Error(w, "Controlla indicativo, email e dati personali.", http.StatusBadRequest)
 			return
 		}
 		lang := normalizeLang(input.Lang)
@@ -275,11 +368,6 @@ func registerUsers(mux *http.ServeMux, root string, auth *sysopAuth) {
 			lang = "en"
 		}
 		token, err := randomToken()
-		if err != nil {
-			http.Error(w, "Richiesta non registrata.", http.StatusInternalServerError)
-			return
-		}
-		hash, err := bcrypt.GenerateFromPassword([]byte(input.Password), 10)
 		if err != nil {
 			http.Error(w, "Richiesta non registrata.", http.StatusInternalServerError)
 			return
@@ -304,7 +392,7 @@ func registerUsers(mux *http.ServeMux, root string, auth *sysopAuth) {
 			http.Error(w, "Troppe richieste. Riprova più tardi.", http.StatusTooManyRequests)
 			return
 		}
-		item := registration{registrationProfile: input.registrationProfile, Call: call, Email: email, Lang: lang, Hash: string(hash), TokenHash: tokenDigest(token),
+		item := registration{registrationProfile: input.registrationProfile, Call: call, Email: email, Lang: lang, TokenHash: tokenDigest(token),
 			RequestedAt: now, ExpiresAt: now.Add(registrationTTL), Status: regPending}
 		content := mailRegistrationConfirm(lang, call, nodeCallOf(root), settings.PublicURL+"/registrazione/conferma?token="+token)
 		if err := mailer.send(email, buildMessage(mailer.from, email, "", content)); err != nil {
@@ -350,6 +438,21 @@ func registerUsers(mux *http.ServeMux, root string, auth *sysopAuth) {
 			http.Error(w, "Il link è scaduto. Ripeti la registrazione.", http.StatusGone)
 			return
 		}
+		// Password scelta dal sistema alla conferma. Le richieste vecchie, con la password scelta a mano, mantengono quella.
+		plain := ""
+		if found.Hash == "" {
+			generated, err := newUserPassword()
+			var hash []byte
+			if err == nil {
+				hash, err = bcrypt.GenerateFromPassword([]byte(generated), 10)
+			}
+			if err != nil {
+				lock.Unlock()
+				http.Error(w, "Registrazione non completata. Riprova.", http.StatusInternalServerError)
+				return
+			}
+			plain, found.Hash = generated, string(hash)
+		}
 		dir := registrationQueueDir(root)
 		if err := os.MkdirAll(dir, 0700); err == nil {
 			_ = os.Remove(filepath.Join(dir, found.Call+".result"))
@@ -373,7 +476,7 @@ func registerUsers(mux *http.ServeMux, root string, auth *sysopAuth) {
 			return
 		}
 		now := time.Now().UTC()
-		found.Status, found.TokenHash, found.ConfirmedAt = regQueued, "", &now
+		found.Status, found.TokenHash, found.ConfirmedAt, found.AutoExpire = regQueued, "", &now, true
 		items[found.Call] = *found
 		save()
 		lock.Unlock()
@@ -397,7 +500,19 @@ func registerUsers(mux *http.ServeMux, root string, auth *sysopAuth) {
 		items[found.Call] = current
 		save()
 		lock.Unlock()
-		reply(w, map[string]string{"Call": found.Call, "Result": result})
+		answer := map[string]any{"Call": found.Call, "Result": result}
+		// Registrato (o ancora in coda): la password si mostra una sola volta e si spedisce per email con i dati di collegamento.
+		if plain != "" && (result == "Registrato" || result == "") {
+			host, port := advertisedConnection(root)
+			answer["Password"], answer["Host"], answer["Port"], answer["Days"] = plain, host, port, readRegisterSettings(root).unusedDays()
+			if mailer := registrationMailer(root); mailer != nil {
+				content := mailRegistrationCredentials(found.Lang, found.Call, nodeCallOf(root), host, port, plain, settingsURL(root), readRegisterSettings(root).unusedDays())
+				if err := mailer.send(found.Email, buildMessage(mailer.from, found.Email, "", content)); err != nil {
+					log.Printf("Credentials mail to %s: %v", found.Email, err)
+				}
+			}
+		}
+		reply(w, answer)
 	})
 
 	// Area sysop: impostazioni, elenco e revoca.
@@ -411,7 +526,7 @@ func registerUsers(mux *http.ServeMux, root string, auth *sysopAuth) {
 		if data, err := os.ReadFile(registerSettingsPath(root)); err == nil {
 			_ = json.Unmarshal(data, &raw)
 		}
-		reply(w, map[string]any{"Enabled": raw.Enabled, "PublicURL": raw.PublicURL, "SMTP": registrationMailer(root) != nil})
+		reply(w, map[string]any{"Enabled": raw.Enabled, "PublicURL": raw.PublicURL, "UnusedDays": raw.unusedDays(), "SMTP": registrationMailer(root) != nil})
 	})
 	mux.HandleFunc("PUT /api/register/settings", func(w http.ResponseWriter, r *http.Request) {
 		if !auth.allowed(r) {
@@ -428,6 +543,9 @@ func registerUsers(mux *http.ServeMux, root string, auth *sysopAuth) {
 			return
 		}
 		input.PublicURL = clean
+		if input.UnusedDays < 1 || input.UnusedDays > 30 {
+			input.UnusedDays = 2
+		}
 		encoded, _ := json.Marshal(input)
 		if err := writeNodeFile(registerSettingsPath(root), encoded); err != nil {
 			http.Error(w, "Impossibile salvare le impostazioni.", http.StatusInternalServerError)
@@ -446,8 +564,13 @@ func registerUsers(mux *http.ServeMux, root string, auth *sysopAuth) {
 			if item.Status == regPending && time.Now().After(item.ExpiresAt) {
 				item.Status = regExpired
 			}
-			views = append(views, registrationView{Call: item.Call, Email: item.Email, Lang: item.Lang, Status: item.Status,
-				RequestedAt: item.RequestedAt, ConfirmedAt: item.ConfirmedAt})
+			view := registrationView{Call: item.Call, Email: item.Email, Lang: item.Lang, Status: item.Status,
+				RequestedAt: item.RequestedAt, ConfirmedAt: item.ConfirmedAt, Connected: item.Connected}
+			if item.AutoExpire && !item.Connected && item.ConfirmedAt != nil && (item.Status == regDone || item.Status == regQueued) {
+				deadline := item.ConfirmedAt.Add(time.Duration(readRegisterSettings(root).unusedDays()) * 24 * time.Hour)
+				view.Deadline = &deadline
+			}
+			views = append(views, view)
 		}
 		lock.Unlock()
 		sort.Slice(views, func(i, j int) bool { return views[i].RequestedAt.After(views[j].RequestedAt) })

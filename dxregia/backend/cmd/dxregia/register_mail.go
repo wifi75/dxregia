@@ -1,5 +1,10 @@
 package main
 
+import (
+	"fmt"
+	"strings"
+)
+
 // Email di conferma della registrazione, nella lingua scelta da chi si registra (inglese per le altre).
 
 type registerTexts struct {
@@ -57,4 +62,96 @@ func mailRegistrationConfirm(lang, call, node, link string) mailContent {
 		ButtonLabel: texts.Button, ButtonURL: link, Notice: texts.Expiry + " " + texts.Ignore,
 		Tone: "info", Lang: lang, Footer: s.Footer, Auto: fill(s.AutoNote, v),
 	})
+}
+
+// Email con i dati di collegamento, spedita dopo la conferma: il sistema ha già registrato il nominativo e scelto la password.
+type credentialTexts struct {
+	Subject, Title, Intro, DataTitle, LServer, LPort, LLogin, LPassword                  string
+	StepsTitle, Step1, Step2, ScriptTitle, ScriptNote, Expiry, Secret string
+}
+
+var credentialMailTexts = map[string]credentialTexts{
+	"it": {
+		Subject: "I tuoi dati di collegamento a {node}", Title: "Sei registrato",
+		Intro:     "{node} è un cluster DX che accetta le registrazioni in automatico: non devi aspettare il sysop. Il nominativo {call} è già abilitato e la password è stata scelta dal sistema.",
+		DataTitle: "Dati di collegamento", LServer: "Server", LPort: "Porta", LLogin: "Accesso (nominativo)", LPassword: "Password",
+		StepsTitle: "Come collegarti", Step1: "Nel tuo logger o con un programma Telnet aggiungi il server e la porta qui sopra.", Step2: "All’accesso scrivi il nominativo e, quando richiesta, la password.",
+		ScriptTitle: "Per chi usa DXSpider (sysop di un nodo)", ScriptNote: "Salvalo come file nella cartella connect del tuo nodo, con il nominativo del nodo come nome. Per CC Cluster e altri sistemi usa gli stessi dati: server, porta, nominativo e password.",
+		Expiry: "Collegati entro {days} giorni: le registrazioni mai usate vengono eliminate in automatico. Dopo il primo collegamento la registrazione resta attiva e non viene tolta, nemmeno se hai problemi di collegamento.",
+		Secret: "Conserva questa email: la password è personale, non condividerla.",
+	},
+	"en": {
+		Subject: "Your connection details for {node}", Title: "You are registered",
+		Intro:     "{node} is a DX cluster that accepts registrations automatically: you do not have to wait for the sysop. The callsign {call} is already enabled and the password was chosen by the system.",
+		DataTitle: "Connection details", LServer: "Server", LPort: "Port", LLogin: "Login (callsign)", LPassword: "Password",
+		StepsTitle: "How to connect", Step1: "In your logger or a Telnet program, add the server and port above.", Step2: "At the login prompt type your callsign and, when asked, the password.",
+		ScriptTitle: "For DXSpider users (node sysops)", ScriptNote: "Save it as a file in your node's connect folder, named after your node callsign. For CC Cluster and other systems use the same data: server, port, callsign and password.",
+		Expiry: "Connect within {days} days: registrations that are never used are removed automatically. After your first connection the registration stays active and is never removed, even if you have connection problems.",
+		Secret: "Keep this email: the password is personal, do not share it.",
+	},
+	"es": {
+		Subject: "Tus datos de conexión a {node}", Title: "Ya estás registrado",
+		Intro:     "{node} es un clúster DX que acepta los registros automáticamente: no tienes que esperar al sysop. El indicativo {call} ya está habilitado y la contraseña la ha elegido el sistema.",
+		DataTitle: "Datos de conexión", LServer: "Servidor", LPort: "Puerto", LLogin: "Acceso (indicativo)", LPassword: "Contraseña",
+		StepsTitle: "Cómo conectarte", Step1: "En tu programa o con un cliente Telnet añade el servidor y el puerto de arriba.", Step2: "Al iniciar escribe tu indicativo y, cuando lo pida, la contraseña.",
+		ScriptTitle: "Para usuarios de DXSpider (sysops de un nodo)", ScriptNote: "Guárdalo como archivo en la carpeta connect de tu nodo, con el indicativo del nodo como nombre. Para CC Cluster y otros sistemas usa los mismos datos: servidor, puerto, indicativo y contraseña.",
+		Expiry: "Conéctate en {days} días: los registros que nunca se usan se eliminan automáticamente. Tras la primera conexión el registro sigue activo y no se elimina, aunque tengas problemas de conexión.",
+		Secret: "Guarda este correo: la contraseña es personal, no la compartas.",
+	},
+	"de": {
+		Subject: "Deine Verbindungsdaten für {node}", Title: "Du bist registriert",
+		Intro:     "{node} ist ein DX-Cluster, der Registrierungen automatisch annimmt: Du musst nicht auf den Sysop warten. Das Rufzeichen {call} ist bereits freigeschaltet, das Passwort hat das System gewählt.",
+		DataTitle: "Verbindungsdaten", LServer: "Server", LPort: "Port", LLogin: "Login (Rufzeichen)", LPassword: "Passwort",
+		StepsTitle: "So verbindest du dich", Step1: "Füge in deinem Logbuchprogramm oder Telnet-Client den Server und den Port von oben hinzu.", Step2: "Gib beim Login dein Rufzeichen und, wenn gefragt, das Passwort ein.",
+		ScriptTitle: "Für DXSpider-Nutzer (Node-Sysops)", ScriptNote: "Speichere es als Datei im connect-Ordner deines Nodes, benannt nach dem Node-Rufzeichen. Für CC Cluster und andere Systeme gelten dieselben Daten: Server, Port, Rufzeichen und Passwort.",
+		Expiry: "Verbinde dich innerhalb von {days} Tagen: Nie genutzte Registrierungen werden automatisch gelöscht. Nach der ersten Verbindung bleibt die Registrierung aktiv und wird nie entfernt, auch nicht bei Verbindungsproblemen.",
+		Secret: "Bewahre diese E-Mail auf: Das Passwort ist persönlich, gib es nicht weiter.",
+	},
+	"fr": {
+		Subject: "Vos données de connexion à {node}", Title: "Vous êtes inscrit",
+		Intro:     "{node} est un cluster DX qui accepte les inscriptions automatiquement : inutile d’attendre le sysop. L’indicatif {call} est déjà activé et le mot de passe a été choisi par le système.",
+		DataTitle: "Données de connexion", LServer: "Serveur", LPort: "Port", LLogin: "Identifiant (indicatif)", LPassword: "Mot de passe",
+		StepsTitle: "Comment vous connecter", Step1: "Dans votre logiciel ou un client Telnet, ajoutez le serveur et le port ci-dessus.", Step2: "À la connexion, saisissez votre indicatif puis, quand il est demandé, le mot de passe.",
+		ScriptTitle: "Pour les utilisateurs de DXSpider (sysops de nœud)", ScriptNote: "Enregistrez-le comme fichier dans le dossier connect de votre nœud, nommé d’après l’indicatif du nœud. Pour CC Cluster et les autres systèmes, utilisez les mêmes données : serveur, port, indicatif et mot de passe.",
+		Expiry: "Connectez-vous dans les {days} jours : les inscriptions jamais utilisées sont supprimées automatiquement. Après la première connexion, l’inscription reste active et n’est jamais supprimée, même en cas de problème de connexion.",
+		Secret: "Conservez cet e-mail : le mot de passe est personnel, ne le partagez pas.",
+	},
+	"pt": {
+		Subject: "Os seus dados de ligação a {node}", Title: "Está registado",
+		Intro:     "{node} é um cluster DX que aceita os registos automaticamente: não precisa de esperar pelo sysop. O indicativo {call} já está ativo e a palavra-passe foi escolhida pelo sistema.",
+		DataTitle: "Dados de ligação", LServer: "Servidor", LPort: "Porta", LLogin: "Acesso (indicativo)", LPassword: "Palavra-passe",
+		StepsTitle: "Como se ligar", Step1: "No seu logger ou num cliente Telnet adicione o servidor e a porta acima.", Step2: "No acesso escreva o indicativo e, quando pedida, a palavra-passe.",
+		ScriptTitle: "Para utilizadores de DXSpider (sysops de um nó)", ScriptNote: "Guarde-o como ficheiro na pasta connect do seu nó, com o indicativo do nó como nome. Para CC Cluster e outros sistemas use os mesmos dados: servidor, porta, indicativo e palavra-passe.",
+		Expiry: "Ligue-se em {days} dias: os registos nunca usados são eliminados automaticamente. Depois da primeira ligação o registo fica ativo e nunca é removido, mesmo com problemas de ligação.",
+		Secret: "Guarde este email: a palavra-passe é pessoal, não a partilhe.",
+	},
+}
+
+// connectScript è il file per la cartella connect di DXSpider: chiama questo nodo con nominativo e password.
+func connectScript(host string, port int, call, password string) string {
+	return "timeout 60\nabort (Busy|Sorry|Fail)\nconnect telnet " + host + " " + fmt.Sprint(port) + "\n'login' '" + call + "'\n'password' '" + password + "'\nclient " + call + " telnet"
+}
+
+func mailRegistrationCredentials(lang, call, node, host string, port int, password, portal string, days int) mailContent {
+	texts, ok := credentialMailTexts[normalizeLang(lang)]
+	if !ok {
+		texts = credentialMailTexts["en"]
+	}
+	s := textsFor(lang)
+	v := mailValues(call, node, call, host, port)
+	if host == "" {
+		host = portal
+	}
+	blocks := mailBlocks{
+		Preheader: fill(texts.Title, v), Title: texts.Title, Hello: fill(s.Hello, v), Intro: fill(texts.Intro, v),
+		DataTitle:  texts.DataTitle,
+		Rows:       []mailRow{{texts.LServer, host, false}, {texts.LPort, fmt.Sprint(port), false}, {texts.LLogin, call, false}, {texts.LPassword, password, true}},
+		StepsTitle: texts.StepsTitle, Steps: []string{texts.Step1, texts.Step2},
+		Notice: strings.ReplaceAll(texts.Expiry, "{days}", fmt.Sprint(days)) + " " + texts.Secret,
+		Tone:   "ok", Lang: lang, Footer: s.Footer, Auto: fill(s.AutoNote, v),
+	}
+	if host != "" && port > 0 {
+		blocks.ScriptTitle, blocks.Script, blocks.ScriptNote = texts.ScriptTitle, connectScript(host, port, call, password), texts.ScriptNote
+	}
+	return renderMail(fill(texts.Subject, v), blocks)
 }

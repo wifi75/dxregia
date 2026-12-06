@@ -8,6 +8,11 @@
 
   let state = $state<'working' | 'ok' | 'bad' | 'expired' | 'refused' | 'pending'>('working')
   let call = $state('')
+  let password = $state('')
+  let host = $state('')
+  let port = $state(0)
+  let days = $state(2)
+  let copied = $state(false)
 
   // Il link si conferma con una richiesta POST dalla pagina: i programmi che aprono i link nelle email non registrano nulla.
   onMount(async () => {
@@ -18,13 +23,40 @@
       })
       if (response.status === 410) { state = 'expired'; return }
       if (!response.ok) { state = 'bad'; return }
-      const data = await response.json() as { Call: string; Result: string }
+      const data = await response.json() as { Call: string; Result: string; Password?: string; Host?: string; Port?: number; Days?: number }
       call = data.Call
+      password = data.Password ?? ''
+      host = data.Host || connection?.Host || ''
+      port = data.Port || connection?.Port || 0
+      days = data.Days ?? 2
       state = data.Result === 'Registrato' ? 'ok' : data.Result ? 'refused' : 'pending'
     } catch {
       state = 'bad'
     }
   })
+
+  async function copyPassword() {
+    try { await navigator.clipboard.writeText(password); copied = true; setTimeout(() => { copied = false }, 2000) } catch { /* appunti non disponibili */ }
+  }
+  function download(name: string, text: string) {
+    const link = document.createElement('a')
+    link.href = URL.createObjectURL(new Blob([text], { type: 'text/plain;charset=utf-8' }))
+    link.download = name
+    link.click()
+    setTimeout(() => URL.revokeObjectURL(link.href), 1000)
+  }
+  const dxScript = () => `timeout 60
+abort (Busy|Sorry|Fail)
+connect telnet ${host} ${port}
+'login' '${call}'
+'password' '${password}'
+client ${call} telnet
+`
+  const plainData = () => `Server: ${host}
+Port: ${port}
+Login: ${call}
+Password: ${password}
+`
 </script>
 
 <main>
@@ -37,7 +69,26 @@
     {:else if state === 'pending'}{t('confPending')}
     {:else}{t('confBad')}{/if}
   </p>
-  {#if state === 'ok'}<LoggerGuide {connection} {call} /><TelegramGuide />{/if}
+  {#if state === 'ok' && password}
+    <section class="glass-panel creds" aria-labelledby="creds-title">
+      <h2 id="creds-title">{t('credTitle')}</h2>
+      <dl>
+        {#if host}<div><dt>{t('credServer')}</dt><dd><code>{host}</code></dd></div>{/if}
+        {#if port}<div><dt>{t('credPort')}</dt><dd><code>{port}</code></dd></div>{/if}
+        <div><dt>{t('credLogin')}</dt><dd><code>{call}</code></dd></div>
+        <div><dt>{t('credPassword')}</dt><dd><code class="secret">{password}</code> <button type="button" class="copy" onclick={copyPassword}>{copied ? t('credCopied') : t('credCopy')}</button></dd></div>
+      </dl>
+      <p class="once">{t('credOnce')}</p>
+      <h3>{t('credFiles')}</h3>
+      <div class="files">
+        {#if host && port}<button type="button" onclick={() => download(`${call}-connect.txt`, dxScript())}>{t('credDx')}</button>{/if}
+        <button type="button" onclick={() => download(`${call}-dxregia.txt`, plainData())}>{t('credTxt')}</button>
+      </div>
+      <p class="note">{t('credOthers')}</p>
+      <p class="note">{t('credExpiry', { days })}</p>
+    </section>
+  {/if}
+  {#if state === 'ok'}<LoggerGuide connection={host && port ? { Host: host, Port: port } : connection} {call} /><TelegramGuide />{/if}
   <p><a href="/spots">{t('confBack')}</a></p>
 </main>
 
@@ -48,4 +99,15 @@
   .box[data-state=ok] { border-left: 5px solid #2fa36b; }
   .box[data-state=bad], .box[data-state=expired], .box[data-state=refused] { border-left: 5px solid #c5483d; }
   a { color: #175c82; font-weight: 600; }
+  .creds { padding: 16px 18px; margin: 0 0 1rem; }
+  .creds h2 { margin: 0 0 8px; font-size: 1.15rem; color: #143a60; }
+  .creds h3 { margin: 12px 0 6px; font-size: .95rem; }
+  .creds dl { display: grid; gap: 4px; margin: 0; padding: 9px 10px; background: #ffffff8c; border: 1px solid #b9ccdb; border-radius: 8px; }
+  .creds dl div { display: grid; grid-template-columns: minmax(90px, 1fr) minmax(0, 2.4fr); gap: 8px; }
+  .creds dt { color: #456074; } .creds dd { margin: 0; font-weight: 650; overflow-wrap: anywhere; }
+  .secret { font-size: 1.05rem; letter-spacing: .04em; }
+  .copy { margin-inline-start: 6px; min-height: 28px; padding: 0 10px; font-size: .8rem; }
+  .once { margin: 8px 0 0; color: #8a4b00; font-weight: 600; }
+  .files { display: flex; flex-wrap: wrap; gap: 8px; }
+  .note { margin: 8px 0 0; color: #456074; font-size: .86rem; }
 </style>
