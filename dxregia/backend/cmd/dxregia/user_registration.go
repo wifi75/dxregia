@@ -162,6 +162,7 @@ type registrationView struct {
 	Call        string
 	Email       string
 	Lang        string
+	Cluster     string `json:",omitempty"`
 	Status      string
 	RequestedAt time.Time
 	ConfirmedAt *time.Time `json:",omitempty"`
@@ -709,7 +710,7 @@ func registerUsers(mux *http.ServeMux, root string, auth *sysopAuth) {
 			if item.Status == regPending && time.Now().After(item.ExpiresAt) {
 				item.Status = regExpired
 			}
-			view := registrationView{Call: item.Call, Email: item.Email, Lang: item.Lang, Status: item.Status,
+			view := registrationView{Call: item.Call, Email: item.Email, Lang: item.Lang, Cluster: item.Cluster, Status: item.Status,
 				RequestedAt: item.RequestedAt, ConfirmedAt: item.ConfirmedAt, Connected: item.Connected}
 			if item.AutoExpire && !item.Connected && item.ConfirmedAt != nil && (item.Status == regDone || item.Status == regQueued) {
 				deadline := item.ConfirmedAt.Add(time.Duration(readRegisterSettings(root).unusedDays()) * 24 * time.Hour)

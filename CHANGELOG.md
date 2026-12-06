@@ -2,6 +2,10 @@
 
 All notable changes to DXRegia (the `dxregia/` folder) are recorded here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/). The upstream engine keeps its own history in `Changes`.
 
+## 0.37.1 - 2026-12-06
+
+- Pannello, Registrazioni dal portale: nuova colonna «Sistema» con il tipo di cluster scelto da ciascuno (Logger/Telnet, DXSpider, CC Cluster, AR-Cluster).
+
 ## 0.37.0 - 2026-12-06
 
 - Recupero dei dati di collegamento: nella pagina di registrazione basta scrivere il nominativo. La risposta è sempre la stessa, esista o no; se è registrato, il link va solo all’email già registrata (1 ora, una volta sola, al massimo una richiesta ogni 30 minuti per nominativo e 60 al giorno in tutto). Cliccandolo il sistema genera una nuova password, sostituisce la vecchia in DXSpider (nuova coda `.reset` in `presence.pm`, solo per account registrati dal portale), la mostra una volta e la manda per email con i dati. Email del link in 6 lingue.

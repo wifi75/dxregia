@@ -6,7 +6,7 @@
   import { tr } from './adminI18n'
   import { lang } from './i18n.svelte'
 
-  type Row = { Call: string; Email: string; Lang: string; Status: string; RequestedAt: string; ConfirmedAt?: string; Connected?: boolean; Deadline?: string }
+  type Row = { Call: string; Email: string; Lang: string; Cluster?: string; Status: string; RequestedAt: string; ConfirmedAt?: string; Connected?: boolean; Deadline?: string }
   let enabled = $state(false)
   let publicURL = $state('')
   let unusedDays = $state(2)
@@ -96,11 +96,11 @@
   {#if rows.length}
     <div class="table-wrap">
       <table>
-        <thead><tr><th>Nominativo</th><th>Email</th><th>Stato</th><th>Richiesta</th><th></th></tr></thead>
+        <thead><tr><th>Nominativo</th><th>Email</th><th>Sistema</th><th>Stato</th><th>Richiesta</th><th></th></tr></thead>
         <tbody>
           {#each rows as row (row.Call)}
             <tr>
-              <td><strong>{row.Call}</strong></td><td>{row.Email}</td><td>{row.Status}{#if row.Connected} · collegato{:else if row.Deadline} · da collegare entro {date.format(new Date(row.Deadline))}{/if}</td>
+              <td><strong>{row.Call}</strong></td><td>{row.Email}</td><td>{({ logger: 'Logger / Telnet', dxspider: 'DXSpider', cc: 'CC Cluster', ar: 'AR-Cluster' } as Record<string, string>)[row.Cluster ?? ''] ?? '—'}</td><td>{row.Status}{#if row.Connected} · collegato{:else if row.Deadline} · da collegare entro {date.format(new Date(row.Deadline))}{/if}</td>
               <td>{date.format(new Date(row.RequestedAt))}</td>
               <td><button type="button" class="secondary" onclick={() => revoke(row)}>Revoca</button></td>
             </tr>
