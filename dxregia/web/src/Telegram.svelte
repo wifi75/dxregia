@@ -110,6 +110,26 @@
     }
   }
 
+  let announce = $state('')
+  async function sendAnnouncement() {
+    const text = announce.trim()
+    if (!text || busy) return
+    busy = true
+    message = error = ''
+    try {
+      const preview = await (await request('/api/telegram/announce', 'POST', { Text: text, Confirm: false }, 8000)).json()
+      if (!preview.Recipients) { error = 'Nessun utente ha collegato Telegram: non c’è nessuno a cui scrivere.'; return }
+      if (!confirm('Inviare questo annuncio a ' + preview.Recipients + ' utenti collegati?\n\n' + text)) return
+      await request('/api/telegram/announce', 'POST', { Text: text, Confirm: true }, 8000)
+      message = 'Annuncio in invio a ' + preview.Recipients + ' utenti.'
+      announce = ''
+    } catch (problem) {
+      error = problem instanceof Error ? problem.message : 'Invio non riuscito.'
+    } finally {
+      busy = false
+    }
+  }
+
   async function unlink(call: string) {
     busy = true
     message = error = ''
@@ -274,6 +294,14 @@
               {/each}
             </ul>
           {:else if usersEnabled}<p class="hint">Nessun utente collegato.</p>{/if}
+        </fieldset>
+        <fieldset disabled={busy}>
+          <legend>Annuncio agli utenti</legend>
+          <p class="hint">Scrivi un messaggio e il bot lo manda a tutti gli utenti che hanno collegato Telegram (non agli altri registrati). Prima di inviare vedi a quanti arriva e devi confermare. Usalo con parsimonia: gli utenti possono silenziare il bot.</p>
+          <label class="field">Testo dell’annuncio (massimo 1000 caratteri)
+            <textarea rows="4" maxlength="1000" bind:value={announce} placeholder="Esempio: Novità sul portale! Se vuoi una funzione nuova scrivimi qui al bot: /suggest il tuo testo"></textarea>
+          </label>
+          <button type="button" onclick={sendAnnouncement} disabled={busy || !announce.trim() || !usersEnabled || !view.Enabled}>Invia a tutti gli utenti collegati</button>
         </fieldset>
         {:else}
         <fieldset disabled={busy}>

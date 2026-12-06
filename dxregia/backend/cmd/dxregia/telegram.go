@@ -13,7 +13,9 @@ import (
 	"path/filepath"
 	"regexp"
 	"strings"
+	"sync"
 	"time"
+	"unicode/utf8"
 )
 
 // Telegram: un bot del sysop che invia avvisi e risponde a comandi. Il token resta in
@@ -483,6 +485,54 @@ func registerTelegram(ctx context.Context, mux *http.ServeMux, root string, auth
 		}
 		w.WriteHeader(http.StatusNoContent)
 	})
+	// Annuncio del sysop a tutti gli utenti con la chat collegata: senza Confirm risponde solo con il numero dei destinatari.
+	mux.HandleFunc("POST /api/telegram/announce", func(w http.ResponseWriter, r *http.Request) {
+		if !guard(w, r) {
+			return
+		}
+		var input struct {
+			Text    string
+			Confirm bool
+		}
+		if r.Header.Get("Content-Type") != "application/json" || json.NewDecoder(http.MaxBytesReader(w, r.Body, 16<<10)).Decode(&input) != nil {
+			http.Error(w, "Richiesta non valida.", http.StatusBadRequest)
+			return
+		}
+		text := strings.TrimSpace(input.Text)
+		if text == "" || utf8.RuneCountInString(text) > 1000 {
+			http.Error(w, "Scrivi un testo di al massimo 1000 caratteri.", http.StatusBadRequest)
+			return
+		}
+		cfg, err := readTelegramConfig(root)
+		if err != nil || !cfg.Enabled || !cfg.UsersEnabled || cfg.Token == "" {
+			http.Error(w, "Attiva il bot e il collegamento degli utenti.", http.StatusBadRequest)
+			return
+		}
+		users := readTelegramUsers(root)
+		if input.Confirm && len(users) > 0 {
+			announceLock.Lock()
+			tooSoon := time.Since(lastAnnounce) < time.Minute
+			if !tooSoon {
+				lastAnnounce = time.Now()
+			}
+			announceLock.Unlock()
+			if tooSoon {
+				http.Error(w, "Hai appena inviato un annuncio: aspetta un minuto.", http.StatusTooManyRequests)
+				return
+			}
+			go func() {
+				message := "📢 " + text + "\n\n— " + nodeCallOf(root)
+				for _, user := range users {
+					ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
+					_ = telegramSend(ctx, cfg.Token, user.Chat, message)
+					cancel()
+					time.Sleep(80 * time.Millisecond) // ben sotto il limite di Telegram
+				}
+			}()
+		}
+		w.Header().Set("Content-Type", "application/json")
+		json.NewEncoder(w).Encode(map[string]any{"Recipients": len(users), "Sent": input.Confirm && len(users) > 0})
+	})
 	mux.HandleFunc("POST /api/telegram/test", func(w http.ResponseWriter, r *http.Request) {
 		if !guard(w, r) {
 			return
@@ -707,3 +757,8 @@ func notifyTelegramRegistration(root string, item registration) {
 	lines = append(lines, "⚙️ Programma che usa: "+esc(clusterKindName(item.Cluster)), "🌐 Lingua: "+esc(language), "", "Elenco: pannello sysop → Utenti → Utenti registrati.")
 	telegramNotify(root, "registration", rich(lines...))
 }
+
+var (
+	announceLock sync.Mutex
+	lastAnnounce time.Time
+)

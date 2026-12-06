@@ -2,6 +2,10 @@
 
 All notable changes to DXRegia (the `dxregia/` folder) are recorded here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/). The upstream engine keeps its own history in `Changes`.
 
+## 0.37.12 - 2026-12-06
+
+- Telegram degli utenti: nuovo riquadro «Annuncio agli utenti». Il sysop scrive un testo (massimo 1000 caratteri), vede a quanti utenti collegati arriva e conferma; il bot lo invia con un solo annuncio al minuto. Non raggiunge chi non ha collegato Telegram.
+
 ## 0.37.11 - 2026-12-06
 
 - Bot Telegram: nuovo comando per gli utenti collegati `/suggest il tuo testo` (alias `/suggerimento`). Il suggerimento arriva al sysop su Telegram con il nominativo; senza testo il bot spiega a cosa serve. Al massimo 3 all'ora per chat, 500 caratteri, nelle 10 lingue del bot. Si può spegnere dal pannello come gli altri comandi.
