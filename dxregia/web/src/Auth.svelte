@@ -35,24 +35,24 @@
   type Session = { signedIn: boolean; mustChange: boolean; mustVerify?: boolean; enrollmentKey?: string; recoveryCodes?: string[] }
   let session = $state<Session>()
   let { onSaved, nodeStatus, phone }: { onSaved: () => void; nodeStatus: Snippet; phone?: Snippet } = $props()
+  // Famiglie del menu. Una riga ['-', 'Titolo'] apre una sotto-famiglia dentro la famiglia.
   const groups = [
-    { label: 'Impostazioni', items: [['guida', 'Guida alla configurazione']] },
-    { label: 'Nodo', items: [['stato', 'Stato e sessioni'], ['accessi', 'Accessi al nodo'], ['configurazione', 'Configurazione'], ['accesso-web', 'Accesso web'], ['console', 'Console Telnet'], ['opzioni-telnet', 'Opzioni Telnet'], ['messaggio', 'Messaggio e pianificazione'], ['avvio', 'Script di avvio'], ['liste', 'Liste di blocco'], ['hop', 'Hop e filtri']] },
-    { label: 'Diagnostica', items: [['log-dxspider', 'Log DXSpider']] },
-    { label: 'Collegamenti', items: [['partner', 'Nodi partner'], ['rbn', 'Reverse Beacon Network'], ['email-partner', 'Storico email partner'], ['richieste', 'Richieste ricevute'], ['utenti', 'Utenti registrati']] },
-    { label: 'Telegram', items: [['telegram-config', 'Configurazione'], ['telegram-comandi', 'Gestione comandi']] },
-    { label: 'Utenti Telegram', items: [['telegram-utenti', 'Collegamento e utenti'], ['telegram-ucomandi', 'Comandi degli utenti']] },
-    { label: 'Gestione', items: [['analytics', 'Analytics'], ['effetti', 'Effetti grafici'], ['posta', 'Server di posta'], ['backup', 'Backup'], ['aggiornamenti', 'Aggiornamenti'], ['sicurezza', 'Sicurezza'], ['password', 'Password']] },
+    { label: 'Panoramica', items: [['stato', 'Stato e sessioni'], ['guida', 'Guida alla configurazione'], ['log-dxspider', 'Log DXSpider'], ['analytics', 'Analytics']] },
+    { label: 'Cluster', items: [['-', 'Nodo'], ['configurazione', 'Configurazione'], ['accesso-web', 'Accesso web'], ['console', 'Console Telnet'], ['opzioni-telnet', 'Opzioni Telnet'], ['messaggio', 'Messaggio e pianificazione'], ['avvio', 'Script di avvio'], ['-', 'Filtri e blocchi'], ['hop', 'Hop e filtri'], ['liste', 'Liste di blocco']] },
+    { label: 'Utenti', items: [['-', 'Collegamenti al nodo'], ['accessi', 'Accessi al nodo'], ['-', 'Registrazione dal portale'], ['utenti', 'Utenti registrati'], ['-', 'Telegram degli utenti'], ['telegram-utenti', 'Collegamento e utenti'], ['telegram-ucomandi', 'Comandi degli utenti']] },
+    { label: 'Rete', items: [['partner', 'Nodi partner'], ['richieste', 'Richieste ricevute'], ['email-partner', 'Storico email partner'], ['rbn', 'Reverse Beacon Network']] },
+    { label: 'Telegram sysop', items: [['telegram-config', 'Configurazione'], ['telegram-comandi', 'Gestione comandi']] },
+    { label: 'Sistema', items: [['backup', 'Backup'], ['aggiornamenti', 'Aggiornamenti'], ['posta', 'Server di posta'], ['sicurezza', 'Sicurezza'], ['password', 'Password'], ['effetti', 'Effetti grafici']] },
   ] as const
   type Page = typeof groups[number]['items'][number][0]
   let page = $state<Page>('stato')
 
-  const groupColor: Record<string, string> = { Nodo: '#4a9be0', Collegamenti: '#2fc58a', Telegram: '#2aabee', 'Utenti Telegram': '#8a6fe0', Gestione: '#f0a23a' }
+  const groupColor: Record<string, string> = { Panoramica: '#8aa4ff', Cluster: '#4a9be0', Utenti: '#2fc58a', Rete: '#35c4c4', 'Telegram sysop': '#2aabee', Sistema: '#f0a23a' }
   const readJson = (key: string): Record<string, boolean> => {
     try { return JSON.parse(localStorage.getItem(key) ?? '{}') } catch { return {} }
   }
   let collapsed = $state<Record<string, boolean>>(readJson('dxregia-menu'))
-  const isOpen = (group: typeof groups[number]) => !collapsed[group.label] || group.items.some(([id]) => id === page)
+  const isOpen = (group: typeof groups[number]) => !collapsed[group.label] || group.items.some(([id]) => id !== '-' && id === page)
   function toggleGroup(label: string) {
     collapsed[label] = !collapsed[label]
     try { localStorage.setItem('dxregia-menu', JSON.stringify(collapsed)) } catch { /* solo una comodità */ }
@@ -148,7 +148,7 @@
     const target = location.hash.slice(1)
     for (const group of groups) {
       for (const [id] of group.items) {
-        if (id === target) {
+        if (id !== '-' && id === target) {
           page = id
           return
         }
@@ -316,6 +316,9 @@
               {#if isOpen(group)}
                 <ul>
                   {#each group.items as [id, label]}
+                    {#if id === '-'}
+                      <li class="sub" role="presentation">{label}</li>
+                    {:else}
                     <li><a href={'#' + id} aria-current={page === id ? 'page' : undefined}
                       onclick={(event) => selectPage(event, id)}>
                       {label}
@@ -326,6 +329,7 @@
                         <span class="count" title="Richieste non lette">{unread}</span>
                       {/if}
                     </a></li>
+                    {/if}
                   {/each}
                 </ul>
               {/if}
@@ -534,7 +538,9 @@
   .sidebar-title { margin: 0; font-size: 1.02rem; color: #ffffff; font-weight: 750; letter-spacing: .02em; }
   .sidebar nav { flex: 1; }
   .sidebar ul { margin: 0; padding: 0; list-style: none; }
-  .nav-group + .nav-group { margin-top: 10px; }
+  .nav-group { padding: 4px 4px 6px; border-radius: 10px; background: #ffffff08; }
+  .nav-group + .nav-group { margin-top: 8px; }
+  .nav-group .sub { margin: 8px 0 2px 14px; padding: 0 .65rem; color: #8fa8bf; font-size: .68rem; font-weight: 700; letter-spacing: .09em; text-transform: uppercase; }
   .group-head { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 34px; padding: 4px 8px; border: 0; border-radius: 6px; background: none; box-shadow: none; color: var(--c); font: inherit; font-size: .78rem; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; cursor: pointer; text-align: left; }
   .group-head:hover { background: #ffffff12; }
   .chev { width: 7px; height: 7px; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: rotate(-45deg); transition: transform .15s; }

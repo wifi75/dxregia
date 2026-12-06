@@ -86,5 +86,5 @@
   .close { position: absolute; top: 6px; right: 8px; display: grid; place-items: center; width: 26px; height: 26px; min-height: 0; padding: 0; border: 0; border-radius: 50%; background: transparent; box-shadow: none; color: #fff; font-size: 1.3rem; line-height: 1; cursor: pointer; }
   .close:hover:not(:disabled) { background: #ffffff2e; transform: none; filter: none; }
   .close:active:not(:disabled) { transform: none; box-shadow: none; }
-  @media (max-width: 1100px) { .banners { grid-template-columns: minmax(0, 1fr); } }
+  @media (max-width: 640px) { .banners { grid-template-columns: minmax(0, 1fr); } }
 </style>

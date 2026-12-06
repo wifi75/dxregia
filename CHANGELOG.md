@@ -2,6 +2,10 @@
 
 All notable changes to DXRegia (the `dxregia/` folder) are recorded here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/). The upstream engine keeps its own history in `Changes`.
 
+## 0.34.0 - 2026-12-06
+
+- Pannello di amministrazione: menu riordinato in famiglie e sotto-famiglie. Panoramica (stato, guida, log, analytics); Cluster (Nodo: configurazione, accesso web, console, opzioni Telnet, messaggio, script di avvio; Filtri e blocchi: hop e liste di blocco); Utenti (accessi al nodo, registrazione dal portale, Telegram degli utenti); Rete (partner, richieste, email, RBN); Telegram sysop; Sistema (backup, aggiornamenti, posta, sicurezza, password, effetti). Le pagine sono le stesse di prima.
+
 ## 0.33.0 - 2026-12-06
 
 - Registrazione dal portale: la password non la sceglie più la persona. Alla conferma dell'email il sistema abilita il nominativo in automatico (senza attendere il sysop), genera la password, la mostra una sola volta nella pagina e la spedisce per email insieme ai dati di collegamento (server, porta, nominativo) e a un file connect per DXSpider; per CC Cluster, AR-Cluster e logger valgono gli stessi dati. La pagina offre anche il download dei file di configurazione.
