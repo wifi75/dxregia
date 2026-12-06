@@ -47,14 +47,9 @@
     <div class="foot-brand">
       <strong class="foot-name">DXRegia <span>v{__DXREGIA_VERSION__}</span></strong>
       <span class="foot-by">{t('developedBy')} <b>IU3WJQ</b> · Tiziano Cassone</span>
+      {#if engine}<span class="foot-derived">{t('derivedFrom')} <a class="engine-link" href="https://github.com/EA3CV/dxspider/tree/mojo" target="_blank" rel="noopener noreferrer" title="DXSpider Mojo, Dirk Koopman G1TLH and contributors">DXSpider Mojo</a> <strong>{engine}</strong></span>{/if}
     </div>
     <div class="foot-side">
-      {#if engine}
-        <span class="stat">
-          <a class="engine-link" href="https://github.com/EA3CV/dxspider/tree/mojo" target="_blank" rel="noopener noreferrer" title="DXSpider Mojo, Dirk Koopman G1TLH and contributors">DXSpider Mojo</a>
-          <strong>{engine}</strong>
-        </span>
-      {/if}
       {#if views !== undefined}
         <button type="button" class="stat visits-btn secondary" aria-expanded={visitsOpen} title={t('visitsCountries')} onclick={event => { event.stopPropagation(); void toggleVisits() }}>
           <svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>
@@ -99,10 +94,12 @@
 
 <style>
   .foot { position: relative; display: flex; flex-wrap: nowrap; align-items: center; justify-content: space-between; gap: 10px 24px; margin: 0 auto; flex: none; padding: 10px 22px; width: 100%; max-width: none; box-sizing: border-box; border: 1px solid #b9cbd9; border-radius: 14px; background: #ffffffc4; backdrop-filter: blur(10px); color: #274760; font-size: .88rem; }
-  .foot-brand { display: flex; flex-wrap: nowrap; align-items: baseline; gap: 6px 16px; white-space: nowrap; }
+  .foot-brand { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 16px; white-space: nowrap; }
   .foot-name { font-size: 1.15rem; font-weight: 800; color: #143a60; letter-spacing: .01em; }
   .foot-name span { margin-left: 4px; padding: 1px 8px; border-radius: 999px; background: #dcecf8; color: #1d5d8c; font-size: .78rem; font-weight: 700; vertical-align: 2px; }
   .foot-by { color: #3a566c; }
+  .foot-derived { flex-basis: 100%; color: #3a566c; font-size: .8rem; }
+  .foot-derived strong { color: #143a60; }
   .foot-by b { color: #143a60; font-weight: 800; }
   .foot-side { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 18px; }
   .stat, .project { display: inline-flex; align-items: center; gap: 7px; white-space: nowrap; }

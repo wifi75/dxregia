@@ -3,6 +3,7 @@
 [Proposte numerate per le prossime versioni](docs/PROPOSTE.md)
 
 ## Prossimo passo
+- 0.36.0: pagina sysop riscritta e piè di pagina unico; vedi docs/HANDOFF.md.
 
 Provare dal vivo 0.33.0/0.34.0: registrazione di prova (email con password e file, scadenza dopo i giorni impostati), banner, nuovo menu del pannello.
 
@@ -258,6 +259,7 @@ Da Linux, il sysop configura il nodo via browser, collega un partner Mojo, ricev
 - 0.20.1: corretto l'errore CSP in console (script inline del manifest admin spostato in `admin-manifest.js`). Verificato in produzione online.
 - 0.20.0: filtro continenti, filtri rapidi, striscia solare, barra notizie, stella per creare un allarme, selettore del tema (Automatico/Chiaro/Scuro) e tabella Nodi partner divisa in uscite e ingressi. Verificato in produzione con dati reali; resta da provare da telefono e col tema scuro (stella, filtri, barra notizie).
 - Revisione del codice del 2026-12-02 (rilasciate nella 0.19.15): X-Forwarded-For letto su tutte le righe, rinomina che non aggira il suffisso, avviso «richieste nuove» dopo la pulizia, pulizia delle registrazioni ogni giorno, richieste «In coda» purgate, pattern HTML di `locator` e password del nodo, 404 di `/assets/` senza cache lunga, `dxregia.exe` tolto da Git. Dettagli e limiti in docs/HANDOFF.md. Prossimo passo: aggiornare il server dal pannello e provare nel browser del modulo con uno spazio dopo il suffisso e della registrazione con il locator.
+- 0.36.0: pagina sysop riscritta e piè di pagina unico; vedi docs/HANDOFF.md.
 
 - Aperto: ED1ZAJ-5 non risponde sulla porta 8000 (lato suo); controllare se torna.
 - Aperto: Stephen (VE9SC) deve collegarsi lui; verificare l'ingresso.

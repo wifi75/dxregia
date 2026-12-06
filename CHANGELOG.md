@@ -2,6 +2,11 @@
 
 All notable changes to DXRegia (the `dxregia/` folder) are recorded here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/). The upstream engine keeps its own history in `Changes`.
 
+## 0.36.0 - 2026-12-06
+
+- Pagina del sysop riscritta: la prima configurazione ha spiegazioni, passi numerati e importazione chiara; dopo il salvataggio la pagina diventa la scheda "Il mio nodo e il mio sysop" con due schede (nodo, sysop), lucchetto sui dati fissi, anteprima di come sono scritti nel nodo (DXVars.pm) e modifica dei dati modificabili.
+- Piè di pagina unico per tutto il portale, anche nel pannello di amministrazione: DXRegia con versione, autore, e sotto "Derivato da DXSpider Mojo" con versione e build.
+
 ## 0.35.0 - 2026-12-06
 
 - Registrazione: chi si registra sceglie che sistema usa (programma di log o Telnet, DXSpider, CC Cluster, AR-Cluster) e riceve solo la configurazione adatta. La pagina mostra prima i dati generali e sotto la configurazione del tipo scelto, con il tasto di download; l'email porta gli stessi dati nel testo, senza allegati, perché gli antivirus non blocchino il messaggio.

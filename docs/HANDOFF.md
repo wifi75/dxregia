@@ -755,3 +755,10 @@ Scadenza: le registrazioni nuove (`AutoExpire`) senza alcun collegamento entro `
 Portale: `Sponsor.svelte` mostra due banner compatti affiancati (Aurora con modi e funzioni, Telegram con la guida), chiudibili per 7 giorni ciascuno. Pannello: `Auth.svelte` riorganizzato in famiglie Panoramica, Cluster (Nodo, Filtri e blocchi), Utenti (Collegamenti, Registrazione, Telegram degli utenti), Rete, Telegram sysop, Sistema, con righe `['-', 'Titolo']` per le sotto-famiglie; gli identificatori delle pagine non sono cambiati.
 
 Limiti: nulla provato dal vivo (registrazione vera, email, file connect, menu del pannello non visto con accesso sysop). Il file connect per DXSpider segue il formato di documentazione; per CC Cluster ci sono solo i dati. Le descrizioni (Hint) del pannello citano ancora i vecchi nomi di menu in qualche punto. Prossimo passo: prova dal vivo e correzione dei testi.
+
+## 2026-12-06 — Tipo di cluster, pagina sysop, piè di pagina unico (0.35.0, 0.36.0)
+
+- 0.35.0: alla registrazione si sceglie il tipo di cluster (logger, dxspider, cc, ar); pagina e email mostrano solo la configurazione adatta, senza allegati. File connect DXSpider secondo wiki.dxcluster.org. Per CC Cluster e AR-Cluster non esiste un formato documentato: solo dati e passaggio generico.
+- 0.36.0: `Setup.svelte` riscritta (prima configurazione guidata; poi scheda "Il mio nodo e il mio sysop" con lucchetti e anteprima DXVars.pm). `SiteFooter` usato anche nel pannello (login e amministrazione); riga "Derivato da DXSpider Mojo <versione> (build)" sotto l'autore.
+- Verifiche: build vite, svelte-check (12 errori/19 avvisi di base). Non provato dal vivo: scheda sysop con login reale, piè di pagina nel pannello, registrazione reale.
+- Prossimo passo: provare dal vivo; aggiornare i testi "Hint" che citano i vecchi nomi del menu; controllare "Utenti web" in `/status`.
