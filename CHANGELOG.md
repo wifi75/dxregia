@@ -2,6 +2,11 @@
 
 All notable changes to DXRegia (the `dxregia/` folder) are recorded here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/). The upstream engine keeps its own history in `Changes`.
 
+## 0.37.2 - 2026-12-06
+
+- Registrazione: la scelta del sistema (logger/Telnet, DXSpider, CC Cluster, AR-Cluster) è ora in evidenza, in cima al modulo, con quattro riquadri e una spiegazione ciascuno al posto del piccolo menu sotto l’email.
+- Contatti: «Collega il mio nodo a questo cluster», per chiarire che è il nodo di chi scrive a collegarsi al tuo (in 6 lingue).
+
 ## 0.37.1 - 2026-12-06
 
 - Pannello, Registrazioni dal portale: nuova colonna «Sistema» con il tipo di cluster scelto da ciascuno (Logger/Telnet, DXSpider, CC Cluster, AR-Cluster).
