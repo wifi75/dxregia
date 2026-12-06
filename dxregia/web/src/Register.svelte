@@ -11,6 +11,12 @@
   let locator = $state('')
   let email = $state('')
   let cluster = $state('logger')
+  const kinds = [
+    { id: 'logger', name: 'regClusterLogger', hint: 'regKindLoggerHint' },
+    { id: 'dxspider', name: 'regClusterDx', hint: 'regKindDxHint' },
+    { id: 'cc', name: 'regClusterCc', hint: 'regKindCcHint' },
+    { id: 'ar', name: 'regClusterAr', hint: 'regKindArHint' },
+  ] as const
   let website = $state('') // campo trappola: le persone non lo vedono
   let busy = $state(false)
   let sent = $state(false)
@@ -75,6 +81,16 @@
   {:else}
     <p class="guide-link"><a href="#logger-guide-title">{t('regLoggerTitle')}</a></p>
     <form class="glass-panel glass-enter" onsubmit={submit}>
+      <fieldset class="kinds">
+        <legend>{t('regCluster')}</legend>
+        {#each kinds as kind}
+          <label class="kind" class:on={cluster === kind.id}>
+            <input type="radio" name="cluster" value={kind.id} bind:group={cluster} disabled={busy} />
+            <span class="kind-text"><strong>{t(kind.name)}</strong><small>{t(kind.hint)}</small></span>
+          </label>
+        {/each}
+        <p class="kinds-note">{t('regClusterHint')}</p>
+      </fieldset>
       <label>{t('regCall')}
         <input bind:value={call} required maxlength="10" autocapitalize="characters" autocomplete="username" spellcheck="false" style:text-transform="uppercase" disabled={busy} />
       </label>
@@ -92,15 +108,6 @@
       <label>{t('regEmail')}
         <input type="email" bind:value={email} required maxlength="254" autocomplete="email" disabled={busy} />
         <small>{t('regNote')}</small>
-      </label>
-      <label>{t('regCluster')}
-        <select bind:value={cluster} disabled={busy}>
-          <option value="logger">{t('regClusterLogger')}</option>
-          <option value="dxspider">{t('regClusterDx')}</option>
-          <option value="cc">{t('regClusterCc')}</option>
-          <option value="ar">{t('regClusterAr')}</option>
-        </select>
-        <small>{t('regClusterHint')}</small>
       </label>
       <label class="trap" aria-hidden="true">Website
         <input bind:value={website} tabindex="-1" autocomplete="off" />
@@ -156,6 +163,15 @@
   .recover p { margin: 0; color: #3b566d; }
   .recover form { padding: 0; background: none; border: 0; box-shadow: none; display: flex; flex-wrap: wrap; align-items: end; gap: 10px; }
   .recover form label { flex: 1 1 180px; }
+  .kinds { display: grid; gap: 8px; margin: 0; padding: 0; border: 0; min-width: 0; }
+  .kinds legend { padding: 0; margin-bottom: 6px; font-weight: 700; color: #143a60; }
+  .kind { display: flex; align-items: flex-start; gap: 10px; padding: 10px 12px; border: 1px solid #b9ccdb; border-radius: 10px; background: #ffffffa8; cursor: pointer; font-weight: 400; }
+  .kind input { width: 18px; min-height: 0; margin-top: 3px; accent-color: #175c82; }
+  .kind-text { display: grid; gap: 2px; min-width: 0; }
+  .kind-text strong { color: #143a60; }
+  .kind-text small { color: #4a6174; }
+  .kind.on { border-color: #175c82; background: #e3f0f8; box-shadow: 0 0 0 2px #175c8233; }
+  .kinds-note { margin: 2px 0 0; color: #3b566d; font-size: .88rem; }
   .trap { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
   form button { justify-self: start; }
   a { color: #175c82; font-weight: 600; }
