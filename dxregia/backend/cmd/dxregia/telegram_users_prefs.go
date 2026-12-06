@@ -39,6 +39,7 @@ var userCommandList = []userCommandInfo{
 	{"rapporto", "Un messaggio al giorno all'ora che vuoi", "Personalizza"},
 	{"impostazioni", "Vedi le tue scelte", "Personalizza"},
 	{"lingua", "Scegli la lingua del bot", "Personalizza"},
+	{"suggerimento", "Scrivi un suggerimento al sysop: /suggest il tuo testo", "Account"},
 	{"scollega", "Scollega questa chat", "Account"},
 }
 

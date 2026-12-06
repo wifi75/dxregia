@@ -605,7 +605,7 @@ func telegramNotify(root, kind, text string) bool {
 	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
 	defer cancel()
 	if strings.HasPrefix(text, richMark) {
-		emoji := map[string]string{"down": "🔴", "back": "🟢", "request": "📨", "summary": "📋", "registration": "🆕"}[kind]
+		emoji := map[string]string{"down": "🔴", "back": "🟢", "request": "📨", "summary": "📋", "registration": "🆕", "suggestion": "💡"}[kind]
 		text = richMark + emoji + " " + strings.TrimPrefix(text, richMark)
 	}
 	sent := false
@@ -629,6 +629,8 @@ func (c telegramConfig) wants(kind string) bool {
 		return c.NotifyRequest
 	case "registration":
 		return !c.MuteRegistration
+	case "suggestion":
+		return true // chi scrive al sysop dal bot deve sempre arrivare
 	case "summary":
 		return c.NotifySummary
 	}

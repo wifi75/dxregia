@@ -228,6 +228,8 @@ func telegramUserAnswer(root string, chat int64, text, langCode string) string {
 		return telegramUserWatchEdit(root, user, name, arg)
 	case "impostazioni", "bande", "silenzio", "avvisi", "rapporto", "oggi", "ultimi", "lingua":
 		return telegramUserPrefs(root, user, name, args)
+	case "suggerimento":
+		return telegramUserSuggestion(root, user, chat, strings.TrimSpace(strings.Join(args, " ")), lang)
 	case "scollega":
 		if telegramUnlink(root, chat) {
 			return rich(utr(lang, "unlink.ok"))
