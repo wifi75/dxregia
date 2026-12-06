@@ -771,3 +771,5 @@ Limiti: nulla provato dal vivo (registrazione vera, email, file connect, menu de
 - Verifiche: `go test`, build vite, svelte-check (12 errori/19 avvisi di base); test nuovi `TestRecoverPasswordFlow`, `TestStatsIPBehindProxy`. Non provato dal vivo: recupero con la coda `.reset` sul nodo vero, email vere (spam, SPF/DKIM/DMARC), visite per Stato dietro OPNsense/HAProxy.
 - Limiti: per CC Cluster e AR-Cluster non c'è un file di configurazione (formato non documentato). Il file JS principale è unico da circa 780 KB: da spezzare.
 - Prossimo passo: provare dal vivo registrazione, recupero e visite; aggiornare i testi «Hint» con i vecchi nomi del menu; controllare «Utenti web» in `/status`.
+
+- 0.37.3/0.37.4: modulo Contatti con scelta in evidenza del programma del nodo (`Software` in `contactInput`, mostrato nella richiesta); l'email al partner NON cambia ancora in base al programma. Testo «Collega il tuo nodo a questo cluster».

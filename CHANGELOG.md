@@ -2,6 +2,10 @@
 
 All notable changes to DXRegia (the `dxregia/` folder) are recorded here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/). The upstream engine keeps its own history in `Changes`.
 
+## 0.37.4 - 2026-12-06
+
+- Contatti: il menu «Che programma usa il tuo nodo?» è stretto e sta sulla stessa riga dell’etichetta, invece di occupare un rigo intero.
+
 ## 0.37.3 - 2026-12-06
 
 - Contatti, «Collega il tuo nodo a questo cluster» (la frase era sbagliata, parlava in prima persona): ora il modulo chiede in evidenza che programma usa il nodo (DXSpider, CC Cluster, AR-Cluster, altro) e la scelta compare nella richiesta ricevuta dal sysop. L’email al partner non cambia ancora in base al programma.

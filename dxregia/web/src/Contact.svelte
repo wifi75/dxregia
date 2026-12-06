@@ -181,8 +181,8 @@
 </main>
 
 <style>
-  .software { display: grid; gap: 6px; margin-bottom: 12px; padding: 10px 12px; border: 2px solid #175c82; border-radius: 10px; background: #e3f0f8; font-weight: 700; color: #143a60; }
-  .software select { min-height: 44px; font-size: 1.02rem; }
+  .software { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; width: fit-content; max-width: 100%; margin-bottom: 12px; padding: 8px 12px; border: 2px solid #175c82; border-radius: 10px; background: #e3f0f8; font-weight: 700; color: #143a60; }
+  .software select { width: auto; min-width: 9rem; max-width: 100%; min-height: 40px; font-size: 1rem; }
   main { width: 100%; max-width: 900px; margin: 0 auto; padding: 22px clamp(14px, 2vw, 36px); }
   h1 { margin: 0 0 14px; font-size: 1.65rem; }
   h2 { margin: 0 0 6px; font-size: 1.2rem; }

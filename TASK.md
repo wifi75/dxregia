@@ -3,7 +3,7 @@
 [Proposte numerate per le prossime versioni](docs/PROPOSTE.md)
 
 ## Prossimo passo
-- 0.37.2: recupero dati con solo il nominativo, scelta del sistema in evidenza, richieste con stato, visite per Stato diagnosticabili; vedi docs/HANDOFF.md. Da provare dal vivo.
+- 0.37.4: recupero dati con solo il nominativo, scelta del sistema in evidenza, richieste con stato, visite per Stato diagnosticabili; vedi docs/HANDOFF.md. Da provare dal vivo.
 
 Provare dal vivo 0.33.0/0.34.0: registrazione di prova (email con password e file, scadenza dopo i giorni impostati), banner, nuovo menu del pannello.
 
