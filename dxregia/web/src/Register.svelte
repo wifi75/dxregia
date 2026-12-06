@@ -15,6 +15,30 @@
   let busy = $state(false)
   let sent = $state(false)
   let error = $state('')
+  // Recupero dei dati di collegamento: basta il nominativo, il link arriva all'email già registrata.
+  let recCall = $state('')
+  let recWebsite = $state('')
+  let recBusy = $state(false)
+  let recDone = $state(false)
+  let recError = $state('')
+  async function recover(event: SubmitEvent) {
+    event.preventDefault()
+    if (recBusy) return
+    recError = ''
+    recBusy = true
+    try {
+      const response = await fetch('/api/register/recover', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ Call: recCall, Lang: lang(), Website: recWebsite }),
+      })
+      if (response.ok) recDone = true
+      else recError = response.status === 400 ? t('regInvalid') : t('regError')
+    } catch {
+      recError = t('regError')
+    } finally {
+      recBusy = false
+    }
+  }
 
   async function submit(event: SubmitEvent) {
     event.preventDefault()
@@ -84,6 +108,22 @@
       {#if error}<p class="error" role="alert">{error}</p>{/if}
       <button disabled={busy}>{busy ? t('regSending') : t('regSubmit')}</button>
     </form>
+    <section class="recover glass-panel" aria-labelledby="recover-title">
+      <h2 id="recover-title">{t('recTitle')}</h2>
+      {#if recDone}
+        <p role="status">{t('recSent')}</p>
+      {:else}
+        <p>{t('recHint')}</p>
+        <form onsubmit={recover}>
+          <label>{t('regCall')}
+            <input bind:value={recCall} required maxlength="10" autocapitalize="characters" autocomplete="username" spellcheck="false" style:text-transform="uppercase" disabled={recBusy} />
+          </label>
+          <label class="trap" aria-hidden="true">Website <input bind:value={recWebsite} tabindex="-1" autocomplete="off" /></label>
+          <button disabled={recBusy}>{t('recSend')}</button>
+        </form>
+        {#if recError}<p class="error" role="alert">{recError}</p>{/if}
+      {/if}
+    </section>
   {/if}
   </div>
   <div class="logger-wrap"><LoggerGuide {connection} /></div>
@@ -111,6 +151,11 @@
   @media (max-width: 440px) { .location { grid-template-columns: 1fr; } }
   small { color: #5b6e80; font-weight: 400; }
   .error { margin: 0; color: #b3261e; font-weight: 600; }
+  .recover { display: grid; gap: 10px; margin-top: 16px; padding: 16px 20px; }
+  .recover h2 { margin: 0; font-size: 1.05rem; color: #143a60; }
+  .recover p { margin: 0; color: #3b566d; }
+  .recover form { padding: 0; background: none; border: 0; box-shadow: none; display: flex; flex-wrap: wrap; align-items: end; gap: 10px; }
+  .recover form label { flex: 1 1 180px; }
   .trap { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
   form button { justify-self: start; }
   a { color: #175c82; font-weight: 600; }

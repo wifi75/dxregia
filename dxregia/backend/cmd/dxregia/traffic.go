@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"io"
 	"log"
+	"net"
 	"net/http"
 	"net/url"
 	"os"
@@ -246,7 +247,7 @@ func (t *traffic) countAudience(day *trafficDay, r *http.Request, now time.Time,
 	if device == "Bot" {
 		return
 	}
-	host, _ := clientIP(r)
+	host := statsIP(r)
 	t.openGeo(now)
 	if t.geo != nil {
 		if code := accessCountry(t.geo, host); code != "" {
@@ -306,4 +307,31 @@ func deviceKind(agent string) string {
 		return "Telefono"
 	}
 	return "Computer"
+}
+
+// statsIP è l'indirizzo del visitatore per le statistiche (Paese e visitatori unici). Dietro un proxy locale o privato
+// (Cloudflare Tunnel, nginx, HAProxy) si leggono le intestazioni che il proxy aggiunge, anche senza DXREGIA_TRUST_CLOUDFLARE:
+// qui non c'è nessun limite di sicurezza da proteggere, al peggio un'intestazione falsa sposta una visita in un altro Paese.
+// Se la richiesta arriva direttamente da Internet le intestazioni si ignorano.
+func statsIP(r *http.Request) string {
+	host, trusted := clientIP(r)
+	if ip := net.ParseIP(host); ip != nil && ip.IsGlobalUnicast() && !ip.IsPrivate() && !cgnat.Contains(ip) {
+		return host
+	}
+	if !trustedProxy(r) {
+		return host
+	}
+	for _, header := range []string{"CF-Connecting-IP", "True-Client-IP", "X-Real-IP"} {
+		if ip := parseHostIP(r.Header.Get(header)); ip != nil {
+			return ip.String()
+		}
+	}
+	parts := strings.Split(strings.Join(r.Header.Values("X-Forwarded-For"), ","), ",")
+	for i := len(parts) - 1; i >= 0; i-- {
+		if ip := parseHostIP(parts[i]); ip != nil && ip.IsGlobalUnicast() && !ip.IsPrivate() && !cgnat.Contains(ip) {
+			return ip.String()
+		}
+	}
+	_ = trusted
+	return host
 }

@@ -389,14 +389,31 @@ sub reload_filters {
 sub provision_users {
     my $dir = "$main::local_data/dxregia-users";
     opendir(my $dh, $dir) or return;
-    my @pending = grep { /\A[A-Z0-9]{3,10}[.](?:register|revoke)\z/ } readdir($dh);
+    my @pending = grep { /\A[A-Z0-9]{3,10}[.](?:register|revoke|reset)\z/ } readdir($dh);
     closedir($dh);
     for my $file (@pending) {
-        my ($call, $kind) = $file =~ /\A([A-Z0-9]+)[.](register|revoke)\z/;
+        my ($call, $kind) = $file =~ /\A([A-Z0-9]+)[.](register|revoke|reset)\z/;
         my $result;
         my $channel = DXChannel::get($call);
         if ($call eq $main::mycall || $call eq $main::myalias) {
             $result = 'Indicativo riservato';
+        } elsif ($kind eq 'reset') {
+            # Recupero dati: cambia solo la password di un account gia registrato dal portale (hash bcrypt di DXRegia).
+            my $hash = '';
+            if (open(my $request, '<:raw', "$dir/$file")) {
+                read($request, $hash, 61);
+                close($request);
+            }
+            my $user = DXUser::get_current($call);
+            if ($hash !~ /\A\$2a\$10\$[.\/A-Za-z0-9]{53}\z/ || !ExtMsg::supports_dxregia_bcrypt($hash)) {
+                $result = 'Richiesta non valida';
+            } elsif (!$user || $user->lockout || $user->priv || $user->sort ne 'U' || ($user->passwd // '') !~ /\A\{DXREGIA-BCRYPT\}/) {
+                $result = 'Account non trovato';
+            } else {
+                $user->passwd('{DXREGIA-BCRYPT}' . $hash);
+                $user->put;
+                $result = 'Registrato';
+            }
         } elsif ($kind eq 'revoke') {
             my $user = DXUser::get_current($call);
             if ($user && ($user->passwd // '') =~ /\A\{DXREGIA-BCRYPT\}\$2a/ && $user->sort eq 'U' && !$user->priv) {

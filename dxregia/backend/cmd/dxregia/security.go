@@ -26,7 +26,19 @@ func trustedProxy(r *http.Request) bool {
 		host = r.RemoteAddr
 	}
 	ip := net.ParseIP(host)
-	return ip != nil && (ip.IsLoopback() || ip.IsPrivate() || ip.IsLinkLocalUnicast())
+	return ip != nil && (ip.IsLoopback() || ip.IsPrivate() || ip.IsLinkLocalUnicast() || cgnat.Contains(ip))
+}
+
+// cgnat è l'intervallo 100.64.0.0/10 (reti condivise, Tailscale): un proxy interno può avere un indirizzo di questo tipo.
+var cgnat = func() *net.IPNet { _, n, _ := net.ParseCIDR("100.64.0.0/10"); return n }()
+
+// parseHostIP legge un indirizzo anche quando il proxy lo scrive con la porta (1.2.3.4:5678, [2001:db8::1]:443) o tra virgolette.
+func parseHostIP(value string) net.IP {
+	value = strings.Trim(strings.TrimSpace(value), `"`)
+	if host, _, err := net.SplitHostPort(value); err == nil {
+		value = host
+	}
+	return net.ParseIP(strings.Trim(value, "[]"))
 }
 
 // clientIP è l'indirizzo del visitatore, anche dietro un proxy fidato (HAProxy, nginx, Cloudflare con DXREGIA_TRUST_CLOUDFLARE=on). Il secondo valore
@@ -41,7 +53,7 @@ func clientIP(r *http.Request) (string, bool) {
 		// CF-Connecting-IP è fidato solo se il sito sta davvero dietro Cloudflare (DXREGIA_TRUST_CLOUDFLARE=on): un proxy
 		// comune non lo toglie dalle richieste, e chiunque potrebbe scegliersi l'indirizzo per aggirare i limiti.
 		if os.Getenv("DXREGIA_TRUST_CLOUDFLARE") == "on" {
-			if ip := net.ParseIP(strings.TrimSpace(r.Header.Get("CF-Connecting-IP"))); ip != nil {
+			if ip := parseHostIP(r.Header.Get("CF-Connecting-IP")); ip != nil {
 				return ip.String(), true
 			}
 		}
@@ -49,7 +61,7 @@ func clientIP(r *http.Request) (string, bool) {
 		// HAProxy (option forwardfor) aggiunge il proprio valore come riga di intestazione separata, dopo quella del client:
 		// Header.Get leggerebbe la prima riga, cioè quella falsificabile, quindi si uniscono tutte le righe.
 		parts := strings.Split(strings.Join(r.Header.Values("X-Forwarded-For"), ","), ",")
-		if ip := net.ParseIP(strings.TrimSpace(parts[len(parts)-1])); ip != nil {
+		if ip := parseHostIP(parts[len(parts)-1]); ip != nil {
 			return ip.String(), true
 		}
 		return host, false

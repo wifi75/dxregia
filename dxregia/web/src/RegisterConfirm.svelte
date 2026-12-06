@@ -83,7 +83,7 @@ Password: ${password}
         <div><dt>{t('credPassword')}</dt><dd><code class="secret">{password}</code> <button type="button" class="copy" onclick={copyPassword}>{copied ? t('credCopied') : t('credCopy')}</button></dd></div>
       </dl>
       <p class="once">{t('credOnce')}</p>
-      <p class="note">{t('credExpiry', { days })}</p>
+      {#if days > 0}<p class="note">{t('credExpiry', { days })}</p>{/if}
     </section>
     {#if cluster !== 'logger'}
       <section class="glass-panel creds" aria-labelledby="conf-title">

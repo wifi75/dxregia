@@ -134,6 +134,8 @@ var credentialMailTexts = map[string]credentialTexts{
 }
 
 // Formato dalla documentazione di DXSpider (wiki.dxcluster.org, «Create a secure connection between nodes»): il file si chiama come il nodo remoto, in minuscolo, e la riga client indica quel nodo.
+func replaceDays(text string, days int) string { return strings.ReplaceAll(text, "{days}", fmt.Sprint(days)) }
+
 func connectScript(host string, port int, call, password, node string) string {
 	return "timeout 15\nconnect telnet " + host + " " + fmt.Sprint(port) + "\n'ogin: ' '" + call + "'\n'assword:' '" + password + "'\nclient " + node + " telnet"
 }
@@ -153,7 +155,7 @@ func mailRegistrationCredentials(lang, call, node, host string, port int, passwo
 		DataTitle:  texts.DataTitle,
 		Rows:       []mailRow{{texts.LServer, host, false}, {texts.LPort, fmt.Sprint(port), false}, {texts.LLogin, call, false}, {texts.LPassword, password, true}},
 		StepsTitle: texts.StepsTitle, Steps: []string{texts.Step1, texts.Step2},
-		Notice: strings.ReplaceAll(texts.Expiry, "{days}", fmt.Sprint(days)) + " " + texts.Secret,
+		Notice: expiryNotice(texts, days),
 		Tone:   "ok", Lang: lang, Footer: s.Footer, Auto: fill(s.AutoNote, v),
 	}
 	switch cluster {

@@ -152,6 +152,10 @@ type registration struct {
 	// AutoExpire: registrata con la regola «entro 2 giorni ti devi collegare»; Connected: si è collegata almeno una volta e non scade più.
 	AutoExpire bool `json:",omitempty"`
 	Connected  bool `json:",omitempty"`
+	// Recupero dati: link a una nuova password (1 ora), spedito solo all'email registrata.
+	ResetTokenHash string    `json:",omitempty"`
+	ResetExpires   time.Time `json:",omitempty"`
+	ResetAsked     time.Time `json:",omitempty"`
 }
 
 type registrationView struct {
@@ -424,6 +428,125 @@ func registerUsers(mux *http.ServeMux, root string, auth *sysopAuth) {
 		w.WriteHeader(http.StatusAccepted)
 	})
 
+	// Recupero dei dati di collegamento: serve solo il nominativo. La risposta e sempre la stessa, esista o no, cosi non si scopre chi e registrato;
+	// il link va solo all'email gia registrata. La password non si rimanda (se ne conserva solo l'impronta): il link ne fa generare una nuova.
+	mux.HandleFunc("POST /api/register/recover", func(w http.ResponseWriter, r *http.Request) {
+		var input struct{ Call, Lang, Website string }
+		if !decode(w, r, &input) {
+			return
+		}
+		settings := readRegisterSettings(root)
+		mailer := registrationMailer(root)
+		if !settings.Enabled || mailer == nil {
+			http.Error(w, "Il recupero non è disponibile.", http.StatusServiceUnavailable)
+			return
+		}
+		call := strings.ToUpper(strings.TrimSpace(input.Call))
+		if !userCall.MatchString(call) || len(call) > 10 {
+			http.Error(w, "Controlla l'indicativo.", http.StatusBadRequest)
+			return
+		}
+		if input.Website != "" {
+			w.WriteHeader(http.StatusAccepted)
+			return
+		}
+		token, err := randomToken()
+		if err != nil {
+			http.Error(w, "Richiesta non registrata.", http.StatusInternalServerError)
+			return
+		}
+		lock.Lock()
+		now := time.Now().UTC()
+		asked := 0
+		for _, item := range items {
+			if now.Sub(item.ResetAsked) < 24*time.Hour {
+				asked++
+			}
+		}
+		item, ok := items[call]
+		if ok && (item.Status == regDone || item.Status == regQueued) && item.Email != "" && asked < 60 && now.Sub(item.ResetAsked) > 30*time.Minute {
+			item.ResetTokenHash, item.ResetExpires, item.ResetAsked = tokenDigest(token), now.Add(time.Hour), now
+			items[call] = item
+			save()
+			lang := normalizeLang(input.Lang)
+			if item.Lang != "" {
+				lang = item.Lang
+			}
+			content := mailRecoverConfirm(lang, call, nodeCallOf(root), settings.PublicURL+"/registrazione/conferma?token="+token)
+			// L'invio avviene dopo la risposta: i tempi sono uguali per nominativi registrati e non.
+			go func(to string) {
+				if err := mailer.send(to, buildMessage(mailer.from, to, "", content)); err != nil {
+					log.Printf("Recovery mail to %s: %v", to, err)
+				}
+			}(item.Email)
+		}
+		lock.Unlock()
+		w.WriteHeader(http.StatusAccepted)
+	})
+
+	// Conferma del recupero: nuova password al posto della vecchia, mostrata una volta e spedita per email.
+	recoverConfirm := func(w http.ResponseWriter, digest string) bool {
+		lock.Lock()
+		call := ""
+		for c, item := range items {
+			if item.ResetTokenHash != "" && subtle.ConstantTimeCompare([]byte(item.ResetTokenHash), []byte(digest)) == 1 {
+				call = c
+				break
+			}
+		}
+		if call == "" {
+			lock.Unlock()
+			return false
+		}
+		found := items[call]
+		found.ResetTokenHash = "" // il link vale una volta sola
+		items[call] = found
+		save()
+		if time.Now().After(found.ResetExpires) {
+			lock.Unlock()
+			http.Error(w, "Il link è scaduto. Richiedine uno nuovo.", http.StatusGone)
+			return true
+		}
+		plain, err := newUserPassword()
+		var hash []byte
+		if err == nil {
+			hash, err = bcrypt.GenerateFromPassword([]byte(plain), 10)
+		}
+		dir := registrationQueueDir(root)
+		if err == nil {
+			if err = os.MkdirAll(dir, 0700); err == nil {
+				_ = os.Remove(filepath.Join(dir, call+".result"))
+				err = os.WriteFile(filepath.Join(dir, call+".reset"), hash, 0600)
+			}
+		}
+		lock.Unlock()
+		if err != nil {
+			http.Error(w, "Operazione non completata. Riprova.", http.StatusInternalServerError)
+			return true
+		}
+		result := ""
+		for attempt := 0; attempt < 14 && result == ""; attempt++ {
+			time.Sleep(time.Second)
+			if data, err := os.ReadFile(filepath.Join(dir, call+".result")); err == nil {
+				result = strings.TrimSpace(string(data))
+			}
+		}
+		if result != "Registrato" {
+			http.Error(w, "Non è stato possibile cambiare la password. Richiedi un nuovo link più tardi.", http.StatusBadGateway)
+			return true
+		}
+		host, port := advertisedConnection(root)
+		answer := map[string]any{"Call": call, "Result": result, "Password": plain, "Host": host, "Port": port, "Days": 0, "Cluster": found.Cluster, "Node": nodeCallOf(root), "Recovered": true}
+		if mailer := registrationMailer(root); mailer != nil {
+			content := mailRegistrationCredentials(found.Lang, call, nodeCallOf(root), host, port, plain, settingsURL(root), 0, found.Cluster)
+			if err := mailer.send(found.Email, buildMessage(mailer.from, found.Email, "", content)); err != nil {
+				log.Printf("Credentials mail to %s: %v", found.Email, err)
+			}
+		}
+		reply(w, answer)
+		return true
+	}
+
 	mux.HandleFunc("POST /api/register/confirm", func(w http.ResponseWriter, r *http.Request) {
 		var input struct{ Token string }
 		if !decode(w, r, &input) {
@@ -434,6 +557,9 @@ func registerUsers(mux *http.ServeMux, root string, auth *sysopAuth) {
 			return
 		}
 		digest := tokenDigest(input.Token)
+		if recoverConfirm(w, digest) {
+			return
+		}
 		lock.Lock()
 		var found *registration
 		for call, item := range items {

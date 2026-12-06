@@ -2,6 +2,11 @@
 
 All notable changes to DXRegia (the `dxregia/` folder) are recorded here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/). The upstream engine keeps its own history in `Changes`.
 
+## 0.37.0 - 2026-12-06
+
+- Recupero dei dati di collegamento: nella pagina di registrazione basta scrivere il nominativo. La risposta è sempre la stessa, esista o no; se è registrato, il link va solo all’email già registrata (1 ora, una volta sola, al massimo una richiesta ogni 30 minuti per nominativo e 60 al giorno in tutto). Cliccandolo il sistema genera una nuova password, sostituisce la vecchia in DXSpider (nuova coda `.reset` in `presence.pm`, solo per account registrati dal portale), la mostra una volta e la manda per email con i dati. Email del link in 6 lingue.
+- Visite per Stato: l’indirizzo del visitatore dietro un proxy locale (OPNsense/HAProxy, Cloudflare Tunnel) si legge dalle intestazioni del proxy anche senza DXREGIA_TRUST_CLOUDFLARE; le visite già contate senza Paese restano senza. Letti anche gli indirizzi scritti con la porta (`1.2.3.4:5678`, `[::1]:443`) e i proxy con indirizzo 100.64.0.0/10.
+
 ## 0.36.2 - 2026-12-06
 
 - Piè di pagina su una sola riga, centrato, uguale in tutte le pagine (portale e pannello); il contatore visite è un link come gli altri, non un pulsante.
