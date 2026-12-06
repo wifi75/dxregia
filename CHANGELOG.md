@@ -5,6 +5,7 @@ All notable changes to DXRegia (the `dxregia/` folder) are recorded here. The fo
 ## 0.36.0 - 2026-12-06
 
 - Pagina del sysop riscritta: la prima configurazione ha spiegazioni, passi numerati e importazione chiara; dopo il salvataggio la pagina diventa la scheda "Il mio nodo e il mio sysop" con due schede (nodo, sysop), lucchetto sui dati fissi, anteprima di come sono scritti nel nodo (DXVars.pm) e modifica dei dati modificabili.
+- Pannello di amministrazione su smartphone: il menu lungo diventa una barra in alto con la sezione corrente (famiglia e pagina) e un menu a tendina con le stesse famiglie e sotto-famiglie; si chiude da solo quando scegli una pagina.
 - Piè di pagina unico per tutto il portale, anche nel pannello di amministrazione: DXRegia con versione, autore, e sotto "Derivato da DXSpider Mojo" con versione e build.
 
 ## 0.35.0 - 2026-12-06

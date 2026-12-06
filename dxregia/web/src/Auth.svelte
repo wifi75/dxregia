@@ -137,7 +137,16 @@
     event.preventDefault()
     if (location.hash !== '#' + next) location.hash = next
     page = next
+    menuOpen = false
   }
+  let menuOpen = $state(false)
+  const current = $derived.by(() => {
+    for (const group of groups) {
+      const hit = group.items.find(([id]) => id !== '-' && id === page)
+      if (hit) return { group: group.label, label: hit[1], color: groupColor[group.label] }
+    }
+    return undefined
+  })
 
   // A ogni cambio di pagina si riparte dall'alto, così si vedono subito i pulsanti della pagina scelta.
   $effect(() => {
@@ -302,12 +311,17 @@
     {@render phone()}
   {:else if session.signedIn && !session.mustChange && !session.mustVerify}
     <div class="workspace">
-      <aside class="sidebar">
+      <aside class="sidebar" class:menu-open={menuOpen}>
+        <button type="button" class="menu-bar" aria-expanded={menuOpen} aria-controls="admin-nav" onclick={() => { menuOpen = !menuOpen }} style:--c={current?.color}>
+          <span class="burger" aria-hidden="true"><i></i><i></i><i></i></span>
+          <span class="menu-now"><small>{current?.group ?? 'Amministrazione'}</small><strong>{current?.label ?? 'Menu'}</strong></span>
+          <span class="led" data-tone={listenerOk === undefined ? 'neutral' : listenerOk ? 'green' : 'red'} title={nodeCall}></span>
+        </button>
         <div class="sidebar-heading">
           <p class="sidebar-title">Amministrazione</p>
           <p class="sidebar-version">DXRegia v{dxregiaVersion}{#if __DXREGIA_REVISION__} · <code>{__DXREGIA_REVISION__}</code>{/if}</p>
         </div>
-        <nav aria-label="Amministrazione DXRegia">
+        <nav id="admin-nav" aria-label="Amministrazione DXRegia">
           {#each groups as group (group.label)}
             <div class="nav-group" style:--c={groupColor[group.label]}>
               <button class="group-head" type="button" aria-expanded={isOpen(group)} onclick={() => toggleGroup(group.label)}>
@@ -550,9 +564,25 @@
   .sidebar .secondary { background: #ffffff14; color: #ffffff; border: 1px solid #ffffff2e; box-shadow: none; }
   .sidebar .secondary:hover { background: #ffffff24; }
   .sidebar [role=alert] { color: #ffb4b8; }
-  @media (max-width: 650px) {
-    .workspace { grid-template-columns: minmax(0, 1fr); }
-    .sidebar { position: static; min-height: 0; max-height: none; overflow-y: visible; }
+  .menu-bar { display: none; }
+  @media (max-width: 800px) {
+    .workspace { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+    .sidebar { position: sticky; top: 0; z-index: 30; min-height: 0; max-height: none; overflow: visible; padding: 6px; }
+    .menu-bar { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 52px; margin: 0; padding: 6px 10px; border: 0; border-radius: 10px; background: #ffffff12; box-shadow: none; color: #fff; font: inherit; text-align: left; cursor: pointer; }
+    .menu-bar:hover:not(:disabled) { background: #ffffff1e; transform: none; filter: none; }
+    .burger { display: grid; gap: 4px; width: 22px; }
+    .burger i { display: block; height: 2px; border-radius: 2px; background: #fff; transition: transform .15s, opacity .15s; }
+    .menu-open .burger i:nth-child(1) { transform: translateY(6px) rotate(45deg); }
+    .menu-open .burger i:nth-child(2) { opacity: 0; }
+    .menu-open .burger i:nth-child(3) { transform: translateY(-6px) rotate(-45deg); }
+    .menu-now { display: grid; flex: 1; min-width: 0; line-height: 1.2; }
+    .menu-now small { color: var(--c, #9fc2e0); font-size: .68rem; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; }
+    .menu-now strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 1rem; }
+    .sidebar-heading, .sidebar nav, .side-foot { display: none; }
+    .menu-open nav { display: block; max-height: calc(100dvh - 190px); margin-top: 6px; overflow-y: auto; overscroll-behavior: contain; padding: 4px; }
+    .menu-open .side-foot { display: grid; margin-top: 6px; padding: 10px 8px 4px; }
+    .nav-group a { min-height: 44px; }
+    .group-head { min-height: 44px; }
   }
   h2 { margin: 0 0 12px; font-size: 1.15rem; }
   label { display: grid; max-width: 330px; gap: 5px; font-weight: 600; }
