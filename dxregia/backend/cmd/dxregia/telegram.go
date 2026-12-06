@@ -689,12 +689,19 @@ func clusterKindName(kind string) string {
 	return "altro"
 }
 
-// notifyTelegramRegistration avvisa il sysop di una nuova registrazione utente (senza email né password).
+// notifyTelegramRegistration avvisa il sysop che una persona si è registrata come utente del nodo (senza email né password).
 func notifyTelegramRegistration(root string, item registration) {
-	lines := []string{"<b>DXRegia · nuova registrazione</b>", "", "🆔 Indicativo: <b>" + esc(item.Call) + "</b>"}
-	if item.Name != "" {
-		lines = append(lines, "👤 "+esc(item.Name)+" · "+esc(item.QTH)+" ("+esc(item.Locator)+")")
+	languages := map[string]string{"it": "italiano", "en": "inglese", "es": "spagnolo", "de": "tedesco", "fr": "francese", "pt": "portoghese"}
+	language := languages[item.Lang]
+	if language == "" {
+		language = item.Lang
 	}
-	lines = append(lines, "⚙️ Sistema: "+esc(clusterKindName(item.Cluster)), "🌐 Lingua: "+esc(item.Lang))
+	lines := []string{"<b>Nuovo utente registrato dal web</b>", "",
+		"Una persona si è iscritta ed ha confermato l'email: da ora può collegarsi al nodo e inviare spot. Non devi fare nulla. Non è un partner: i nodi partner arrivano come «richiesta di collegamento».", "",
+		"🆔 Indicativo: <b>" + esc(item.Call) + "</b>"}
+	if item.Name != "" {
+		lines = append(lines, "👤 Nome: "+esc(item.Name), "📍 Località: "+esc(item.QTH)+" ("+esc(item.Locator)+")")
+	}
+	lines = append(lines, "⚙️ Programma che usa: "+esc(clusterKindName(item.Cluster)), "🌐 Lingua: "+esc(language), "", "Elenco: pannello sysop → Utenti → Utenti registrati.")
 	telegramNotify(root, "registration", rich(lines...))
 }

@@ -772,6 +772,7 @@ Limiti: nulla provato dal vivo (registrazione vera, email, file connect, menu de
 - Limiti: per CC Cluster e AR-Cluster non c'è un file di configurazione (formato non documentato). Il file JS principale è unico da circa 780 KB: da spezzare.
 - Prossimo passo: provare dal vivo registrazione, recupero e visite; aggiornare i testi «Hint» con i vecchi nomi del menu; controllare «Utenti web» in `/status`.
 
+- 0.37.9: `notifyEmailRegistration` (register_notify.go, preferenza `NewUsers` default true) accanto a `notifyTelegramRegistration`; ContactRequests con polling 15 s e `markAll`.
 - 0.37.8: `unread` (Auth.svelte) mostrato anche su `.menu-bar` e sull'intestazione del gruppo Rete.
 - 0.37.7: `GET /api/visits/diagnosis` (sysop) mostra database Paesi, indirizzo visto, intestazioni e ultime 5 visite non risolte (`traffic.lastMiss`, solo in memoria). Esito dal vivo (2026-12-06): HAProxy 192.168.1.2 inoltra correttamente `X-Forwarded-For`; l'unica visita senza Paese era dalla LAN (192.168.1.219), quindi la configurazione è corretta e i Paesi compaiono con le visite esterne. Da verificare con una visita da rete mobile; nessuna modifica al codice necessaria.
 - 0.37.6: il contatore visite è un link/popup solo se `/api/visits/countries` ha dati; altrimenti numero semplice. Causa radice (Paesi non risolti dietro proxy) ancora da verificare sul server.

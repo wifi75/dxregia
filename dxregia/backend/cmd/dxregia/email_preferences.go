@@ -13,6 +13,7 @@ import (
 type emailPreferences struct {
 	Recipient          string
 	PortalMessages     bool
+	NewUsers           bool // email al sysop quando una persona si registra dal portale (acceso di fabbrica)
 	PartnerRequests    bool
 	PartnerDown        bool
 	PartnerRecovered   bool
@@ -25,7 +26,7 @@ func emailPreferencesPath(root string) string {
 }
 
 func readEmailPreferences(root string) (emailPreferences, error) {
-	prefs := emailPreferences{PortalMessages: true, PartnerRequests: true, PartnerDownMinutes: 5}
+	prefs := emailPreferences{PortalMessages: true, NewUsers: true, PartnerRequests: true, PartnerDownMinutes: 5}
 	data, err := os.ReadFile(emailPreferencesPath(root))
 	if os.IsNotExist(err) {
 		return prefs, nil

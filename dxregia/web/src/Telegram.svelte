@@ -197,7 +197,7 @@
           <label class="choice"><input type="checkbox" bind:checked={notify.NotifyDown} /> Un nodo partner resta scollegato</label>
           <label class="choice"><input type="checkbox" bind:checked={notify.NotifyBack} /> Un nodo partner torna collegato</label>
           <label class="choice"><input type="checkbox" bind:checked={notify.NotifyRequest} /> Nuova richiesta o messaggio dal portale</label>
-          <label class="choice"><input type="checkbox" bind:checked={notify.NotifyRegistration} /> Nuova registrazione di un utente (nominativo, sistema, lingua)</label>
+          <label class="choice"><input type="checkbox" bind:checked={notify.NotifyRegistration} /> Nuovo utente registrato dal web (nominativo, nome, località, programma)</label>
           <label class="choice"><input type="checkbox" bind:checked={notify.NotifySummary} /> Riepilogo giornaliero del nodo (dopo le 06:00 UTC)</label>
           <label class="choice"><input type="checkbox" bind:checked={notifyUpstream} /> Novità di EA3CV: avviso appena pubblica qualcosa sul ramo mojo (controllo ogni 20 minuti)</label>
           <p class="hint">Si sommano alle email e funzionano anche senza server di posta. Gli avvisi partner usano l'attesa in minuti scelta in Server di posta › Email. Servono il bot attivo e una chat autorizzata.</p>

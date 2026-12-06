@@ -2,7 +2,7 @@
   import { onMount } from 'svelte'
   import MailSettings from './MailSettings.svelte'
 
-  type Preferences = { Recipient: string; PortalMessages: boolean; PartnerRequests: boolean; PartnerDown: boolean; PartnerRecovered: boolean; PartnerDownMinutes: number; DailySummary: boolean }
+  type Preferences = { Recipient: string; PortalMessages: boolean; NewUsers: boolean; PartnerRequests: boolean; PartnerDown: boolean; PartnerRecovered: boolean; PartnerDownMinutes: number; DailySummary: boolean }
   let active = $state<'email' | 'smtp'>('email')
   let preferences = $state<Preferences>()
   let sysopEmail = $state('')
@@ -81,6 +81,10 @@
           <legend>Richieste dal portale</legend>
           <label class="choice"><input type="checkbox" bind:checked={preferences.PortalMessages} /> Nuovi messaggi al sysop</label>
           <label class="choice"><input type="checkbox" bind:checked={preferences.PartnerRequests} /> Nuove richieste per collegare un nodo partner</label>
+        </fieldset>
+        <fieldset disabled={busy}>
+          <legend>Utenti registrati dal web</legend>
+          <label class="choice"><input type="checkbox" bind:checked={preferences.NewUsers} /> Avvisami quando una persona si registra dal portale</label>
         </fieldset>
         <fieldset disabled={busy}>
           <legend>Stato dei nodi partner</legend>

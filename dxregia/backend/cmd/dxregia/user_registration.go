@@ -649,6 +649,7 @@ func registerUsers(mux *http.ServeMux, root string, auth *sysopAuth) {
 		answer := map[string]any{"Call": found.Call, "Result": result}
 		if result == "Registrato" {
 			go notifyTelegramRegistration(root, *found)
+			go notifyEmailRegistration(root, *found)
 		}
 		// Registrato (o ancora in coda): la password si mostra una sola volta e si spedisce per email con i dati di collegamento.
 		if plain != "" && (result == "Registrato" || result == "") {

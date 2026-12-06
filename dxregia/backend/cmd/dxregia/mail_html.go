@@ -345,6 +345,7 @@ var sysopKinds = map[string]struct{ Tone, Icon, Badge string }{
 	"failed":  {"bad", "🛠️", "DA CONTROLLARE"},
 	"waiting": {"warn", "⏳", "IN ATTESA"},
 	"request": {"violet", "📨", "NUOVA RICHIESTA"},
+	"user":    {"ok", "👤", "NUOVO UTENTE"},
 	"summary": {"slate", "📊", "RIEPILOGO"},
 	"test":    {"slate", "✉️", "PROVA"},
 }

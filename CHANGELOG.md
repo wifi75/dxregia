@@ -2,6 +2,11 @@
 
 All notable changes to DXRegia (the `dxregia/` folder) are recorded here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/). The upstream engine keeps its own history in `Changes`.
 
+## 0.37.9 - 2026-12-06
+
+- Nuovo utente registrato dal web: l'avviso Telegram spiega cosa è (una persona, non un partner), cosa fare (niente) e dove trovarlo (Utenti → Utenti registrati). Arriva anche una email al sysop, con interruttore nelle preferenze email («Utenti registrati dal web», acceso di fabbrica).
+- Richieste ricevute: la lista si aggiorna da sola ogni 15 secondi e al ritorno sulla scheda; nuovo pulsante «Segna tutte come evase» per le richieste arrivate prima dello stato.
+
 ## 0.37.8 - 2026-12-06
 
 - Pannello sysop da telefono: il numero delle richieste non lette compare sul pulsante del menu e sul gruppo «Rete», anche a menu chiuso.

@@ -35,6 +35,15 @@
       requests = (requests ?? []).map(item => item.ID === request.ID ? { ...item, Handled: handled } : item)
     } catch { autoError = 'Impossibile salvare lo stato.' }
   }
+  let markingAll = $state(false)
+  // Le richieste arrivate prima dello stato «evasa» risultano tutte da evadere: un tocco le chiude.
+  async function markAll() {
+    if (markingAll) return
+    markingAll = true
+    try {
+      for (const request of (requests ?? []).filter(item => !statusOf(item).done)) await mark(request, true)
+    } finally { markingAll = false }
+  }
   async function loadPartners() {
     try {
       const response = await fetch('/api/partners', { cache: 'no-store' })
@@ -82,7 +91,7 @@
 
   async function refresh() {
     try {
-      const response = await fetch('/api/contact-requests')
+      const response = await fetch('/api/contact-requests', { cache: 'no-store' })
       if (!response.ok) throw new Error()
       const rows: ContactRequest[] | null = await response.json()
       requests = (rows ?? []).reverse()
@@ -91,7 +100,14 @@
       failed = true
     }
   }
-  onMount(() => { void refresh(); void loadAuto(); void loadPartners() })
+  onMount(() => {
+    void refresh(); void loadAuto(); void loadPartners()
+    // Le richieste nuove compaiono da sole, senza premere «Aggiorna» né ricaricare la pagina.
+    const timer = setInterval(() => { if (!document.hidden && !markingAll) { void refresh(); void loadPartners() } }, 15000)
+    const visible = () => { if (!document.hidden) void refresh() }
+    document.addEventListener('visibilitychange', visible)
+    return () => { clearInterval(timer); document.removeEventListener('visibilitychange', visible) }
+  })
 </script>
 
 <section class="glass-panel" aria-labelledby="requests-title">
@@ -112,6 +128,7 @@
       <button type="button" class:on={filter === 'all'} onclick={() => filter = 'all'}>Tutte ({requests.length})</button>
       <button type="button" class:on={filter === 'open'} onclick={() => filter = 'open'}>Da evadere ({counts.open})</button>
       <button type="button" class:on={filter === 'done'} onclick={() => filter = 'done'}>Evase ({counts.done})</button>
+      {#if counts.open > 0}<button type="button" class="secondary" disabled={markingAll} onclick={markAll}>Segna tutte come evase</button>{/if}
     </div>
     {#each shown as request (request.ID)}
       {@const st = statusOf(request)}
