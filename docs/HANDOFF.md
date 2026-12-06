@@ -762,3 +762,12 @@ Limiti: nulla provato dal vivo (registrazione vera, email, file connect, menu de
 - 0.36.0: `Setup.svelte` riscritta (prima configurazione guidata; poi scheda "Il mio nodo e il mio sysop" con lucchetti e anteprima DXVars.pm). `SiteFooter` usato anche nel pannello (login e amministrazione); riga "Derivato da DXSpider Mojo <versione> (build)" sotto l'autore.
 - Verifiche: build vite, svelte-check (12 errori/19 avvisi di base). Non provato dal vivo: scheda sysop con login reale, piè di pagina nel pannello, registrazione reale.
 - Prossimo passo: provare dal vivo; aggiornare i testi "Hint" che citano i vecchi nomi del menu; controllare "Utenti web" in `/status`.
+
+## 2026-12-06 — Recupero dati, richieste, accessi, visite (0.36.1 – 0.37.2)
+
+- 0.36.1/0.36.2: log DXSpider su smartphone a schede (`MojoLog.svelte`); piè di pagina su una riga; richieste dal portale con stato (Da evadere / Evasa, campo `Handled` e `PUT /api/contact-requests/{id}/handled`); `/api/connections` legge il log in byte e tiene 20 s di cache; aggiornamenti periodici fermi a scheda nascosta (`main.ts`).
+- 0.37.0: recupero dati di collegamento con solo il nominativo (`POST /api/register/recover`, link 1 ora verso l'email registrata, stessa risposta per chiunque, limiti 1 ogni 30 min per nominativo e 60 al giorno). La conferma usa lo stesso `/registrazione/conferma`, genera una nuova password e la applica con la nuova coda `.reset` di `presence.pm` (solo account registrati dal portale). `statsIP` legge l'indirizzo del visitatore dietro proxy (anche con porta, anche 100.64/10); `/api/visits/countries` ora risponde con `Geo` e `NoCountry` e la finestra dice perché è vuota.
+- 0.37.1/0.37.2: colonna «Sistema» nelle registrazioni del pannello; scelta del tipo di cluster in evidenza (riquadri) nel modulo; «Collega il mio nodo a questo cluster».
+- Verifiche: `go test`, build vite, svelte-check (12 errori/19 avvisi di base); test nuovi `TestRecoverPasswordFlow`, `TestStatsIPBehindProxy`. Non provato dal vivo: recupero con la coda `.reset` sul nodo vero, email vere (spam, SPF/DKIM/DMARC), visite per Stato dietro OPNsense/HAProxy.
+- Limiti: per CC Cluster e AR-Cluster non c'è un file di configurazione (formato non documentato). Il file JS principale è unico da circa 780 KB: da spezzare.
+- Prossimo passo: provare dal vivo registrazione, recupero e visite; aggiornare i testi «Hint» con i vecchi nomi del menu; controllare «Utenti web» in `/status`.
