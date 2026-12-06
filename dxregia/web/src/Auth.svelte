@@ -147,6 +147,12 @@
     }
   }
   let menuOpen = $state(false)
+  $effect(() => {
+    if (!menuOpen) return
+    const close = (event: KeyboardEvent) => { if (event.key === 'Escape') menuOpen = false }
+    window.addEventListener('keydown', close)
+    return () => window.removeEventListener('keydown', close)
+  })
   const current = $derived.by(() => {
     for (const group of groups) {
       const hit = group.items.find(([id]) => id !== '-' && id === page)
@@ -319,12 +325,14 @@
   {:else if session.signedIn && !session.mustChange && !session.mustVerify}
     <div class="workspace">
       <aside class="sidebar" class:menu-open={menuOpen}>
-        <button type="button" class="menu-bar" aria-expanded={menuOpen} aria-controls="admin-nav" onclick={() => { menuOpen = !menuOpen }} style:--c={current?.color}>
+        <button type="button" class="menu-bar" aria-expanded={menuOpen} aria-controls="admin-drawer" onclick={() => { menuOpen = !menuOpen }} style:--c={current?.color}>
           <span class="burger" aria-hidden="true"><i></i><i></i><i></i></span>
           <span class="menu-now"><small>{current?.group ?? 'Amministrazione'}</small><strong>{current?.label ?? 'Menu'}</strong></span>
           {#if unread}<span class="count bar-count" title="Richieste non lette: Rete → Richieste ricevute">{unread}</span>{/if}
           <span class="led" data-tone={listenerOk === undefined ? 'neutral' : listenerOk ? 'green' : 'red'} title={nodeCall}></span>
         </button>
+        <button type="button" class="drawer-backdrop" aria-label="Chiudi il menu" tabindex="-1" onclick={() => { menuOpen = false }}></button>
+        <div class="drawer" id="admin-drawer">
         <div class="sidebar-heading">
           <p class="sidebar-title">Amministrazione</p>
           <p class="sidebar-version">DXRegia v{dxregiaVersion}{#if __DXREGIA_REVISION__} · <code>{__DXREGIA_REVISION__}</code>{/if}</p>
@@ -363,6 +371,7 @@
         <div class="side-foot">
           <p class="node"><span class="led" data-tone={listenerOk === undefined ? 'neutral' : listenerOk ? 'green' : 'red'}></span>{nodeCall || 'Nodo'} · {listenerOk === undefined ? '…' : listenerOk ? 'online' : 'offline'}</p>
           <button class="secondary" type="button" onclick={logout}>Esci</button>
+        </div>
         </div>
         {#if error}<p role="alert">{error}</p>{/if}
       </aside>
@@ -574,7 +583,8 @@
   .sidebar .secondary { background: #ffffff14; color: #ffffff; border: 1px solid #ffffff2e; box-shadow: none; }
   .sidebar .secondary:hover { background: #ffffff24; }
   .sidebar [role=alert] { color: #ffb4b8; }
-  .menu-bar { display: none; }
+  .menu-bar, .drawer-backdrop { display: none; }
+  .drawer { display: contents; }
   @media (max-width: 800px) {
     .workspace { grid-template-columns: minmax(0, 1fr); gap: 10px; }
     .sidebar { position: sticky; top: 0; z-index: 30; min-height: 0; max-height: none; overflow: visible; padding: 6px; }
@@ -588,9 +598,12 @@
     .menu-now { display: grid; flex: 1; min-width: 0; line-height: 1.2; }
     .menu-now small { color: var(--c, #9fc2e0); font-size: .68rem; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; }
     .menu-now strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 1rem; }
-    .sidebar-heading, .sidebar nav, .side-foot { display: none; }
-    .menu-open nav { display: block; max-height: calc(100dvh - 190px); margin-top: 6px; overflow-y: auto; overscroll-behavior: contain; padding: 4px; }
-    .menu-open .side-foot { display: grid; margin-top: 6px; padding: 10px 8px 4px; }
+    /* Menu laterale a scomparsa: la barra resta sottile e il contenuto (la panoramica) si vede subito. */
+    .menu-open.sidebar { z-index: 200; }
+    .drawer { position: fixed; top: 0; bottom: 0; left: 0; z-index: 2; display: flex; flex-direction: column; width: min(86vw, 340px); padding: 16px 12px; overflow-y: auto; overscroll-behavior: contain; background: #0f2438; box-shadow: 8px 0 28px #0b1a2a80; transform: translateX(-105%); visibility: hidden; transition: transform .2s ease, visibility 0s linear .2s; }
+    .menu-open .drawer { transform: none; visibility: visible; transition: transform .2s ease; }
+    .menu-open .drawer-backdrop { display: block; position: fixed; inset: 0; z-index: 1; width: 100%; min-height: 0; margin: 0; padding: 0; border: 0; border-radius: 0; background: #0b1a2a99; box-shadow: none; }
+    .sidebar nav { flex: 1; }
     .nav-group a { min-height: 44px; }
     .group-head { min-height: 44px; }
   }

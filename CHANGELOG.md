@@ -2,6 +2,10 @@
 
 All notable changes to DXRegia (the `dxregia/` folder) are recorded here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/). The upstream engine keeps its own history in `Changes`.
 
+## 0.37.14 - 2026-12-06
+
+- Pannello sysop da telefono: il menu è un cassetto laterale a scomparsa. In alto resta solo una barra sottile con il pulsante delle tre linee; si apre dal lato sinistro sopra la pagina, si chiude con la scelta di una voce, toccando fuori o con Esc. La pagina sotto (a cominciare dalla panoramica) si vede subito. Sul computer non cambia niente.
+
 ## 0.37.13 - 2026-12-06
 
 - Stato e sessioni: i nodi partner sono divisi in «Collegati in uscita (OUT)», «Collegati in ingresso (IN)» e «Non collegati», ciascuno con il suo titolo e il numero. Da telefono non si ripetono più le intestazioni delle colonne.
