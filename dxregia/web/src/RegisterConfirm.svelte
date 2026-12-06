@@ -12,6 +12,8 @@
   let host = $state('')
   let port = $state(0)
   let days = $state(2)
+  let cluster = $state('logger')
+  let node = $state('')
   let copied = $state(false)
 
   // Il link si conferma con una richiesta POST dalla pagina: i programmi che aprono i link nelle email non registrano nulla.
@@ -23,12 +25,14 @@
       })
       if (response.status === 410) { state = 'expired'; return }
       if (!response.ok) { state = 'bad'; return }
-      const data = await response.json() as { Call: string; Result: string; Password?: string; Host?: string; Port?: number; Days?: number }
+      const data = await response.json() as { Call: string; Result: string; Password?: string; Host?: string; Port?: number; Days?: number; Cluster?: string; Node?: string }
       call = data.Call
       password = data.Password ?? ''
       host = data.Host || connection?.Host || ''
       port = data.Port || connection?.Port || 0
       days = data.Days ?? 2
+      cluster = data.Cluster || 'logger'
+      node = data.Node ?? ''
       state = data.Result === 'Registrato' ? 'ok' : data.Result ? 'refused' : 'pending'
     } catch {
       state = 'bad'
@@ -45,13 +49,13 @@
     link.click()
     setTimeout(() => URL.revokeObjectURL(link.href), 1000)
   }
-  const dxScript = () => `timeout 60
-abort (Busy|Sorry|Fail)
+  const dxScript = () => `timeout 15
 connect telnet ${host} ${port}
-'login' '${call}'
-'password' '${password}'
-client ${call} telnet
+'ogin: ' '${call}'
+'assword:' '${password}'
+client ${node} telnet
 `
+  const kindName = $derived(({ dxspider: 'DXSpider', cc: 'CC Cluster', ar: 'AR-Cluster', logger: '' } as Record<string, string>)[cluster] ?? '')
   const plainData = () => `Server: ${host}
 Port: ${port}
 Login: ${call}
@@ -79,16 +83,22 @@ Password: ${password}
         <div><dt>{t('credPassword')}</dt><dd><code class="secret">{password}</code> <button type="button" class="copy" onclick={copyPassword}>{copied ? t('credCopied') : t('credCopy')}</button></dd></div>
       </dl>
       <p class="once">{t('credOnce')}</p>
-      <h3>{t('credFiles')}</h3>
-      <div class="files">
-        {#if host && port}<button type="button" onclick={() => download(`${call}-connect.txt`, dxScript())}>{t('credDx')}</button>{/if}
-        <button type="button" onclick={() => download(`${call}-dxregia.txt`, plainData())}>{t('credTxt')}</button>
-      </div>
-      <p class="note">{t('credOthers')}</p>
       <p class="note">{t('credExpiry', { days })}</p>
     </section>
+    {#if cluster !== 'logger'}
+      <section class="glass-panel creds" aria-labelledby="conf-title">
+        <h2 id="conf-title">{t('regConfigTitle', { kind: kindName })}</h2>
+        {#if cluster === 'dxspider' && host && port}
+          <pre class="script">{dxScript()}</pre>
+          <div class="files"><button type="button" onclick={() => download(node.toLowerCase() || `${call}-connect`, dxScript())}>{t('regConfigDownload')}</button></div>
+        {:else}
+          <p>{t('regConfigOther', { kind: kindName })}</p>
+          <div class="files"><button type="button" onclick={() => download(`${call}-dxregia.txt`, plainData())}>{t('regConfigDownload')}</button></div>
+        {/if}
+      </section>
+    {/if}
   {/if}
-  {#if state === 'ok'}<LoggerGuide connection={host && port ? { Host: host, Port: port } : connection} {call} /><TelegramGuide />{/if}
+  {#if state === 'ok' && cluster === 'logger'}<LoggerGuide connection={host && port ? { Host: host, Port: port } : connection} {call} /><TelegramGuide />{/if}
   <p><a href="/spots">{t('confBack')}</a></p>
 </main>
 
@@ -101,13 +111,13 @@ Password: ${password}
   a { color: #175c82; font-weight: 600; }
   .creds { padding: 16px 18px; margin: 0 0 1rem; }
   .creds h2 { margin: 0 0 8px; font-size: 1.15rem; color: #143a60; }
-  .creds h3 { margin: 12px 0 6px; font-size: .95rem; }
   .creds dl { display: grid; gap: 4px; margin: 0; padding: 9px 10px; background: #ffffff8c; border: 1px solid #b9ccdb; border-radius: 8px; }
   .creds dl div { display: grid; grid-template-columns: minmax(90px, 1fr) minmax(0, 2.4fr); gap: 8px; }
   .creds dt { color: #456074; } .creds dd { margin: 0; font-weight: 650; overflow-wrap: anywhere; }
   .secret { font-size: 1.05rem; letter-spacing: .04em; }
   .copy { margin-inline-start: 6px; min-height: 28px; padding: 0 10px; font-size: .8rem; }
   .once { margin: 8px 0 0; color: #8a4b00; font-weight: 600; }
+  .script { margin: 6px 0 10px; padding: 10px 12px; overflow-x: auto; background: #0f2438; color: #d6e6f5; border-radius: 8px; font-size: .85rem; }
   .files { display: flex; flex-wrap: wrap; gap: 8px; }
   .note { margin: 8px 0 0; color: #456074; font-size: .86rem; }
 </style>

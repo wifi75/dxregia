@@ -2,6 +2,11 @@
 
 All notable changes to DXRegia (the `dxregia/` folder) are recorded here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/). The upstream engine keeps its own history in `Changes`.
 
+## 0.35.0 - 2026-12-06
+
+- Registrazione: chi si registra sceglie che sistema usa (programma di log o Telnet, DXSpider, CC Cluster, AR-Cluster) e riceve solo la configurazione adatta. La pagina mostra prima i dati generali e sotto la configurazione del tipo scelto, con il tasto di download; l'email porta gli stessi dati nel testo, senza allegati, perché gli antivirus non blocchino il messaggio.
+- File connect per DXSpider corretto secondo la documentazione ufficiale (wiki.dxcluster.org): nome in minuscolo come il nodo che accoglie, prompt `'ogin: '` e `'assword:'`, riga `client` con il nodo remoto. Per CC Cluster e AR-Cluster non ho trovato un formato di configurazione documentato pubblicamente: ricevono i dati e il passaggio da fare, senza un file inventato.
+
 ## 0.34.0 - 2026-12-06
 
 - Pannello di amministrazione: menu riordinato in famiglie e sotto-famiglie. Panoramica (stato, guida, log, analytics); Cluster (Nodo: configurazione, accesso web, console, opzioni Telnet, messaggio, script di avvio; Filtri e blocchi: hop e liste di blocco); Utenti (accessi al nodo, registrazione dal portale, Telegram degli utenti); Rete (partner, richieste, email, RBN); Telegram sysop; Sistema (backup, aggiornamenti, posta, sicurezza, password, effetti). Le pagine sono le stesse di prima.

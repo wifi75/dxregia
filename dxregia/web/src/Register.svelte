@@ -10,6 +10,7 @@
   let qth = $state('')
   let locator = $state('')
   let email = $state('')
+  let cluster = $state('logger')
   let website = $state('') // campo trappola: le persone non lo vedono
   let busy = $state(false)
   let sent = $state(false)
@@ -23,7 +24,7 @@
     try {
       const response = await fetch('/api/register', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ Call: call, Name: name, QTH: qth, Locator: locator, Email: email, Lang: lang(), Website: website }),
+        body: JSON.stringify({ Call: call, Name: name, QTH: qth, Locator: locator, Email: email, Cluster: cluster, Lang: lang(), Website: website }),
       })
       if (response.ok) {
         sent = true
@@ -67,6 +68,15 @@
       <label>{t('regEmail')}
         <input type="email" bind:value={email} required maxlength="254" autocomplete="email" disabled={busy} />
         <small>{t('regNote')}</small>
+      </label>
+      <label>{t('regCluster')}
+        <select bind:value={cluster} disabled={busy}>
+          <option value="logger">{t('regClusterLogger')}</option>
+          <option value="dxspider">{t('regClusterDx')}</option>
+          <option value="cc">{t('regClusterCc')}</option>
+          <option value="ar">{t('regClusterAr')}</option>
+        </select>
+        <small>{t('regClusterHint')}</small>
       </label>
       <label class="trap" aria-hidden="true">Website
         <input bind:value={website} tabindex="-1" autocomplete="off" />

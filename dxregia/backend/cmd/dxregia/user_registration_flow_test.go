@@ -84,7 +84,7 @@ func TestRegistrationFlowEndToEnd(t *testing.T) {
 
 	// Richiesta valida: nessun utente finché non si conferma.
 	password := "Sup3rS3gret0!" // il campo non conta più: la password la sceglie il sistema
-	if response, _ := post("/api/register", map[string]string{"Call": "iu3wjq", "Name": "Mario", "QTH": "Ponso", "Locator": "jn55te", "Email": "ham@example.org", "Password": password, "Lang": "de-AT"}); response.StatusCode != http.StatusAccepted {
+	if response, _ := post("/api/register", map[string]string{"Call": "iu3wjq", "Name": "Mario", "QTH": "Ponso", "Locator": "jn55te", "Email": "ham@example.org", "Password": password, "Cluster": "dxspider", "Lang": "de-AT"}); response.StatusCode != http.StatusAccepted {
 		t.Fatalf("register → %d", response.StatusCode)
 	}
 	if sentTo != "ham@example.org" {
@@ -148,7 +148,7 @@ func TestRegistrationFlowEndToEnd(t *testing.T) {
 		t.Fatal("the queued hash must match the generated password")
 	}
 	credentials := decodedMessage(t, sentMessage)
-	if sentTo != "ham@example.org" || !strings.Contains(credentials, confirmed.Password) || !strings.Contains(credentials, "cluster.example.org") || !strings.Contains(credentials, "connect telnet cluster.example.org 8000") {
+	if sentTo != "ham@example.org" || !strings.Contains(credentials, confirmed.Password) || !strings.Contains(credentials, "cluster.example.org") || !strings.Contains(credentials, "connect telnet cluster.example.org 8000") || !strings.Contains(credentials, "client IU3WJQ-7 telnet") {
 		t.Fatalf("the credentials email is incomplete: %s", credentials)
 	}
 	password = confirmed.Password

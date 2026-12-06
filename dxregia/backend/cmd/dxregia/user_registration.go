@@ -101,6 +101,15 @@ func newUserPassword() (string, error) {
 	return string(out), nil
 }
 
+// validClusterKind: i tipi di sistema tra cui sceglie chi si registra.
+func validClusterKind(kind string) bool {
+	switch kind {
+	case "logger", "dxspider", "cc", "ar":
+		return true
+	}
+	return false
+}
+
 // advertisedConnection è l'indirizzo e la porta Telnet del nodo, se il sysop li ha impostati.
 func advertisedConnection(root string) (string, int) {
 	data, err := os.ReadFile(filepath.Join(root, "local", "dxregia-node.json"))
@@ -134,6 +143,8 @@ type registration struct {
 	Lang        string
 	Hash        string `json:",omitempty"`
 	TokenHash   string `json:",omitempty"`
+	// Cluster è il tipo di sistema scelto da chi si registra (logger, dxspider, cc, ar): decide quale configurazione riceve.
+	Cluster string `json:",omitempty"`
 	RequestedAt time.Time
 	ExpiresAt   time.Time
 	ConfirmedAt *time.Time `json:",omitempty"`
@@ -341,7 +352,7 @@ func registerUsers(mux *http.ServeMux, root string, auth *sysopAuth) {
 	mux.HandleFunc("POST /api/register", func(w http.ResponseWriter, r *http.Request) {
 		var input struct {
 			registrationProfile
-			Call, Email, Password, Lang, Website string // Password si accetta e si ignora: le pagine già aperte la inviano ancora
+			Call, Email, Password, Lang, Website, Cluster string // Password si accetta e si ignora: le pagine già aperte la inviano ancora
 		}
 		if !decode(w, r, &input) {
 			return
@@ -361,6 +372,14 @@ func registerUsers(mux *http.ServeMux, root string, auth *sysopAuth) {
 		address, err := mail.ParseAddress(email)
 		if !userCall.MatchString(call) || len(call) > 10 || err != nil || address.Address != email || len(email) > 254 || !input.registrationProfile.normalize() {
 			http.Error(w, "Controlla indicativo, email e dati personali.", http.StatusBadRequest)
+			return
+		}
+		cluster := strings.ToLower(strings.TrimSpace(input.Cluster))
+		if cluster == "" {
+			cluster = "logger"
+		}
+		if !validClusterKind(cluster) {
+			http.Error(w, "Tipo di cluster non valido.", http.StatusBadRequest)
 			return
 		}
 		lang := normalizeLang(input.Lang)
@@ -392,7 +411,7 @@ func registerUsers(mux *http.ServeMux, root string, auth *sysopAuth) {
 			http.Error(w, "Troppe richieste. Riprova più tardi.", http.StatusTooManyRequests)
 			return
 		}
-		item := registration{registrationProfile: input.registrationProfile, Call: call, Email: email, Lang: lang, TokenHash: tokenDigest(token),
+		item := registration{registrationProfile: input.registrationProfile, Call: call, Email: email, Lang: lang, Cluster: cluster, TokenHash: tokenDigest(token),
 			RequestedAt: now, ExpiresAt: now.Add(registrationTTL), Status: regPending}
 		content := mailRegistrationConfirm(lang, call, nodeCallOf(root), settings.PublicURL+"/registrazione/conferma?token="+token)
 		if err := mailer.send(email, buildMessage(mailer.from, email, "", content)); err != nil {
@@ -504,9 +523,9 @@ func registerUsers(mux *http.ServeMux, root string, auth *sysopAuth) {
 		// Registrato (o ancora in coda): la password si mostra una sola volta e si spedisce per email con i dati di collegamento.
 		if plain != "" && (result == "Registrato" || result == "") {
 			host, port := advertisedConnection(root)
-			answer["Password"], answer["Host"], answer["Port"], answer["Days"] = plain, host, port, readRegisterSettings(root).unusedDays()
+			answer["Password"], answer["Host"], answer["Port"], answer["Days"], answer["Cluster"], answer["Node"] = plain, host, port, readRegisterSettings(root).unusedDays(), found.Cluster, nodeCallOf(root)
 			if mailer := registrationMailer(root); mailer != nil {
-				content := mailRegistrationCredentials(found.Lang, found.Call, nodeCallOf(root), host, port, plain, settingsURL(root), readRegisterSettings(root).unusedDays())
+				content := mailRegistrationCredentials(found.Lang, found.Call, nodeCallOf(root), host, port, plain, settingsURL(root), readRegisterSettings(root).unusedDays(), found.Cluster)
 				if err := mailer.send(found.Email, buildMessage(mailer.from, found.Email, "", content)); err != nil {
 					log.Printf("Credentials mail to %s: %v", found.Email, err)
 				}
