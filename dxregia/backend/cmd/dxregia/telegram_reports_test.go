@@ -79,7 +79,9 @@ func TestTelegramUpstreamNews(t *testing.T) {
 	defer server.Close()
 	previous := upstreamCommitsURL
 	upstreamCommitsURL = server.URL
-	defer func() { upstreamCommitsURL = previous }()
+	previousVersion := upstreamVersionURL
+	upstreamVersionURL = server.URL + "/%s"
+	defer func() { upstreamCommitsURL, upstreamVersionURL = previous, previousVersion }()
 	text, news := telegramUpstream(context.Background(), root, false)
 	if !news || !strings.Contains(text, "Nuova funzione") || !strings.Contains(text, "1 novità") {
 		t.Fatalf("novità: %v %q", news, text)

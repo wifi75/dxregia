@@ -22,6 +22,9 @@ import (
 // upstreamBaseline è l'ultimo commit del ramo mojo di EA3CV già dentro engine/: si aggiorna a ogni allineamento del motore.
 const upstreamBaseline = "83bb14958536748a81ba22bb205536ab761250d1"
 
+// upstreamVersionURL è il Version.pm del motore di EA3CV a un dato commit: da lì si legge la versione e la build dell'ultima uscita.
+var upstreamVersionURL = "https://raw.githubusercontent.com/EA3CV/dxspider/%s/perl/Version.pm"
+
 var upstreamCommitsURL = "https://api.github.com/repos/EA3CV/dxspider/commits?sha=mojo&per_page=15"
 
 // telegramBackups è il gestore dei backup, impostato all'avvio; resta nil se i backup non sono attivi.
@@ -265,10 +268,11 @@ func telegramUpstream(ctx context.Context, root string, force bool) (string, boo
 	if commits[len(commits)-1].SHA != upstreamBaseline && len(fresh) == len(commits) {
 		fresh = append(fresh, "• … e altri ancora")
 	}
+	versions := upstreamVersions(ctx, root, head, commits[0].Commit.Author.Date)
 	if len(fresh) == 0 {
-		return rich(telegramHead(root, "🆕", "Novità EA3CV mojo"), "", "✅ Nessuna novità. Il motore di DXRegia è all'ultimo commit <code>"+head[:8]+"</code>."), force
+		return rich(telegramHead(root, "🆕", "Novità EA3CV mojo"), "", "✅ Nessuna novità: il motore di DXRegia è all'ultima versione.", "", versions), force
 	}
-	text := rich(telegramHead(root, "🆕", "Novità EA3CV mojo"), "", fmt.Sprintf("%d novità dopo il commit <code>%s</code> usato da DXRegia:", len(fresh), upstreamBaseline[:8]), strings.Join(fresh, "\n"), "", "Ultimo commit: <code>"+head[:8]+"</code>")
+	text := rich(telegramHead(root, "🆕", "Novità EA3CV mojo"), "", fmt.Sprintf("%d novità dopo quelle già nel motore di DXRegia:", len(fresh)), strings.Join(fresh, "\n"), "", versions)
 	isNew := force || state.Notified != head
 	if isNew && !force {
 		_ = os.MkdirAll(filepath.Dir(statePath), 0o700)
@@ -277,6 +281,47 @@ func telegramUpstream(ctx context.Context, root string, force bool) (string, boo
 		}
 	}
 	return text, isNew
+}
+
+// upstreamVersions dice quale versione e build gira in DXRegia e quale è l'ultima uscita di EA3CV, con la data.
+func upstreamVersions(ctx context.Context, root, head, date string) string {
+	format := func(info engineVersion) string {
+		text := "DXSpider " + info.Version
+		if info.Build != "" {
+			text += " build " + info.Build
+		}
+		return text
+	}
+	mine := readEngineVersion(root)
+	lines := []string{}
+	if mine.Version != "" {
+		lines = append(lines, "📦 In uso: <b>"+esc(format(mine))+"</b>")
+	}
+	if request, err := http.NewRequestWithContext(ctx, http.MethodGet, fmt.Sprintf(upstreamVersionURL, head), nil); err == nil {
+		request.Header.Set("User-Agent", "DXRegia (+https://github.com/wifi75/dxregia)")
+		if response, err := (&http.Client{Timeout: 10 * time.Second}).Do(request); err == nil {
+			data, _ := io.ReadAll(io.LimitReader(response.Body, 1<<16))
+			response.Body.Close()
+			latest := engineVersion{}
+			if m := engineVersionLine.FindSubmatch(data); m != nil {
+				latest.Version = string(m[1])
+			}
+			if m := engineBuildLine.FindSubmatch(data); m != nil {
+				latest.Build = string(m[1])
+			}
+			if latest.Version != "" {
+				line := "🆕 Ultima di EA3CV: <b>" + esc(format(latest)) + "</b>"
+				if len(date) >= 10 {
+					line += " del " + date[8:10] + "/" + date[5:7] + "/" + date[0:4]
+				}
+				lines = append(lines, line)
+			}
+		}
+	}
+	if len(lines) == 0 && len(date) >= 10 {
+		lines = append(lines, "🆕 Ultimo aggiornamento di EA3CV: "+date[8:10]+"/"+date[5:7]+"/"+date[0:4])
+	}
+	return strings.Join(lines, "\n")
 }
 
 // --- Spot e statistiche ---

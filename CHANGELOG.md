@@ -2,6 +2,11 @@
 
 All notable changes to DXRegia (the `dxregia/` folder) are recorded here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/). The upstream engine keeps its own history in `Changes`.
 
+## 0.37.16 - 2026-12-06
+
+- Messaggi Telegram: tolto il blocco di codice, con quel simbolo «</>» a destra che serviva solo a copiare il testo. Le righe sono ora testo normale. Nell'elenco dei nodi partner compare la bandiera del paese.
+- Comando `/new`: al posto dei codici dei commit mostra la versione e la build di DXSpider in uso e l'ultima uscita di EA3CV con versione, build e data completa (giorno/mese/anno).
+
 ## 0.37.15 - 2026-12-06
 
 - Correzione del menu a cassetto da telefono: con il tema scuro si apriva minuscolo, schiacciato nella barra in alto, perché il filtro che inverte i colori fa da riferimento alle parti fisse. Ora il cassetto viene portato fuori dalla pagina filtrata e occupa tutta l'altezza dello schermo.

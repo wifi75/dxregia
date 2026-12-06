@@ -1,6 +1,7 @@
 package main
 
 import (
+	"regexp"
 	"encoding/json"
 	"fmt"
 	"os"
@@ -42,12 +43,15 @@ func padL(text string, width int) string {
 	return text
 }
 
+var spaceRun = regexp.MustCompile(` {2,}`)
+
 func pre(lines ...string) string {
 	escaped := make([]string, len(lines))
 	for i, line := range lines {
-		escaped[i] = esc(line)
+		escaped[i] = esc(spaceRun.ReplaceAllString(strings.TrimRight(line, " "), " · "))
 	}
-	return "<pre>" + strings.Join(escaped, "\n") + "</pre>"
+	// Testo normale, non un blocco di codice: Telegram sui blocchi mostra il simbolo </> per copiarli, che qui non serve.
+	return strings.Join(escaped, "\n")
 }
 
 func kv(label, value string) string { return padR(label, 18) + padL(value, 12) }
@@ -192,14 +196,38 @@ func telegramPartners(root string) string {
 	}
 	up := 0
 	lines := []string{}
+	directory := loadDXCC(root)
+	snapshot := readPresence(filepath.Join(root, "local_data", "dxregia-presence.json"))
 	for _, row := range rows {
 		mark := "🔴"
 		if row.State == "Attivo" {
 			mark, up = "🟢", up+1
 		}
-		lines = append(lines, mark+" "+padR(row.Call, 10)+padR(row.State, 18))
+		lines = append(lines, mark+" "+partnerFlag(directory, snapshot, row.Call)+" "+padR(row.Call, 10)+padR(row.State, 18))
 	}
 	return rich(head, "", pre(lines...), fmt.Sprintf("Collegati: <b>%d</b> su %d", up, len(rows)))
+}
+
+// partnerFlag ricava la bandiera del nodo: dal paese che il motore ha già riconosciuto per il collegamento, altrimenti dal prefisso.
+func partnerFlag(directory dxccDirectory, snapshot presence, call string) string {
+	for _, channel := range snapshot.Channels {
+		if strings.EqualFold(channel.Call, call) {
+			if code, ok := dxccCountry[channel.DXCC]; ok {
+				return flagOf(code)
+			}
+		}
+	}
+	base := strings.ToUpper(strings.SplitN(call, "-", 2)[0])
+	best, bestLen := 0, 0
+	for code, entry := range directory.entries {
+		if entry.Prefix != "" && len(entry.Prefix) > bestLen && strings.HasPrefix(base, strings.ToUpper(entry.Prefix)) {
+			best, bestLen = code, len(entry.Prefix)
+		}
+	}
+	if iso, ok := dxccCountry[best]; ok && bestLen > 0 {
+		return flagOf(iso)
+	}
+	return "🏳️"
 }
 
 func telegramHelp(cfg telegramConfig) string {

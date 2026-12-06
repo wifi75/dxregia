@@ -3,6 +3,7 @@
 [Proposte numerate per le prossime versioni](docs/PROPOSTE.md)
 
 ## Prossimo passo
+- 0.37.16: Telegram senza blocchi di codice, bandiera nei partner, /new con versione e build.
 - 0.37.15: correzione cassetto da telefono con tema scuro (non provato su telefono vero).
 - 0.37.14: menu del pannello da telefono come cassetto laterale a scomparsa.
 - 0.37.13: nodi partner della panoramica divisi in uscita, ingresso, non collegati.
