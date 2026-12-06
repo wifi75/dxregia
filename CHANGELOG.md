@@ -2,6 +2,10 @@
 
 All notable changes to DXRegia (the `dxregia/` folder) are recorded here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/). The upstream engine keeps its own history in `Changes`.
 
+## 0.37.6 - 2026-12-06
+
+- Visite: se non ci sono dati per Stato il contatore resta un semplice numero e non apre più nessun popup; i dati si caricano in anticipo.
+
 ## 0.37.5 - 2026-12-06
 
 - Telegram: avviso «nuova registrazione» (nominativo, sistema, lingua; mai email o password), acceso di fabbrica e disattivabile dal menu Telegram del sysop. La richiesta di collegamento nodo indica anche il programma scelto.

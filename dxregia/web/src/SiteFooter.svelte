@@ -9,8 +9,10 @@
   let visitsOpen = $state(false)
   let visitCountries = $state<{ Code: string; Count: number }[]>()
   async function toggleVisits() {
+    if (visitCountries && visitCountries.length === 0) return
     visitsOpen = !visitsOpen
-    if (!visitsOpen || visitCountries) return
+  }
+  async function loadCountries() {
     try {
       const response = await fetch('/api/visits/countries', { cache: 'no-store', signal: AbortSignal.timeout(8000) })
       const data = response.ok ? await response.json() : {}
@@ -37,6 +39,7 @@
     void fetch('/api/telegram/bot').then(async response => {
       if (response.ok) botName = (await response.json()).Name ?? ''
     }).catch(() => {})
+    void loadCountries()
     void fetch('/api/visits').then(async response => {
       if (response.ok) views = (await response.json()).Views
     }).catch(() => {})
@@ -52,7 +55,7 @@
     </div>
     <div class="foot-side">
       {#if views !== undefined}
-        <button type="button" class="project visits-link" aria-expanded={visitsOpen} title={t('visitsCountries')} onclick={event => { event.stopPropagation(); void toggleVisits() }}>
+        <button type="button" class="project visits-link" class:plain={visitCountries?.length === 0} aria-expanded={visitsOpen} title={visitCountries?.length ? t('visitsCountries') : undefined} onclick={event => { event.stopPropagation(); void toggleVisits() }}>
           <svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>
           <strong>{khz.format(views)}</strong> {t('visitsShort')}
         </button>
@@ -113,6 +116,7 @@
   .project svg { color: #3a82c0; }
   .project { color: #175c82; font-weight: 650; text-decoration: none; }
   .project:hover { text-decoration: underline; }
+  .visits-link.plain { cursor: default; text-decoration: none; pointer-events: none; }
   .visits-backdrop { position: fixed; inset: 0; z-index: 200; display: grid; place-items: center; padding: 16px; background: #0f283d73; }
   .visits-pop { position: relative; width: min(380px, 100%); max-height: 80vh; overflow: auto; padding: 16px 18px; border: 1px solid #9db8cc; border-radius: 14px; background: #fffffff7; box-shadow: 0 18px 44px #143a5966; color: #14293a; }
   .visits-close { position: absolute; top: 8px; right: 8px; width: 32px; min-height: 32px; padding: 0; border-radius: 50%; font-size: 1.2rem; line-height: 1; }
