@@ -20,6 +20,8 @@ type contactInput struct {
 	partnerDetails
 	Kind    string
 	Message string
+	// Software è il programma del nodo di chi chiede il collegamento (dxspider, cc, ar, other): serve al sysop per sapere cosa configurare.
+	Software string `json:",omitempty"`
 	Country string `json:",omitempty"`
 	// RemotePassword è la password che il nodo del richiedente chiede per collegarsi a lui. Non si salva nell'elenco delle richieste.
 	RemotePassword string `json:",omitempty"`
@@ -287,6 +289,13 @@ func (c *contactInput) valid() bool {
 		}
 		c.Call, c.Contact, c.Email = test.Call, test.Contact, test.Email
 		return true
+	}
+	c.Software = strings.ToLower(strings.TrimSpace(c.Software))
+	if c.Software == "" {
+		c.Software = "dxspider"
+	}
+	if c.Software != "dxspider" && c.Software != "cc" && c.Software != "ar" && c.Software != "other" {
+		return false
 	}
 	return c.partnerDetails.validate() && c.Email != "" && c.Name != ""
 }

@@ -31,6 +31,7 @@
   let email = $state('')
   let country = $state('')
   let name = $state('')
+  let software = $state('dxspider')
   let host = $state('')
   let port = $state<number>()
   let message = $state('')
@@ -63,7 +64,7 @@
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           Kind: kind, Call: call, Contact: contact, Email: email, Country: country.toUpperCase(), Lang: lang(),
-          RemotePassword: kind === 'partner' && nodeAsksPassword ? remotePassword.trim() : '', Name: kind === 'partner' ? name : '', Host: kind === 'partner' ? host : '', Port: kind === 'partner' ? port : 0, Message: message,
+          RemotePassword: kind === 'partner' && nodeAsksPassword ? remotePassword.trim() : '', Software: kind === 'partner' ? software : '', Name: kind === 'partner' ? name : '', Host: kind === 'partner' ? host : '', Port: kind === 'partner' ? port : 0, Message: message,
         }),
       })
       if (!result.ok) {
@@ -147,6 +148,14 @@
         <p class="auto" role="note">{t('cAutoNote')}</p>
         <fieldset>
           <legend>{t('secNode')}</legend>
+          <label class="software">{t('fSoftware')}
+            <select bind:value={software}>
+              <option value="dxspider">DXSpider</option>
+              <option value="cc">CC Cluster</option>
+              <option value="ar">AR-Cluster</option>
+              <option value="other">{t('fSoftwareOther')}</option>
+            </select>
+          </label>
           <div class="grid four">
             <label>{t('fNodeCall')} <input bind:value={call} required maxlength="12" autocapitalize="characters" spellcheck="false" placeholder="PA4JJ-3" pattern={'\\s*[A-Za-z0-9]+[0-9][A-Za-z0-9]+-([1-9]|1[0-5])\\s*'} title={t('errNodeCall')} /></label>
             <label>{t('fNodeName')} <input bind:value={name} maxlength="120" required /></label>
@@ -172,6 +181,8 @@
 </main>
 
 <style>
+  .software { display: grid; gap: 6px; margin-bottom: 12px; padding: 10px 12px; border: 2px solid #175c82; border-radius: 10px; background: #e3f0f8; font-weight: 700; color: #143a60; }
+  .software select { min-height: 44px; font-size: 1.02rem; }
   main { width: 100%; max-width: 900px; margin: 0 auto; padding: 22px clamp(14px, 2vw, 36px); }
   h1 { margin: 0 0 14px; font-size: 1.65rem; }
   h2 { margin: 0 0 6px; font-size: 1.2rem; }

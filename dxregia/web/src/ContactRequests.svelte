@@ -5,7 +5,7 @@
   import { onMount } from 'svelte'
   export type ContactRequest = {
     ID: string; Kind: string; Call: string; Name: string; Contact: string; Email: string;
-    Host: string; Port: number; Message: string; MailStatus: string; ReceivedAt: string; Country?: string; Lang?: string; Auto?: boolean; Handled?: boolean
+    Host: string; Port: number; Message: string; MailStatus: string; ReceivedAt: string; Country?: string; Lang?: string; Auto?: boolean; Handled?: boolean; Software?: string
   }
   type Partner = { Call: string; Connection?: string }
 
@@ -120,7 +120,7 @@
         <p>{request.Contact || 'Referente non indicato'} · <a href={'mailto:' + request.Email}>{request.Email}</a></p>
         {#if request.Auto}<p class="auto-tag">Richiesta accodata per la configurazione automatica. Controlla l’esito in Nodi partner e nello Storico email partner.</p>{/if}
         <p>Paese: {country(request.Country)} · Rispondi in: <strong>{languageNames[request.Lang ?? ''] ?? 'English'}</strong></p>
-        {#if request.Kind === 'partner'}<p>{request.Name} · host {request.Host} · porta {request.Port}</p>{/if}
+        {#if request.Kind === 'partner'}<p>{request.Name} · host {request.Host} · porta {request.Port}{#if request.Software} · programma <strong>{({ dxspider: 'DXSpider', cc: 'CC Cluster', ar: 'AR-Cluster', other: 'altro' } as Record<string, string>)[request.Software] ?? request.Software}</strong>{/if}</p>{/if}
         {#if request.Message}<p class="message">{request.Message}</p>{/if}
         <p>Notifica email: {request.MailStatus}</p>
         <div class="row-actions">
