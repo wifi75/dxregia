@@ -2,6 +2,10 @@
 
 All notable changes to DXRegia (the `dxregia/` folder) are recorded here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/). The upstream engine keeps its own history in `Changes`.
 
+## 0.36.1 - 2026-12-06
+
+- Log DXSpider su smartphone: al posto della tabella larga e altissima ogni evento è una scheda compatta di 2-3 righe (ora, categoria, direzione, nominativo con bandiera e messaggio, poi IP e sessione in piccolo), con una barra colorata per categoria.
+
 ## 0.36.0 - 2026-12-06
 
 - Pagina del sysop riscritta: la prima configurazione ha spiegazioni, passi numerati e importazione chiara; dopo il salvataggio la pagina diventa la scheda "Il mio nodo e il mio sysop" con due schede (nodo, sysop), lucchetto sui dati fissi, anteprima di come sono scritti nel nodo (DXVars.pm) e modifica dei dati modificabili.
