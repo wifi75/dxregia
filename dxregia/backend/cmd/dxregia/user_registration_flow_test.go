@@ -14,6 +14,7 @@ import (
 	"path/filepath"
 	"regexp"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -32,9 +33,17 @@ func TestRegistrationFlowEndToEnd(t *testing.T) {
 	}
 
 	var sentTo, sentMessage string
+	var sysopMu sync.Mutex
+	var sysopMessage string
 	previous := registrationMailer
 	registrationMailer = func(string) *registrationSender {
 		return &registrationSender{from: "dx@example.org", send: func(to, message string) error {
+			if to == "private@example.org" { // avviso al sysop: parte in parallelo, non è la posta dell'utente
+				sysopMu.Lock()
+				sysopMessage = message
+				sysopMu.Unlock()
+				return nil
+			}
 			sentTo, sentMessage = to, message
 			return nil
 		}}
@@ -152,6 +161,17 @@ func TestRegistrationFlowEndToEnd(t *testing.T) {
 		t.Fatalf("the credentials email is incomplete: %s", credentials)
 	}
 	password = confirmed.Password
+	// Il sysop riceve un avviso chiaro, senza password.
+	var notice string
+	for i := 0; i < 60 && notice == ""; i++ {
+		time.Sleep(50 * time.Millisecond)
+		sysopMu.Lock()
+		notice = sysopMessage
+		sysopMu.Unlock()
+	}
+	if text := decodedMessage(t, notice); !strings.Contains(text, "Nuovo utente registrato dal web") || strings.Contains(text, confirmed.Password) {
+		t.Fatalf("the sysop notice is missing or leaks the password: %q", text)
+	}
 
 	// Il link vale una sola volta, un link inventato non vale, e l'indicativo non si registra due volte.
 	if response, _ := post("/api/register/confirm", map[string]string{"Token": link[1]}); response.StatusCode != http.StatusNotFound {
