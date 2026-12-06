@@ -2,6 +2,10 @@
 
 All notable changes to DXRegia (the `dxregia/` folder) are recorded here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/). The upstream engine keeps its own history in `Changes`.
 
+## 0.37.15 - 2026-12-06
+
+- Correzione del menu a cassetto da telefono: con il tema scuro si apriva minuscolo, schiacciato nella barra in alto, perché il filtro che inverte i colori fa da riferimento alle parti fisse. Ora il cassetto viene portato fuori dalla pagina filtrata e occupa tutta l'altezza dello schermo.
+
 ## 0.37.14 - 2026-12-06
 
 - Pannello sysop da telefono: il menu è un cassetto laterale a scomparsa. In alto resta solo una barra sottile con il pulsante delle tre linee; si apre dal lato sinistro sopra la pagina, si chiude con la scelta di una voce, toccando fuori o con Esc. La pagina sotto (a cominciare dalla panoramica) si vede subito. Sul computer non cambia niente.

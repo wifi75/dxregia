@@ -147,6 +147,17 @@
     }
   }
   let menuOpen = $state(false)
+  // Su telefono il cassetto va portato nel body: il tema scuro mette un filtro su #app e sulla barra,
+  // e dentro un elemento filtrato "position: fixed" si riferisce a quell'elemento invece che allo schermo.
+  function toBody(node: HTMLElement) {
+    const mq = window.matchMedia('(max-width: 800px)')
+    const home = document.createComment('drawer')
+    node.before(home)
+    const place = () => { if (mq.matches) document.body.append(node); else home.after(node) }
+    place()
+    mq.addEventListener('change', place)
+    return { destroy() { mq.removeEventListener('change', place); node.remove(); home.remove() } }
+  }
   $effect(() => {
     if (!menuOpen) return
     const close = (event: KeyboardEvent) => { if (event.key === 'Escape') menuOpen = false }
@@ -331,8 +342,9 @@
           {#if unread}<span class="count bar-count" title="Richieste non lette: Rete → Richieste ricevute">{unread}</span>{/if}
           <span class="led" data-tone={listenerOk === undefined ? 'neutral' : listenerOk ? 'green' : 'red'} title={nodeCall}></span>
         </button>
-        <button type="button" class="drawer-backdrop" aria-label="Chiudi il menu" tabindex="-1" onclick={() => { menuOpen = false }}></button>
-        <div class="drawer" id="admin-drawer">
+        <div class="drawer-host" use:toBody>
+        <button type="button" class="drawer-backdrop" class:open={menuOpen} aria-label="Chiudi il menu" tabindex="-1" onclick={() => { menuOpen = false }}></button>
+        <div class="drawer" class:open={menuOpen} id="admin-drawer">
         <div class="sidebar-heading">
           <p class="sidebar-title">Amministrazione</p>
           <p class="sidebar-version">DXRegia v{dxregiaVersion}{#if __DXREGIA_REVISION__} · <code>{__DXREGIA_REVISION__}</code>{/if}</p>
@@ -371,6 +383,7 @@
         <div class="side-foot">
           <p class="node"><span class="led" data-tone={listenerOk === undefined ? 'neutral' : listenerOk ? 'green' : 'red'}></span>{nodeCall || 'Nodo'} · {listenerOk === undefined ? '…' : listenerOk ? 'online' : 'offline'}</p>
           <button class="secondary" type="button" onclick={logout}>Esci</button>
+        </div>
         </div>
         </div>
         {#if error}<p role="alert">{error}</p>{/if}
@@ -558,8 +571,8 @@
   .sidebar-heading { margin: 0 0 14px; padding-inline: .7rem; }
   .sidebar-version { margin: .2rem 0 0; color: #b9cde0; font-size: .75rem; overflow-wrap: anywhere; }
   .sidebar-title { margin: 0; font-size: 1.02rem; color: #ffffff; font-weight: 750; letter-spacing: .02em; }
-  .sidebar nav { flex: 1; }
-  .sidebar ul { margin: 0; padding: 0; list-style: none; }
+  .drawer nav { flex: 1; }
+  .drawer ul { margin: 0; padding: 0; list-style: none; }
   .nav-group { padding: 4px 4px 6px; border-radius: 10px; background: #ffffff08; }
   .nav-group + .nav-group { margin-top: 8px; }
   .nav-group .sub { margin: 8px 0 2px 14px; padding: 0 .65rem; color: #8fa8bf; font-size: .68rem; font-weight: 700; letter-spacing: .09em; text-transform: uppercase; }
@@ -580,11 +593,11 @@
   .side-foot { display: grid; gap: 10px; padding-top: 12px; border-top: 1px solid #ffffff1f; }
   .node { display: flex; align-items: center; gap: 8px; margin: 0; padding-inline: .5rem; font-size: .88rem; color: #9fc2e0; }
   .node .led { margin-left: 0; }
-  .sidebar .secondary { background: #ffffff14; color: #ffffff; border: 1px solid #ffffff2e; box-shadow: none; }
-  .sidebar .secondary:hover { background: #ffffff24; }
+  .drawer .secondary { background: #ffffff14; color: #ffffff; border: 1px solid #ffffff2e; box-shadow: none; }
+  .drawer .secondary:hover { background: #ffffff24; }
   .sidebar [role=alert] { color: #ffb4b8; }
   .menu-bar, .drawer-backdrop { display: none; }
-  .drawer { display: contents; }
+  .drawer-host, .drawer { display: contents; }
   @media (max-width: 800px) {
     .workspace { grid-template-columns: minmax(0, 1fr); gap: 10px; }
     .sidebar { position: sticky; top: 0; z-index: 30; min-height: 0; max-height: none; overflow: visible; padding: 6px; }
@@ -599,11 +612,9 @@
     .menu-now small { color: var(--c, #9fc2e0); font-size: .68rem; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; }
     .menu-now strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 1rem; }
     /* Menu laterale a scomparsa: la barra resta sottile e il contenuto (la panoramica) si vede subito. */
-    .menu-open.sidebar { z-index: 200; }
-    .drawer { position: fixed; top: 0; bottom: 0; left: 0; z-index: 2; display: flex; flex-direction: column; width: min(86vw, 340px); padding: 16px 12px; overflow-y: auto; overscroll-behavior: contain; background: #0f2438; box-shadow: 8px 0 28px #0b1a2a80; transform: translateX(-105%); visibility: hidden; transition: transform .2s ease, visibility 0s linear .2s; }
-    .menu-open .drawer { transform: none; visibility: visible; transition: transform .2s ease; }
-    .menu-open .drawer-backdrop { display: block; position: fixed; inset: 0; z-index: 1; width: 100%; min-height: 0; margin: 0; padding: 0; border: 0; border-radius: 0; background: #0b1a2a99; box-shadow: none; }
-    .sidebar nav { flex: 1; }
+    .drawer { position: fixed; top: 0; bottom: 0; left: 0; z-index: 201; display: flex; flex-direction: column; width: min(86vw, 340px); padding: 16px 12px; overflow-y: auto; overscroll-behavior: contain; background: #0f2438; box-shadow: 8px 0 28px #0b1a2a80; transform: translateX(-105%); visibility: hidden; transition: transform .2s ease, visibility 0s linear .2s; }
+    .drawer.open { transform: none; visibility: visible; transition: transform .2s ease; }
+    .drawer-backdrop.open { display: block; position: fixed; inset: 0; z-index: 200; width: 100%; min-height: 0; margin: 0; padding: 0; border: 0; border-radius: 0; background: #0b1a2a99; box-shadow: none; }
     .nav-group a { min-height: 44px; }
     .group-head { min-height: 44px; }
   }
