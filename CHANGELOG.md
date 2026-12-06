@@ -2,6 +2,10 @@
 
 All notable changes to DXRegia (the `dxregia/` folder) are recorded here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/). The upstream engine keeps its own history in `Changes`.
 
+## 0.37.13 - 2026-12-06
+
+- Stato e sessioni: i nodi partner sono divisi in «Collegati in uscita (OUT)», «Collegati in ingresso (IN)» e «Non collegati», ciascuno con il suo titolo e il numero. Da telefono non si ripetono più le intestazioni delle colonne.
+
 ## 0.37.12 - 2026-12-06
 
 - Telegram degli utenti: nuovo riquadro «Annuncio agli utenti». Il sysop scrive un testo (massimo 1000 caratteri), vede a quanti utenti collegati arriva e conferma; il bot lo invia con un solo annuncio al minuto. Non raggiunge chi non ha collegato Telegram.

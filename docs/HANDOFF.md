@@ -772,6 +772,7 @@ Limiti: nulla provato dal vivo (registrazione vera, email, file connect, menu de
 - Limiti: per CC Cluster e AR-Cluster non c'è un file di configurazione (formato non documentato). Il file JS principale è unico da circa 780 KB: da spezzare.
 - Prossimo passo: provare dal vivo registrazione, recupero e visite; aggiornare i testi «Hint» con i vecchi nomi del menu; controllare «Utenti web» in `/status`.
 
+- 0.37.13: `partnerGroups`/`partnerKind` in Dashboard.svelte (ordine OUT, IN, non collegati; paginazione invariata su 18 nodi).
 - 0.37.12: `POST /api/telegram/announce` (anteprima senza Confirm, invio asincrono con pausa 80 ms, un annuncio al minuto) e riquadro in Telegram.svelte sezione utenti. Non provato dal vivo.
 - 0.37.11: `telegramUserSuggestion` (telegram_suggest.go), kind `suggestion` sempre attivo verso il sysop, comando `suggerimento`/`suggest` in `userCommandList` (gruppo Account), testi `cmd.suggerimento`/`sg.*` in 10 lingue. Idee non fatte: annuncio a tutti gli utenti collegati dal pannello, testo del bot da BotFather.
 - 0.37.10: `selectPage` (Auth.svelte) scorre alla barra del menu su schermi ≤800px.

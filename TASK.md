@@ -3,6 +3,7 @@
 [Proposte numerate per le prossime versioni](docs/PROPOSTE.md)
 
 ## Prossimo passo
+- 0.37.13: nodi partner della panoramica divisi in uscita, ingresso, non collegati.
 - 0.37.12: annuncio del sysop a tutti gli utenti Telegram collegati (Utenti → Collegamento e utenti).
 - 0.37.11: comando bot /suggest (suggerimenti degli utenti al sysop).
 - 0.37.10: da telefono, dopo la scelta nel menu del pannello la pagina sale al contenuto.

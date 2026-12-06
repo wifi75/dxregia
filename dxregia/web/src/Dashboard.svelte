@@ -91,18 +91,25 @@
   const activeNodeCalls = $derived(new Set(nodes
     .filter(node => node.State === 'normal' && !directory[node.Call]?.Locked)
     .map(node => node.Call)))
+  // Collegati in uscita, collegati in ingresso, non collegati: sempre in questo ordine, ciascun gruppo in ordine alfabetico.
+  const partnerKind = (call: string) => {
+    if (!activeNodeCalls.has(call)) return 2
+    return nodes.find(item => item.Call === call)?.Outbound ? 0 : 1
+  }
   const partnerRows = $derived([...new Set([...partnerCalls, ...nodes.map(node => node.Call)])]
-    .sort((a, b) => Number(activeNodeCalls.has(b)) - Number(activeNodeCalls.has(a)) || a.localeCompare(b)))
+    .sort((a, b) => partnerKind(a) - partnerKind(b) || a.localeCompare(b)))
   let partnerPage = $state(1)
   const partnersPerPage = 18
   const partnerPageCount = $derived(Math.max(1, Math.ceil(partnerRows.length / partnersPerPage)))
   const currentPartnerPage = $derived(Math.min(partnerPage, partnerPageCount))
   const visiblePartners = $derived(partnerRows.slice((currentPartnerPage - 1) * partnersPerPage, currentPartnerPage * partnersPerPage))
   $effect(() => { if (fresh && partnerPage > partnerPageCount) partnerPage = partnerPageCount })
-  const partnerColumns = $derived.by(() => {
-    const size = Math.ceil(visiblePartners.length / 3)
-    return [0, 1, 2].map(i => visiblePartners.slice(i * size, (i + 1) * size)).filter(column => column.length)
-  })
+  const partnerTitles = ['Collegati in uscita (OUT)', 'Collegati in ingresso (IN)', 'Non collegati']
+  const partnerGroups = $derived([0, 1, 2].map(kind => {
+    const calls = visiblePartners.filter(call => partnerKind(call) === kind)
+    const size = Math.ceil(calls.length / 3)
+    return { key: kind, title: partnerTitles[kind], calls, columns: [0, 1, 2].map(i => calls.slice(i * size, (i + 1) * size)).filter(column => column.length) }
+  }).filter(group => group.calls.length))
   // Nodo collegato da oltre 30 minuti dal quale non arriva nessuno spot (la spia verde non lo segnala).
   const silentMinutes = 30
   const silentPartners = $derived(nodes
@@ -256,8 +263,10 @@
       </div>
     {/if}
     {#if partnerRows.length}
+      {#each partnerGroups as group (group.key)}
+      <h3 class="partner-group">{group.title} <span>{group.calls.length}</span></h3>
       <div class="partner-tables">
-        {#each partnerColumns as calls}
+        {#each group.columns as calls}
           <div class="partner-table">
             <table>
               <thead><tr><th scope="col">Nodo</th><th scope="col">Stato</th><th scope="col">Direzione</th></tr></thead>
@@ -284,6 +293,7 @@
           </div>
         {/each}
       </div>
+      {/each}
       {@render pagination('Pagine dei nodi partner', currentPartnerPage, partnerPageCount, page => partnerPage = page)}
     {:else}
       <p class="muted">Nessun nodo partner registrato.</p>
@@ -449,6 +459,9 @@
   .partner-state small { color: #506678; white-space: nowrap; }
   .partner-state .led { width: 8px; height: 8px; flex-basis: 8px; }
   .partner-table .tag { white-space: nowrap; }
+  .partner-group { display: flex; align-items: center; gap: 8px; margin: 12px 0 4px; font-size: .9rem; color: #143a60; }
+  .partner-group span { padding: 0 8px; border-radius: 10px; background: #e1edf5; font-size: .78rem; }
+  @media (max-width: 760px) { .partner-table thead { display: none; } }
   .partner-table th:last-child { padding-left: calc(.5rem + 8px); }
   .tag-gap { padding-inline-start: 8px; }
   .users { margin-top: 14px; border-top: 4px solid #2fa36b; container-type: inline-size; }
