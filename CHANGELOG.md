@@ -5,6 +5,7 @@ All notable changes to DXRegia (the `dxregia/` folder) are recorded here. The fo
 ## 0.33.0 - 2026-12-06
 
 - Registrazione dal portale: la password non la sceglie più la persona. Alla conferma dell'email il sistema abilita il nominativo in automatico (senza attendere il sysop), genera la password, la mostra una sola volta nella pagina e la spedisce per email insieme ai dati di collegamento (server, porta, nominativo) e a un file connect per DXSpider; per CC Cluster, AR-Cluster e logger valgono gli stessi dati. La pagina offre anche il download dei file di configurazione.
+- Portale: banner più compatti e affiancati. Aurora ora mostra modi, funzioni principali (cascata, scheda DXCC, Fox e UltraFOX, contest e satelliti) e la dicitura «nuova app» in una riga sola; accanto c'è il nuovo banner di Telegram (avvisi dei nominativi seguiti, bande e ore di silenzio, rapporto giornaliero, propagazione e DXpedition, 10 lingue) con il tasto che porta alla guida. Ognuno si chiude per 7 giorni.
 - Chi non si collega entro 2 giorni dalla registrazione viene eliminato in automatico (e il nodo ne revoca l'accesso); chi si è collegato almeno una volta non viene mai tolto da questa regola. I giorni si cambiano in Utenti registrati; l'elenco mostra chi è collegato e la scadenza di chi non lo è ancora. Vale per le nuove registrazioni, non per quelle già presenti.
 
 ## 0.32.1 - 2026-12-05
