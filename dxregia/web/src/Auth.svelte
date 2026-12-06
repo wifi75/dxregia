@@ -138,6 +138,13 @@
     if (location.hash !== '#' + next) location.hash = next
     page = next
     menuOpen = false
+    // Da telefono, scelta la voce si vede subito il contenuto: la pagina sale fino alla barra del menu.
+    if (window.matchMedia('(max-width: 800px)').matches) {
+      requestAnimationFrame(() => {
+        const top = document.querySelector('.workspace')?.getBoundingClientRect().top
+        if (top !== undefined) window.scrollTo({ top: window.scrollY + top, behavior: 'auto' })
+      })
+    }
   }
   let menuOpen = $state(false)
   const current = $derived.by(() => {

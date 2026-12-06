@@ -3,6 +3,7 @@
 [Proposte numerate per le prossime versioni](docs/PROPOSTE.md)
 
 ## Prossimo passo
+- 0.37.10: da telefono, dopo la scelta nel menu del pannello la pagina sale al contenuto.
 - 0.37.9: avviso (Telegram + email) di nuovo utente registrato dal web più chiaro; lista richieste con aggiornamento automatico e «Segna tutte come evase».
 - 0.37.8: numero delle richieste non lette sul menu del pannello (telefono) e sul gruppo Rete.
 - 0.37.7: diagnosi sysop `/api/visits/diagnosis` per capire perché mancano i Paesi delle visite.

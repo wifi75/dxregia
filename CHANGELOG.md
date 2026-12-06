@@ -2,6 +2,10 @@
 
 All notable changes to DXRegia (the `dxregia/` folder) are recorded here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/). The upstream engine keeps its own history in `Changes`.
 
+## 0.37.10 - 2026-12-06
+
+- Pannello sysop da telefono: scelta una voce del menu, la pagina sale alla barra del menu e il contenuto si vede subito, senza dover scorrere.
+
 ## 0.37.9 - 2026-12-06
 
 - Nuovo utente registrato dal web: l'avviso Telegram spiega cosa è (una persona, non un partner), cosa fare (niente) e dove trovarlo (Utenti → Utenti registrati). Arriva anche una email al sysop, con interruttore nelle preferenze email («Utenti registrati dal web», acceso di fabbrica).
