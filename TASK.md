@@ -3,6 +3,7 @@
 [Proposte numerate per le prossime versioni](docs/PROPOSTE.md)
 
 ## Prossimo passo
+- 0.37.8: numero delle richieste non lette sul menu del pannello (telefono) e sul gruppo Rete.
 - 0.37.7: diagnosi sysop `/api/visits/diagnosis` per capire perché mancano i Paesi delle visite.
 - 0.37.6: contatore visite senza popup quando mancano i dati per Stato.
 - 0.37.5: avviso Telegram per nuova registrazione (acceso di fabbrica, interruttore nel menu Telegram); popup visite senza testo tecnico.

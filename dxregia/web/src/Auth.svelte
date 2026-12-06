@@ -315,6 +315,7 @@
         <button type="button" class="menu-bar" aria-expanded={menuOpen} aria-controls="admin-nav" onclick={() => { menuOpen = !menuOpen }} style:--c={current?.color}>
           <span class="burger" aria-hidden="true"><i></i><i></i><i></i></span>
           <span class="menu-now"><small>{current?.group ?? 'Amministrazione'}</small><strong>{current?.label ?? 'Menu'}</strong></span>
+          {#if unread}<span class="count bar-count" title="Richieste non lette: Rete → Richieste ricevute">{unread}</span>{/if}
           <span class="led" data-tone={listenerOk === undefined ? 'neutral' : listenerOk ? 'green' : 'red'} title={nodeCall}></span>
         </button>
         <div class="sidebar-heading">
@@ -327,6 +328,7 @@
               <button class="group-head" type="button" aria-expanded={isOpen(group)} onclick={() => toggleGroup(group.label)}>
                 <span class="chev" class:open={isOpen(group)} aria-hidden="true"></span>
                 <span class="dot" aria-hidden="true"></span>{group.label}
+                {#if group.label === 'Rete' && unread}<span class="count" title="Richieste non lette">{unread}</span>{/if}
               </button>
               {#if isOpen(group)}
                 <ul>
@@ -557,6 +559,7 @@
   .led[data-tone=green] { background: #4be0a0; box-shadow: 0 0 8px #4be0a099; }
   .led[data-tone=amber] { background: #f0a23a; box-shadow: 0 0 8px #f0a23a99; }
   .led[data-tone=red] { background: #f0646d; box-shadow: 0 0 8px #f0646d99; }
+  .bar-count { margin-left: auto; margin-right: 4px; }
   .count { margin-left: auto; min-width: 20px; padding: 0 6px; border-radius: 10px; background: #f0a23a; color: #412402; font-size: .78rem; font-weight: 700; text-align: center; }
   .side-foot { display: grid; gap: 10px; padding-top: 12px; border-top: 1px solid #ffffff1f; }
   .node { display: flex; align-items: center; gap: 8px; margin: 0; padding-inline: .5rem; font-size: .88rem; color: #9fc2e0; }
