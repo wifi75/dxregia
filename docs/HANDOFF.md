@@ -785,3 +785,4 @@ Limiti: nulla provato dal vivo (registrazione vera, email, file connect, menu de
 - 0.37.3/0.37.4: modulo Contatti con scelta in evidenza del programma del nodo (`Software` in `contactInput`, mostrato nella richiesta); l'email al partner NON cambia ancora in base al programma. Testo «Collega il tuo nodo a questo cluster».
 - 0.37.15: il cassetto (`.drawer-host`) viene spostato in `document.body` su ≤800px (azione `toBody`), perché il tema scuro applica `filter` a `#app` e `.sidebar` e il `position: fixed` si riferiva alla barra. Non provato su un telefono vero.
 - 0.37.16: `pre()` in telegram_text.go non emette più `<pre>` (spazi multipli diventano « · »); `partnerFlag` (presenza, poi prefisso); `/new` legge `perl/Version.pm` upstream (`upstreamVersionURL`) per versione, build e data. Non provato col bot reale.
+- 0.37.17: Auth.svelte, `<SiteFooter />` spostato fuori da `.auth-card` nel ramo di login.

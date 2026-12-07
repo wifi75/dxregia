@@ -528,8 +528,8 @@
           {recovery ? 'Usa l’app autenticatore' : 'Usa un codice di recupero'}
         </button>
       {/if}
-      <SiteFooter />
     </section>
+    <SiteFooter />
   {/if}
 {/if}
 

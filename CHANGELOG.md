@@ -2,6 +2,10 @@
 
 All notable changes to DXRegia (the `dxregia/` folder) are recorded here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/). The upstream engine keeps its own history in `Changes`.
 
+## 0.37.17 - 2026-12-07
+
+- Pagina di accesso: il piè di pagina (versione, visite, Telegram, GitHub) tornava dentro la scheda del login; ora sta in fondo alla pagina come nel resto del portale.
+
 ## 0.37.16 - 2026-12-06
 
 - Messaggi Telegram: tolto il blocco di codice, con quel simbolo «</>» a destra che serviva solo a copiare il testo. Le righe sono ora testo normale. Nell'elenco dei nodi partner compare la bandiera del paese.
