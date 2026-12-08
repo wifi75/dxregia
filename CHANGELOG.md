@@ -2,6 +2,10 @@
 
 All notable changes to DXRegia (the `dxregia/` folder) are recorded here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/). The upstream engine keeps its own history in `Changes`.
 
+## 0.37.34 - 2026-12-08
+
+- Mappa dei partner: la spilla del nodo è molto più piccola (circa metà) e i simboli dei partner, con nominativo, bandiera e cerchio, sono leggermente più piccoli (13%).
+
 ## 0.37.33 - 2026-12-08
 
 - Il suono all'arrivo degli spot si sente solo nella pagina «Spot in diretta», non più nelle altre pagine del portale.

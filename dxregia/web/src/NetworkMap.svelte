@@ -245,13 +245,13 @@
   {#snippet homeMark(view: View)}
     <!-- Il nodo è una piccola spilla arancio: la punta sta sul punto esatto, con un'ombra pulsante a terra. -->
     <g transform={`translate(${here.x} ${here.y}) scale(${view.k * 1.4})`}>
-      {#if !calm}<ellipse rx="1.5" ry=".5" class="home-ring" stroke-width=".3"><animate attributeName="rx" values="1.5;8" dur="2.4s" repeatCount="indefinite" /><animate attributeName="ry" values=".5;2.8" dur="2.4s" repeatCount="indefinite" /><animate attributeName="opacity" values=".8;0" dur="2.4s" repeatCount="indefinite" /></ellipse>{/if}
-      <ellipse rx="2.8" ry=".95" class="home-ring" stroke-width=".3" opacity=".6" />
-      <g transform="scale(.28)">
+      {#if !calm}<ellipse rx="1" ry=".35" class="home-ring" stroke-width=".3"><animate attributeName="rx" values="1;5" dur="2.4s" repeatCount="indefinite" /><animate attributeName="ry" values=".35;1.7" dur="2.4s" repeatCount="indefinite" /><animate attributeName="opacity" values=".8;0" dur="2.4s" repeatCount="indefinite" /></ellipse>{/if}
+      <ellipse rx="1.8" ry=".6" class="home-ring" stroke-width=".3" opacity=".6" />
+      <g transform="scale(.16)">
         <path d="M0 0C-9 -12 -10 -17 -10 -22A10 10 0 0 1 10 -22C10 -17 9 -12 0 0Z" class="home" stroke-width="1.2" />
         <circle cy="-22" r="4" class="home-hole" />
       </g>
-      <text y="-9.6" class="label home-label" text-anchor="middle" style:font-size="3px" style:stroke-width=".7px">{nodeCall || 'Nodo'}</text>
+      <text y="-6.8" class="label home-label" text-anchor="middle" style:font-size="2.4px" style:stroke-width=".55px">{nodeCall || 'Nodo'}</text>
     </g>
   {/snippet}
 
@@ -269,7 +269,7 @@
         {@render wire(place.x, place.y, place.up ? 'up' : 'down', partnerView, 'wp' + i)}
       {/each}
       {#each places as place (place.call)}
-        {@const u = partnerView.k * 1.5}
+        {@const u = partnerView.k * 1.3}
         <g transform={`translate(${place.x} ${place.y})`}>
           <title>{place.call}{place.up ? '' : ' · ' + t('mapDown')}</title>
           <circle r={2.6 * u} class="node-dot" class:down={!place.up} style:stroke-width={0.45 * u} />

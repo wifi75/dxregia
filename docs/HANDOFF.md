@@ -793,6 +793,7 @@ Limiti: nulla provato dal vivo (registrazione vera, email, file connect, menu de
 - 0.37.22: NetworkMap.svelte: `zoomable` (azione svelte: rotella, pointer events, pizzico), `settle()` riporta lo spostamento nei bordi; snippet `wire` con sei stili (`linkStyles`), scelta in localStorage `dxregia-map-links`; chiavi `mapLinks`, `mapStyleNames` (separate da |), `mapZoomIn`, `mapZoomOut`, `mapReset` in translations.ts. Provato nel browser con dati finti; il pizzico su touch non è provato.
 - 0.37.23: in `worldMap.ts` il dataset dei centri ha ISO duplicati (ES, BQ, TF): vale il primo, non l'ultimo (ES era sulle Canarie); se si rigenera il file, tenere la prima riga per ISO. Mappa radioamatori: sempre tre archi (`lift` 0.2/0.28/0.36) con gradiente, indipendenti dallo stile scelto.
 - 0.37.24: tolti i tre archi per paese (0.37.23): ora un arco con gradiente. Il significato di «3 fasci» chiesto dall'utente non è chiaro: chiedere se serve riprendere il punto.
+- 0.37.34: homeMark scala .16 (altezza ~5 unità), partner `u = k*1.3` (era 1.5); i radioamatori restano a 1.5.
 - 0.37.33: `chirp` condizionato a `activePage === 'feed'`.
 - 0.37.32: `homeMark` disegna una spilla (scala 0,28 dentro il gruppo del nodo, punta sul punto) al posto del cerchio; scelta dall'utente tra cinque proposte.
 - 0.37.31: Spots.svelte, blocco `@media (min-width: 701px)`: larghezze con calc(% - px) (Frequenza -10, QSL -20, UTC -10) per spostare le colonne; padding extra 5,5px su th DE e th DX. Allineamento di DXCC non toccato (già uguale tra th e td).
