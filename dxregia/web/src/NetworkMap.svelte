@@ -208,9 +208,7 @@
       <path {d} fill="none" stroke="#f0a23a" stroke-width={0.2 * u} stroke-dasharray={`${0.4 * u} ${1.4 * u}`} stroke-linecap="round" opacity=".6" />
     {:else if mode === 'ham'}
       <linearGradient {id} gradientUnits="userSpaceOnUse" x1={here.x} y1={here.y} x2={x} y2={y}><stop offset="0" stop-color="#ffb12e" /><stop offset="1" stop-color="#6fc7ff" /></linearGradient>
-      {#each [0.2, 0.28, 0.36] as lift, step}
-        <path d={arc(x, y, lift)} fill="none" stroke={`url(#${id})`} stroke-width={0.22 * u} stroke-linecap="round">{#if !calm}<animate attributeName="opacity" values="1;.35;1" dur="2.4s" begin={step * 0.4 + 's'} repeatCount="indefinite" />{/if}</path>
-      {/each}
+      <path d={arc(x, y)} fill="none" stroke={`url(#${id})`} stroke-width={0.3 * u} stroke-linecap="round">{#if !calm}<animate attributeName="opacity" values="1;.4;1" dur="2.4s" repeatCount="indefinite" />{/if}</path>
     {:else if linkStyle === 'flow'}
       <path {d} fill="none" stroke={col} stroke-width={0.3 * u} stroke-linecap="round" stroke-dasharray={`${2 * u} ${1.5 * u}`}>{#if !calm}<animate attributeName="stroke-dashoffset" from="0" to={-3.5 * u} dur="1s" repeatCount="indefinite" />{/if}</path>
     {:else if linkStyle === 'comet'}
