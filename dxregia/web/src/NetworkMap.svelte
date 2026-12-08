@@ -94,8 +94,88 @@
     const y = Math.min(Math.max((minY + maxY) / 2 - h / 2, 0), 180 - h)
     return { x, y, w, h, k: w / 360 }
   }
-  const partnerView = $derived(fit(places))
-  const hamView = $derived(fit(hamCountries))
+  // Zoom: ogni mappa ha il suo ingrandimento (z) e lo spostamento (dx, dy) rispetto all'inquadratura automatica.
+  type Zoom = { z: number; dx: number; dy: number }
+  let zoom = $state<{ p: Zoom; h: Zoom }>({ p: { z: 1, dx: 0, dy: 0 }, h: { z: 1, dx: 0, dy: 0 } })
+  function applyZoom(v: View, zm: Zoom): View {
+    const w = v.w / zm.z, h = v.h / zm.z
+    const x = Math.min(Math.max(v.x + v.w / 2 + zm.dx - w / 2, 0), 360 - w)
+    const y = Math.min(Math.max(v.y + v.h / 2 + zm.dy - h / 2, 0), 180 - h)
+    return { x, y, w, h, k: w / 360 }
+  }
+  const baseP = $derived(fit(places))
+  const baseH = $derived(fit(hamCountries))
+  const partnerView = $derived(applyZoom(baseP, zoom.p))
+  const hamView = $derived(applyZoom(baseH, zoom.h))
+  const baseOf = (which: 'p' | 'h') => (which === 'p' ? baseP : baseH)
+  // Riporta lo spostamento dentro i bordi della mappa, così il trascinamento non resta «bloccato» oltre il margine.
+  function settle(which: 'p' | 'h', z: number, dx: number, dy: number) {
+    const b = baseOf(which)
+    const v = applyZoom(b, { z, dx, dy })
+    zoom[which] = { z, dx: v.x + v.w / 2 - (b.x + b.w / 2), dy: v.y + v.h / 2 - (b.y + b.h / 2) }
+  }
+  function zoomAt(which: 'p' | 'h', factor: number, fx = 0.5, fy = 0.5) {
+    const b = baseOf(which), cur = zoom[which]
+    const v = applyZoom(b, cur)
+    const z = Math.min(40, Math.max(1, cur.z * factor))
+    const w = b.w / z, h = b.h / z
+    settle(which, z, v.x + fx * v.w - fx * w + w / 2 - (b.x + b.w / 2), v.y + fy * v.h - fy * h + h / 2 - (b.y + b.h / 2))
+  }
+  function zoomable(node: SVGSVGElement, which: 'p' | 'h') {
+    const pointers = new Map<number, { x: number; y: number }>()
+    let pinch = 0
+    const spread = () => { const [a, b] = [...pointers.values()]; return Math.hypot(a.x - b.x, a.y - b.y) }
+    function wheel(event: WheelEvent) {
+      event.preventDefault()
+      const box = node.getBoundingClientRect()
+      zoomAt(which, event.deltaY < 0 ? 1.3 : 1 / 1.3, (event.clientX - box.left) / box.width, (event.clientY - box.top) / box.height)
+    }
+    function down(event: PointerEvent) {
+      pointers.set(event.pointerId, { x: event.clientX, y: event.clientY })
+      if (zoom[which].z > 1 || pointers.size > 1) node.setPointerCapture(event.pointerId)
+      if (pointers.size === 2) pinch = spread()
+    }
+    function move(event: PointerEvent) {
+      const before = pointers.get(event.pointerId)
+      if (!before) return
+      const box = node.getBoundingClientRect()
+      pointers.set(event.pointerId, { x: event.clientX, y: event.clientY })
+      if (pointers.size === 2) {
+        const now = spread()
+        if (pinch > 0 && now > 0) {
+          const [a, b] = [...pointers.values()]
+          zoomAt(which, now / pinch, ((a.x + b.x) / 2 - box.left) / box.width, ((a.y + b.y) / 2 - box.top) / box.height)
+        }
+        pinch = now
+      } else if (pointers.size === 1 && zoom[which].z > 1) {
+        const v = applyZoom(baseOf(which), zoom[which])
+        const cur = zoom[which]
+        settle(which, cur.z, cur.dx - (event.clientX - before.x) * v.w / box.width, cur.dy - (event.clientY - before.y) * v.h / box.height)
+      }
+    }
+    function up(event: PointerEvent) { pointers.delete(event.pointerId); pinch = 0 }
+    node.addEventListener('wheel', wheel, { passive: false })
+    node.addEventListener('pointerdown', down)
+    node.addEventListener('pointermove', move)
+    node.addEventListener('pointerup', up)
+    node.addEventListener('pointercancel', up)
+    return { destroy() {
+      node.removeEventListener('wheel', wheel)
+      node.removeEventListener('pointerdown', down)
+      node.removeEventListener('pointermove', move)
+      node.removeEventListener('pointerup', up)
+      node.removeEventListener('pointercancel', up)
+    } }
+  }
+
+  // Stile dei fili: sei varianti, scelta ricordata nel browser.
+  const linkStyles = ['flow', 'comet', 'beam', 'ripple', 'dots', 'neon'] as const
+  type LinkStyle = (typeof linkStyles)[number]
+  const styleKey = 'dxregia-map-links'
+  let linkStyle = $state<LinkStyle>('comet')
+  try { const saved = localStorage.getItem(styleKey); if (saved && (linkStyles as readonly string[]).includes(saved)) linkStyle = saved as LinkStyle } catch { /* resta quello di base */ }
+  function pickStyle(next: LinkStyle) { linkStyle = next; try { localStorage.setItem(styleKey, next) } catch { /* solo una comodità */ } }
+  const styleNames = $derived(t('mapStyleNames').split('|'))
   // Arco che parte dal nodo e si alza verso l'alto in proporzione alla distanza.
   function arc(x: number, y: number) {
     const mx = (here.x + x) / 2
@@ -117,6 +197,30 @@
     {#if failed}<span class="warn">· {t('mapRetry')}</span>{/if}
   </p>
 
+  {#snippet wire(x: number, y: number, mode: 'up' | 'down' | 'ham', view: View, id: string)}
+    {@const d = arc(x, y)}
+    {@const u = view.k * 2.5}
+    {@const col = mode === 'ham' ? '#6fc7ff' : '#3df2b4'}
+    {#if mode === 'down'}
+      <path {d} fill="none" stroke="#f0a23a" stroke-width={0.2 * u} stroke-dasharray={`${0.4 * u} ${1.4 * u}`} stroke-linecap="round" opacity=".6" />
+    {:else if linkStyle === 'flow'}
+      <path {d} fill="none" stroke={col} stroke-width={0.3 * u} stroke-linecap="round" stroke-dasharray={`${2 * u} ${1.5 * u}`}>{#if !calm}<animate attributeName="stroke-dashoffset" from="0" to={-3.5 * u} dur="1s" repeatCount="indefinite" />{/if}</path>
+    {:else if linkStyle === 'comet'}
+      <path {d} fill="none" stroke={col} stroke-width={0.12 * u} opacity=".4" />
+      {#if !calm}<path {d} pathLength="100" fill="none" stroke="#eafff8" stroke-width={0.42 * u} stroke-linecap="round" stroke-dasharray="8 92"><animate attributeName="stroke-dashoffset" from="8" to="-92" dur="2.2s" repeatCount="indefinite" /></path>{/if}
+    {:else if linkStyle === 'beam'}
+      <linearGradient {id} gradientUnits="userSpaceOnUse" x1={here.x} y1={here.y} x2={x} y2={y}><stop offset="0" stop-color="#ffb12e" /><stop offset="1" stop-color={col} /></linearGradient>
+      <path {d} fill="none" stroke={`url(#${id})`} stroke-width={0.35 * u} stroke-linecap="round">{#if !calm}<animate attributeName="opacity" values="1;.45;1" dur="2.4s" repeatCount="indefinite" />{/if}</path>
+    {:else if linkStyle === 'ripple'}
+      <path {d} fill="none" stroke={col} stroke-width={0.12 * u} opacity=".45" />
+      {#if !calm}{#each [0, 1] as step}<circle cx={x} cy={y} r={2 * u} fill="none" stroke={col} stroke-width={0.25 * u}><animate attributeName="r" values={`${2 * u};${9 * u}`} dur="2s" begin={step + 's'} repeatCount="indefinite" /><animate attributeName="opacity" values=".9;0" dur="2s" begin={step + 's'} repeatCount="indefinite" /></circle>{/each}{/if}
+    {:else if linkStyle === 'dots'}
+      <path {d} fill="none" stroke={col} stroke-width={0.5 * u} stroke-linecap="round" stroke-dasharray={`0.01 ${2.2 * u}`}>{#if !calm}<animate attributeName="stroke-dashoffset" from="0" to={-2.21 * u} dur="1.2s" repeatCount="indefinite" />{/if}</path>
+    {:else}
+      <path {d} fill="none" stroke={col} stroke-width={1.2 * u} stroke-linecap="round" opacity=".22">{#if !calm}<animate attributeName="opacity" values=".12;.3;.12" dur="2.6s" repeatCount="indefinite" />{/if}</path>
+      <path {d} fill="none" stroke="#e9fff8" stroke-width={0.22 * u} stroke-linecap="round" />
+    {/if}
+  {/snippet}
   {#snippet base(view: View)}
     <defs>
       <radialGradient id="netmap-sea" cx="50%" cy="45%" r="75%"><stop offset="0" stop-color="#12395c" /><stop offset="1" stop-color="#06131f" /></radialGradient>
@@ -137,17 +241,18 @@
     </g>
   {/snippet}
 
+  <div class="styles" role="group" aria-label={t('mapLinks')}>
+    <span>{t('mapLinks')}</span>
+    {#each linkStyles as name, i}<button type="button" class:on={linkStyle === name} aria-pressed={linkStyle === name} onclick={() => pickStyle(name)}>{styleNames[i] ?? name}</button>{/each}
+  </div>
+
   <h3 class="block-title">{t('mapPartners')} <span class="n">{upCount}/{places.length}</span></h3>
   <div class="stage" aria-label={t('mapAria')}>
-    <svg viewBox={`${partnerView.x} ${partnerView.y} ${partnerView.w} ${partnerView.h}`} role="img" aria-labelledby="netmap-title" preserveAspectRatio="xMidYMid meet">
+    <svg viewBox={`${partnerView.x} ${partnerView.y} ${partnerView.w} ${partnerView.h}`} role="img" aria-labelledby="netmap-title" preserveAspectRatio="xMidYMid meet" use:zoomable={"p"} style:touch-action={zoom.p.z > 1 ? "none" : "pan-y"} class:zoomed={zoom.p.z > 1}>
       <title id="netmap-title">{t('mapAria')} {nodeCall}</title>
       {@render base(partnerView)}
-      {#each places as place (place.call)}
-        <path d={arc(place.x, place.y)} class="link" class:down={!place.up} class:still={calm} filter="url(#netmap-glow)" style:stroke-width={0.2 * partnerView.k * 2.5} />
-        {#if place.up && !calm}
-          <circle r={0.6 * partnerView.k * 2.5} class="pulse"><animateMotion dur="3.2s" repeatCount="indefinite" path={arc(place.x, place.y)} /></circle>
-          {#if !place.out}<circle r={0.45 * partnerView.k * 2.5} class="pulse back"><animateMotion dur="4.1s" repeatCount="indefinite" path={arc(place.x, place.y)} keyPoints="1;0" keyTimes="0;1" calcMode="linear" /></circle>{/if}
-        {/if}
+      {#each places as place, i (place.call)}
+        {@render wire(place.x, place.y, place.up ? 'up' : 'down', partnerView, 'wp' + i)}
       {/each}
       {#each places as place (place.call)}
         {@const u = partnerView.k * 1.5}
@@ -160,6 +265,11 @@
       {/each}
       {@render homeMark(partnerView)}
     </svg>
+    <div class="zoom-ctl">
+      <button type="button" aria-label={t('mapZoomIn')} title={t('mapZoomIn')} onclick={() => zoomAt('p', 1.6)}>+</button>
+      <button type="button" aria-label={t('mapZoomOut')} title={t('mapZoomOut')} onclick={() => zoomAt('p', 1 / 1.6)}>−</button>
+      <button type="button" aria-label={t('mapReset')} title={t('mapReset')} disabled={zoom.p.z === 1 && zoom.p.dx === 0 && zoom.p.dy === 0} onclick={() => { zoom.p = { z: 1, dx: 0, dy: 0 } }}>⟲</button>
+    </div>
     <ul class="legend" aria-hidden="true">
       <li><i class="k up"></i>{t('mapLegendUp')}</li>
       <li><i class="k off"></i>{t('mapLegendOff')}</li>
@@ -168,10 +278,10 @@
 
   <h3 class="block-title">{t('mapHams')} <span class="n">{hams.length}</span></h3>
   <div class="stage" aria-label={t('mapAria')}>
-    <svg viewBox={`${hamView.x} ${hamView.y} ${hamView.w} ${hamView.h}`} role="img" aria-label={t('mapHams')} preserveAspectRatio="xMidYMid meet">
+    <svg viewBox={`${hamView.x} ${hamView.y} ${hamView.w} ${hamView.h}`} role="img" aria-label={t('mapHams')} preserveAspectRatio="xMidYMid meet" use:zoomable={"h"} style:touch-action={zoom.h.z > 1 ? "none" : "pan-y"} class:zoomed={zoom.h.z > 1}>
       {@render base(hamView)}
-      {#each hamCountries as group (group.flag)}
-        <path d={arc(group.x, group.y)} class="link ham-link" class:still={calm} style:stroke-width={0.15 * hamView.k * 2.5} />
+      {#each hamCountries as group, i (group.flag)}
+        {@render wire(group.x, group.y, 'ham', hamView, 'wh' + i)}
       {/each}
       {#each hamCountries as group (group.flag)}
         {@const u = hamView.k * 1.5}
@@ -186,6 +296,11 @@
       {/each}
       {@render homeMark(hamView)}
     </svg>
+    <div class="zoom-ctl">
+      <button type="button" aria-label={t('mapZoomIn')} title={t('mapZoomIn')} onclick={() => zoomAt('h', 1.6)}>+</button>
+      <button type="button" aria-label={t('mapZoomOut')} title={t('mapZoomOut')} onclick={() => zoomAt('h', 1 / 1.6)}>−</button>
+      <button type="button" aria-label={t('mapReset')} title={t('mapReset')} disabled={zoom.h.z === 1 && zoom.h.dx === 0 && zoom.h.dy === 0} onclick={() => { zoom.h = { z: 1, dx: 0, dy: 0 } }}>⟲</button>
+    </div>
     <ul class="legend" aria-hidden="true"><li><i class="k ham"></i>{t('mapLegendHam')}</li></ul>
   </div>
 
@@ -226,18 +341,20 @@
   h2 { margin: 0; font-size: 1.15rem; }
   .lead { margin: 0; color: #3a566c; }
   .warn { color: #8a5a00; }
+  .styles { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+  .styles span { margin-right: 4px; font-size: .8rem; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: #1d5d8c; }
+  .styles button { margin: 0; min-height: 34px; padding: 4px 12px; border: 1px solid #9db8cb; border-radius: 999px; background: #ffffffc4; box-shadow: none; color: #234968; font: inherit; font-size: .86rem; font-weight: 650; cursor: pointer; }
+  .styles button.on { border-color: #176687; background: #176687; color: #fff; }
+  .zoom-ctl { position: absolute; top: 10px; right: 10px; display: grid; gap: 4px; }
+  .zoom-ctl button { width: 34px; height: 34px; min-height: 0; margin: 0; padding: 0; border: 1px solid #ffffff55; border-radius: 8px; background: #06131fcc; box-shadow: none; color: #fff; font: inherit; font-size: 1.15rem; line-height: 1; cursor: pointer; }
+  .zoom-ctl button:disabled { opacity: .4; cursor: default; }
+  svg { cursor: zoom-in; }
+  svg.zoomed { cursor: grab; }
   .block-title { margin: 6px 0 -4px; font-size: 1rem; }
   .stage { position: relative; overflow: hidden; border-radius: 16px; background: #06131f; box-shadow: 0 12px 30px #06131f55, inset 0 0 0 1px #3f7aa855; }
   svg { display: block; width: 100%; height: auto; }
   .grid { stroke: #5aa0d018; stroke-width: .15; }
   .land { fill: none; stroke: #ffffff55; stroke-linejoin: round; }
-  .link { fill: none; stroke: #3df2b4; stroke-width: .55; stroke-linecap: round; stroke-dasharray: 3 2.4; animation: flow 1.4s linear infinite; }
-  .link.down { stroke: #f0a23a; opacity: .55; animation: none; stroke-dasharray: 1 2.2; }
-  .ham-link { stroke: #6fc7ff; stroke-width: .3; opacity: .65; stroke-dasharray: 1.2 1.8; animation-duration: 2.2s; }
-  .link.still, .still { animation: none; }
-  @keyframes flow { to { stroke-dashoffset: -11; } }
-  .pulse { fill: #eafff8; filter: drop-shadow(0 0 2px #3df2b4); }
-  .pulse.back { fill: #9be7ff; }
   .node-dot { fill: #0e3b34; stroke: #3df2b4; stroke-width: .5; }
   .node-dot.down { stroke: #f0a23a; fill: #3a2a0a; }
   .ham-dot { fill: #6fc7ff33; stroke: #6fc7ff; stroke-width: .3; }

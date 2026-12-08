@@ -2,6 +2,11 @@
 
 All notable changes to DXRegia (the `dxregia/` folder) are recorded here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/). The upstream engine keeps its own history in `Changes`.
 
+## 0.37.22 - 2026-12-08
+
+- Mappa della rete: zoom su entrambe le mappe con la rotella, il pizzico a due dita o i pulsanti + − ⟲; trascinando si sposta la vista. Con la mappa ingrandita bandiere e fili restano della stessa dimensione.
+- Sei stili per i fili animati, da scegliere sopra le mappe (la scelta resta nel browser): Flusso, Cometa (predefinito), Fascio, Onde, Particelle, Neon.
+
 ## 0.37.21 - 2026-12-08
 
 - Mappa della rete: sfondo con la Blue Marble della NASA (immagine di pubblico dominio, ~260 KB, inclusa nel pacchetto).
