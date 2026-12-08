@@ -301,7 +301,7 @@
         <g transform={`translate(${place.x} ${place.y})`}>
           <title>{place.call}{place.up ? '' : ' · ' + t('mapDown')}</title>
           <circle r={2.6 * u} class="node-dot" class:down={!place.up} style:stroke-width={0.45 * u} />
-          <image href={'/flags/' + place.flag + '.svg'} x={-1.8 * u} y={-1.3 * u} width={3.6 * u} height={2.7 * u} preserveAspectRatio="xMidYMid slice" class="flag" />
+          <image href={'/flags/' + place.flag + '.svg'} x="-18" y="-13" width="36" height="27" transform={`scale(${u / 10})`} preserveAspectRatio="xMidYMid slice" class="flag" />
           <text y={(labelDy[place.call] ?? -3.6) * u} class="label" text-anchor="middle" style:font-size={2.6 * u + 'px'} style:stroke-width={0.6 * u + 'px'}>{place.call}</text>
         </g>
       {/each}
@@ -335,7 +335,7 @@
           <g transform={`translate(${group.x + Math.cos(index * 2.4) * 2.7 * u * Math.sqrt(index)} ${group.y + Math.sin(index * 2.4) * 2.7 * u * Math.sqrt(index)})`}>
             <title>{ham.call}</title>
             <circle r={1.7 * u} class="ham-dot" style:stroke-width={0.3 * u} />
-            {#if ham.flag}<image href={'/flags/' + ham.flag + '.svg'} x={-1.3 * u} y={-0.97 * u} width={2.6 * u} height={1.94 * u} preserveAspectRatio="xMidYMid slice" class="flag" />{/if}
+            {#if ham.flag}<image href={'/flags/' + ham.flag + '.svg'} x="-13" y="-9.7" width="26" height="19.4" transform={`scale(${u / 10})`} preserveAspectRatio="xMidYMid slice" class="flag" />{/if}
           </g>
         {/each}
       {/each}
