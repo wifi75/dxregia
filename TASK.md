@@ -3,6 +3,7 @@
 [Proposte numerate per le prossime versioni](docs/PROPOSTE.md)
 
 ## Prossimo passo
+- 0.37.40: `user-select: none` sulla mappa (il doppio clic selezionava il testo e l'estensione Google Traduttore mostrava la sua icona). Da verificare a vista in Chrome.
 - 0.37.39: correzioni dalla revisione (Join /registrazione, coda locator, prova per servizio, mappa pubblica, tema Admin). Verifiche: `go vet`, `go test`, svelte-check 12/19, build. Aperti: cambio scheda in Collegati perde i dati, larghezze tabella spot, colonna risultati del locator a larghezze medie, neve/luci nel tema scuro.
 - 0.37.38: etichette dei partner senza sovrapposizioni (NetworkMap.svelte, `labelDy`). Da guardare a vista con molti nodi vicini.
 - 0.37.37: menu unico «Collegati» con tre scelte (Join.svelte). Da guardare a vista, anche in tutte le lingue.

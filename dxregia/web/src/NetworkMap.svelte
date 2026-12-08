@@ -399,7 +399,7 @@
   svg { cursor: zoom-in; }
   svg.zoomed { cursor: grab; }
   .block-title { margin: 6px 0 -4px; font-size: 1rem; }
-  .stage { position: relative; overflow: hidden; border-radius: 16px; background: #06131f; box-shadow: 0 12px 30px #06131f55, inset 0 0 0 1px #3f7aa855; }
+  .stage { user-select: none; -webkit-user-select: none; position: relative; overflow: hidden; border-radius: 16px; background: #06131f; box-shadow: 0 12px 30px #06131f55, inset 0 0 0 1px #3f7aa855; }
   svg { display: block; width: 100%; height: auto; }
   .grid { stroke: #5aa0d018; stroke-width: .15; }
   .land { fill: none; stroke: #ffffff55; stroke-linejoin: round; }

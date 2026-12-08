@@ -2,6 +2,10 @@
 
 All notable changes to DXRegia (the `dxregia/` folder) are recorded here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/). The upstream engine keeps its own history in `Changes`.
 
+## 0.37.40 - 2026-12-08
+
+- Mappe: il doppio clic che riporta lo zoom a 1 non seleziona più il testo della mappa, quindi non compare più l'icona del traduttore di Chrome sopra la cartina.
+
 ## 0.37.39 - 2026-12-08
 
 Correzioni dalla revisione del codice.
