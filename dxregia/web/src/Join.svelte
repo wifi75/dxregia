@@ -10,6 +10,11 @@
   type Choice = 'ham' | 'node' | 'msg'
   type Card = { id: Choice; title: Key; text: Key }
   let choice = $state<Choice | null>(untrack(() => (start && (start !== 'ham' || registrationOpen) ? start : null)))
+  // /registrazione: la scheda radioamatore compare solo dopo la risposta di /api/register/status.
+  let waitingHam = untrack(() => start === 'ham')
+  $effect(() => {
+    if (waitingHam && registrationOpen && choice === null) { choice = 'ham'; waitingHam = false }
+  })
   const cards = $derived<Card[]>([
     ...(registrationOpen ? [{ id: 'ham' as const, title: 'joinHamTitle' as const, text: 'joinHamText' as const }] : []),
     { id: 'node', title: 'joinNodeTitle', text: 'joinNodeText' },

@@ -45,7 +45,11 @@
         body: JSON.stringify({ ...form, HamQTHPassword: hamPassword, QRZPassword: qrzPassword, Only: provider }),
       })
       if (!response.ok) { error = (await response.text()).trim(); delete led[name]; return }
+      // Ciò che è stato scritto per l'altro servizio non è stato salvato: resta nei campi.
+      const other = { HamQTHCall: form.HamQTHCall, QRZUser: form.QRZUser, hamPassword, qrzPassword }
       apply(await response.json())
+      if (provider === 'hamqth') { form.QRZUser = other.QRZUser; qrzPassword = other.qrzPassword }
+      else { form.HamQTHCall = other.HamQTHCall; hamPassword = other.hamPassword }
       await verify(provider)
     } catch {
       error = 'Impossibile salvare.'

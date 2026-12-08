@@ -195,6 +195,7 @@ func main() {
 	})
 	for _, route := range []string{"GET /registrazione", "GET /registrazione/conferma"} {
 		mux.HandleFunc(route, func(w http.ResponseWriter, r *http.Request) {
+			traffic.view(r)
 			w.Header().Set("Cache-Control", "no-cache")
 			http.ServeFile(w, r, filepath.Join(*web, "index.html"))
 		})

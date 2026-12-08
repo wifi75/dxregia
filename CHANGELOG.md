@@ -2,6 +2,18 @@
 
 All notable changes to DXRegia (the `dxregia/` folder) are recorded here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/). The upstream engine keeps its own history in `Changes`.
 
+## 0.37.39 - 2026-12-08
+
+Correzioni dalla revisione del codice.
+
+- `/registrazione` apre di nuovo il modulo di registrazione (la scheda radioamatore si seleziona appena arriva lo stato) e viene contata nelle statistiche.
+- Ricerca dei locator: l'errore di un servizio non blocca più la coda se l'altro ha risposto «non trovato»; coordinate NaN/infinite scartate; password vuota ereditata solo se l'utente non cambia.
+- Prova per servizio: HamQTH e QRZ non si toccano più a vicenda; `Provider` e `Only` fuori elenco danno errore 400; limite di 20 secondi (sotto il timeout di scrittura del server).
+- La mappa pubblica non mostra posizioni a funzione spenta o scadute (30 giorni).
+- App Admin: torna il colore arancione della barra del telefono.
+- Pagina «Posizione radioamatori»: salvando un servizio non si perde ciò che è scritto per l'altro.
+- Tema scuro: Babbo Natale e slitta con i colori giusti; credito della mappa neutro (©); etichette dei partner non staccate quando tutte collidono.
+
 ## 0.37.38 - 2026-12-08
 
 - Mappa dei partner: i nominativi dei nodi vicini non si sovrappongono più; si dispongono sopra e sotto il cerchio, e si ricalcolano a ogni zoom.

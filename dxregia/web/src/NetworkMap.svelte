@@ -124,7 +124,6 @@
         const y = place.y + step * u
         const box = { x0: place.x - half, x1: place.x + half, y0: y - size * 0.85, y1: y + size * 0.2 }
         if (!taken.some(o => box.x0 < o.x1 && box.x1 > o.x0 && box.y0 < o.y1 && box.y1 > o.y0)) { chosen = step; break }
-        chosen = step
       }
       const y = place.y + chosen * u
       taken.push({ x0: place.x - half, x1: place.x + half, y0: y - size * 0.85, y1: y + size * 0.2 })
@@ -349,7 +348,7 @@
     </div>
     <ul class="legend" aria-hidden="true"><li><i class="k ham"></i>{t('mapLegendHam')}</li></ul>
   </div>
-  {#if credit}<p class="credit">Dati: {credit}</p>{/if}
+  {#if credit}<p class="credit">© {credit}</p>{/if}
 
   <div class="lists">
     <section>

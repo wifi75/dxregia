@@ -9,6 +9,7 @@ func adminIndex(page []byte) []byte {
 		{`<link rel="apple-touch-icon" href="/apple-touch-icon.png">`, `<link rel="apple-touch-icon" href="/admin-apple-touch-icon.png">`},
 		{`<meta name="apple-mobile-web-app-title" content="DXRegia">`, `<meta name="apple-mobile-web-app-title" content="DXRegia Admin">`},
 		{`<meta name="theme-color" content="#143a60">`, `<meta name="theme-color" content="#b8650d">`},
+		{`<meta name="theme-color" content="#ffffff">`, `<meta name="theme-color" content="#b8650d">`},
 	} {
 		page = bytes.Replace(page, []byte(swap[0]), []byte(swap[1]), 1)
 	}

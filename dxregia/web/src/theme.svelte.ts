@@ -16,6 +16,7 @@ let systemDark = $state(system.matches)
 // Il colore della barra di stato (iPhone) segue l'intestazione: opaca bianca di giorno, scura di notte.
 function paintStatusBar() {
   const meta = document.querySelector('meta[name=theme-color]')
+  if (location.pathname.startsWith('/admin')) return // l'app Admin tiene il suo colore arancione
   if (meta) meta.setAttribute('content', document.documentElement.dataset.theme === 'dark' ? '#08111a' : '#ffffff')
 }
 const effective = () => preference === 'auto' ? (systemDark ? 'dark' : 'light') : preference

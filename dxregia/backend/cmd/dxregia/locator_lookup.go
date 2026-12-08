@@ -209,6 +209,9 @@ func lookupClient() *http.Client { return &http.Client{Timeout: 12 * time.Second
 
 func entryFrom(lat, lon float64, hasPos bool, grid, source string) (locatorEntry, error) {
 	grid = strings.ToUpper(strings.TrimSpace(grid))
+	if math.IsNaN(lat) || math.IsInf(lat, 0) || math.IsNaN(lon) || math.IsInf(lon, 0) {
+		hasPos = false
+	}
 	if !gridSquare.MatchString(grid) {
 		grid = ""
 	}
@@ -367,12 +370,15 @@ func (l *locatorStore) qrz(ctx context.Context, set locatorSettings, call string
 // find prova i servizi configurati nell'ordine HamQTH, QRZ e si ferma al primo che dà un locator.
 func (l *locatorStore) find(ctx context.Context, set locatorSettings, call string) (locatorEntry, error) {
 	var last error = errLocatorNotFound
+	answered := false // almeno un servizio ha risposto «non trovato»
 	if set.HamQTHCall != "" && set.HamQTHPassword != "" {
 		entry, err := l.hamqth(ctx, set, call)
 		if err == nil {
 			return entry, nil
 		}
-		if !errors.Is(err, errLocatorNotFound) {
+		if errors.Is(err, errLocatorNotFound) {
+			answered = true
+		} else {
 			last = err
 		}
 	}
@@ -381,9 +387,15 @@ func (l *locatorStore) find(ctx context.Context, set locatorSettings, call strin
 		if err == nil {
 			return entry, nil
 		}
-		if !errors.Is(err, errLocatorNotFound) {
+		if errors.Is(err, errLocatorNotFound) {
+			answered = true
+		} else {
 			last = err
 		}
+	}
+	// Se un servizio ha risposto, l'errore dell'altro non deve bloccare la coda di ricerca.
+	if answered {
+		return locatorEntry{}, errLocatorNotFound
 	}
 	return locatorEntry{}, last
 }
@@ -484,7 +496,7 @@ func (l *locatorStore) publicPosition(root, call string) (grid string, lat, lon 
 	defer l.mu.Unlock()
 	l.load(root)
 	entry, found := l.cache[base]
-	if !found || entry.Miss || len(entry.Grid) < 4 {
+	if !found || entry.Miss || len(entry.Grid) < 4 || !readLocatorSettings(root).Enabled || !l.fresh(entry, time.Now()) {
 		return
 	}
 	lat, lon, ok = squareCenter(entry.Grid[:4])
@@ -536,7 +548,7 @@ func registerLocatorLookup(service context.Context, mux *http.ServeMux, root str
 		var next locatorSettings
 		decoder := json.NewDecoder(http.MaxBytesReader(w, r.Body, 16<<10))
 		decoder.DisallowUnknownFields()
-		if decoder.Decode(&next) != nil || decoder.Decode(new(any)) != io.EOF || next.validate() != nil {
+		if decoder.Decode(&next) != nil || decoder.Decode(new(any)) != io.EOF || next.validate() != nil || (next.Only != "" && next.Only != "hamqth" && next.Only != "qrz") {
 			http.Error(w, "Impostazioni non valide.", http.StatusBadRequest)
 			return
 		}
@@ -553,10 +565,10 @@ func registerLocatorLookup(service context.Context, mux *http.ServeMux, root str
 		if next.HamQTHKey == "" && next.HamQTHCall != "" {
 			next.HamQTHKey = current.HamQTHKey
 		}
-		if next.HamQTHPassword == "" && next.HamQTHCall != "" {
+		if next.HamQTHPassword == "" && next.HamQTHCall != "" && next.HamQTHCall == current.HamQTHCall {
 			next.HamQTHPassword = current.HamQTHPassword
 		}
-		if next.QRZPassword == "" && next.QRZUser != "" {
+		if next.QRZPassword == "" && next.QRZUser != "" && next.QRZUser == current.QRZUser {
 			next.QRZPassword = current.QRZPassword
 		}
 		if next.HamQTHCall == "" && next.HamQTHKey == "" {
@@ -580,12 +592,16 @@ func registerLocatorLookup(service context.Context, mux *http.ServeMux, root str
 		}
 		var body struct{ Call, Provider string }
 		_ = json.NewDecoder(http.MaxBytesReader(w, r.Body, 4<<10)).Decode(&body)
+		if body.Provider != "" && body.Provider != "hamqth" && body.Provider != "qrz" {
+			http.Error(w, "Servizio non valido.", http.StatusBadRequest)
+			return
+		}
 		call := baseCall(body.Call)
 		if call == "" {
 			call = baseCall(telegramNodeCall(root))
 		}
 		set := readLocatorSettings(root)
-		ctx, cancel := context.WithTimeout(r.Context(), 40*time.Second)
+		ctx, cancel := context.WithTimeout(r.Context(), 20*time.Second)
 		defer cancel()
 		type result struct {
 			Provider string
@@ -609,7 +625,7 @@ func registerLocatorLookup(service context.Context, mux *http.ServeMux, root str
 				out = append(out, result{name, false, false, err.Error()})
 			}
 		}
-		if set.HamQTHCall != "" && set.HamQTHPassword != "" {
+		if body.Provider != "qrz" && set.HamQTHCall != "" && set.HamQTHPassword != "" {
 			locators.mu.Lock()
 			locators.hamqthToken = ""
 			locators.mu.Unlock()
