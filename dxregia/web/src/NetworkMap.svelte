@@ -243,10 +243,15 @@
     <path d={landPath} class="land" style:stroke-width={0.18 * view.k * 2.5} />
   {/snippet}
   {#snippet homeMark(view: View)}
-    <g transform={`translate(${here.x} ${here.y})`}>
-      {#if !calm}<circle r={3.2 * view.k * 1.4} class="home-ring" style:stroke-width={0.5 * view.k * 2.5}><animate attributeName="r" values={`${3.2 * view.k * 1.4};${10 * view.k * 1.4}`} dur="2.4s" repeatCount="indefinite" /><animate attributeName="opacity" values=".7;0" dur="2.4s" repeatCount="indefinite" /></circle>{/if}
-      <circle r={3.2 * view.k * 1.4} class="home" style:stroke-width={0.6 * view.k * 2.5} />
-      <text y={-5 * view.k * 1.4} class="label home-label" text-anchor="middle" style:font-size={3 * view.k * 1.4 + 'px'} style:stroke-width={0.7 * view.k * 2.5 + 'px'}>{nodeCall || 'Nodo'}</text>
+    <!-- Il nodo è una piccola spilla arancio: la punta sta sul punto esatto, con un'ombra pulsante a terra. -->
+    <g transform={`translate(${here.x} ${here.y}) scale(${view.k * 1.4})`}>
+      {#if !calm}<ellipse rx="1.5" ry=".5" class="home-ring" stroke-width=".3"><animate attributeName="rx" values="1.5;8" dur="2.4s" repeatCount="indefinite" /><animate attributeName="ry" values=".5;2.8" dur="2.4s" repeatCount="indefinite" /><animate attributeName="opacity" values=".8;0" dur="2.4s" repeatCount="indefinite" /></ellipse>{/if}
+      <ellipse rx="2.8" ry=".95" class="home-ring" stroke-width=".3" opacity=".6" />
+      <g transform="scale(.28)">
+        <path d="M0 0C-9 -12 -10 -17 -10 -22A10 10 0 0 1 10 -22C10 -17 9 -12 0 0Z" class="home" stroke-width="1.2" />
+        <circle cy="-22" r="4" class="home-hole" />
+      </g>
+      <text y="-9.6" class="label home-label" text-anchor="middle" style:font-size="3px" style:stroke-width=".7px">{nodeCall || 'Nodo'}</text>
     </g>
   {/snippet}
 
@@ -375,7 +380,8 @@
   .ham-dot { fill: #6fc7ff33; stroke: #6fc7ff; stroke-width: .3; }
   .flag { pointer-events: none; }
   .label { fill: #e8f6ff; font-size: 2.7px; font-weight: 800; letter-spacing: .02em; paint-order: stroke; stroke: #06131f; stroke-width: .7px; }
-  .home { fill: #ffb12e; stroke: #fff; stroke-width: .6; filter: drop-shadow(0 0 3px #ffb12e); }
+  .home { fill: #ffb12e; stroke: #fff; filter: drop-shadow(0 0 2px #ffb12e); }
+  .home-hole { fill: #0b2233; }
   .home-ring { fill: none; stroke: #ffb12e; stroke-width: .5; }
   .home-label { fill: #ffd98a; font-size: 3.2px; }
   .legend { position: absolute; left: 10px; bottom: 8px; display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 0; padding: 4px 10px; list-style: none; border-radius: 999px; background: #06131fcc; color: #cfe6f6; font-size: .74rem; }
