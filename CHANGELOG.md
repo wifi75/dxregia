@@ -2,6 +2,12 @@
 
 All notable changes to DXRegia (the `dxregia/` folder) are recorded here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/). The upstream engine keeps its own history in `Changes`.
 
+## 0.37.36 - 2026-12-08
+
+- Spot nuovi in giallo fluo (verde fluo sul bordo), anche con tema scuro e su smartphone.
+- Neve e lucine di Natale non diventano più scure con il tema scuro; i fiocchi hanno un bordo più marcato anche sul chiaro.
+- iPhone: intestazione opaca e colore della barra di stato uguale all'intestazione (bianco di giorno, scuro di notte), per togliere la «nuvola» sfocata sopra il titolo.
+
 ## 0.37.35 - 2026-12-08
 
 - Mappe: dopo lo zoom si torna sempre alla vista normale (con «Vista iniziale», con doppio clic o rimpicciolendo fino in fondo, senza spostamenti residui); la rotellina scorre la pagina quando la mappa non è ingrandita.

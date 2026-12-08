@@ -34,8 +34,8 @@
         context.arc(flake.x, flake.y, flake.r, 0, Math.PI * 2)
         context.fillStyle = '#ffffffee'
         context.fill()
-        context.strokeStyle = '#8fb8d8'
-        context.lineWidth = 0.7
+        context.strokeStyle = '#4f86b3'
+        context.lineWidth = 1
         context.stroke()
       }
       frame = requestAnimationFrame(draw)

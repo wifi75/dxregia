@@ -307,7 +307,7 @@
   .tool-body :global(main) { padding-top: 0; }
   .pull { position: fixed; z-index: 60; top: 0; left: 50%; margin: 6px 0 0 -80px; width: 160px; padding: 6px 10px; border-radius: 999px; background: #143a60e6; color: #fff; font-size: .85rem; font-weight: 650; text-align: center; pointer-events: none; }
   @media (max-width: 640px) {
-    header { position: relative; flex-wrap: wrap; gap: 2px 6px; padding: calc(5px + env(safe-area-inset-top)) calc(10px + env(safe-area-inset-right)) 5px calc(10px + env(safe-area-inset-left)); backdrop-filter: none; }
+    header { position: relative; background: #ffffff; flex-wrap: wrap; gap: 2px 6px; padding: calc(5px + env(safe-area-inset-top)) calc(10px + env(safe-area-inset-right)) 5px calc(10px + env(safe-area-inset-left)); backdrop-filter: none; }
     .sep, .page { display: none; }
     .brand-logo { height: 28px; }
     .brandline { flex: none; gap: 6px; }
