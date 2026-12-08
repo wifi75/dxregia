@@ -6,8 +6,8 @@
 
   // Mappa della rete: il nodo al centro, i nodi partner collegati con un raggio animato e i radioamatori in telnet raggruppati per paese.
   // I dati sono quelli di /api/presence (stesso snapshot del pannello), aggiornati ogni 10 secondi.
-  type Channel = { Call: string; Kind: string; State: string; Since: number; Outbound: boolean; DXCC?: number }
-  type Snapshot = { NodeCall?: string; Home?: { Lat: number; Lon: number } | null; PartnerConnect?: boolean; Channels?: Channel[]; PartnerDXCC?: Record<string, number> }
+  type Channel = { Call: string; Kind: string; State: string; Since: number; Outbound: boolean; DXCC?: number; Grid?: string; PosLat?: number; PosLon?: number }
+  type Snapshot = { NodeCall?: string; Home?: { Lat: number; Lon: number } | null; PartnerConnect?: boolean; Channels?: Channel[]; Sources?: string[]; PartnerDXCC?: Record<string, number> }
   let { nodeCall: given = '' }: { nodeCall?: string } = $props()
 
   let snapshot = $state<Snapshot>({})
@@ -60,28 +60,31 @@
   function groupOf(place: Place) { return place.up ? (place.out ? 0 : 1) : 2 }
   const groupName = (place: Place) => ['OUT', 'IN', t('mapDown')][groupOf(place)]
 
-  type Ham = { call: string; flag: string; since: number }
+  type Ham = { call: string; flag: string; since: number; pos?: [number, number]; grid?: string }
   const hams = $derived.by(() => {
     const seen = new Set<string>()
     const list: Ham[] = []
     for (const channel of snapshot.Channels ?? []) {
       if ((channel.Kind !== 'telnet' && channel.Kind !== 'user') || seen.has(channel.Call)) continue
       seen.add(channel.Call)
-      list.push({ call: channel.Call, flag: (channel.DXCC && dxccFlags[channel.DXCC]) || '', since: channel.Since })
+      list.push({ call: channel.Call, flag: (channel.DXCC && dxccFlags[channel.DXCC]) || '', since: channel.Since, pos: channel.Grid && channel.PosLat !== undefined && channel.PosLon !== undefined ? [channel.PosLon, channel.PosLat] : undefined, grid: channel.Grid })
     }
     return list.sort((a, b) => a.call.localeCompare(b.call))
   })
+  // Chi ha un locator noto sta nel suo quadrato; gli altri al centro del paese. Chi condivide il punto si dispone a spirale.
   const hamCountries = $derived.by(() => {
-    const groups: Record<string, { flag: string; calls: string[]; x: number; y: number }> = {}
+    const groups: Record<string, { key: string; calls: { call: string; flag: string }[]; x: number; y: number }> = {}
     for (const ham of hams) {
-      const center = countryCenter[flagBase(ham.flag)]
+      const center = ham.pos ?? countryCenter[flagBase(ham.flag)]
       if (!center) continue
       const base = point(center)
-      groups[ham.flag] ??= { flag: ham.flag, calls: [], x: base.x, y: base.y }
-      groups[ham.flag].calls.push(ham.call)
+      const key = ham.pos ? 'sq:' + ham.grid : 'cc:' + ham.flag
+      groups[key] ??= { key, calls: [], x: base.x, y: base.y }
+      groups[key].calls.push({ call: ham.call, flag: ham.flag })
     }
     return Object.values(groups)
   })
+  const credit = $derived((snapshot.Sources ?? []).map(name => name === 'QRZ' ? 'QRZ.com' : name + '.com').join(' / '))
 
   const here = $derived(point(home))
   // Ogni mappa si ingrandisce sulla zona dei suoi collegamenti, con lo stesso rapporto 360:138 del planisfero intero.
@@ -286,20 +289,20 @@
   <div class="stage" aria-label={t('mapAria')}>
     <svg viewBox={`${hamView.x} ${hamView.y} ${hamView.w} ${hamView.h}`} role="img" aria-label={t('mapHams')} preserveAspectRatio="xMidYMid meet" use:zoomable={"h"} style:touch-action={zoom.h.z > 1 ? "none" : "pan-y"} class:zoomed={zoom.h.z > 1}>
       {@render base(hamView)}
-      {#each hamCountries as group (group.flag)}
+      {#each hamCountries as group (group.key)}
         {@const u = hamView.k * 1.5}
-        {#each group.calls as call, index (call)}
-          {@render wire(group.x + Math.cos(index * 2.4) * 2.7 * u * Math.sqrt(index), group.y + Math.sin(index * 2.4) * 2.7 * u * Math.sqrt(index), 'ham', hamView, 'wh' + group.flag + index)}
+        {#each group.calls as ham, index (ham.call)}
+          {@render wire(group.x + Math.cos(index * 2.4) * 2.7 * u * Math.sqrt(index), group.y + Math.sin(index * 2.4) * 2.7 * u * Math.sqrt(index), 'ham', hamView, 'wh' + group.key + index)}
         {/each}
       {/each}
-      {#each hamCountries as group (group.flag)}
+      {#each hamCountries as group (group.key)}
         {@const u = hamView.k * 1.5}
-        {#each group.calls as call, index (call)}
+        {#each group.calls as ham, index (ham.call)}
           <!-- Ogni radioamatore ha il suo simbolo: quelli dello stesso paese si dispongono a spirale attorno al centro. -->
           <g transform={`translate(${group.x + Math.cos(index * 2.4) * 2.7 * u * Math.sqrt(index)} ${group.y + Math.sin(index * 2.4) * 2.7 * u * Math.sqrt(index)})`}>
-            <title>{call}</title>
+            <title>{ham.call}</title>
             <circle r={1.7 * u} class="ham-dot" style:stroke-width={0.3 * u} />
-            <image href={'/flags/' + group.flag + '.svg'} x={-1.3 * u} y={-0.97 * u} width={2.6 * u} height={1.94 * u} preserveAspectRatio="xMidYMid slice" class="flag" />
+            {#if ham.flag}<image href={'/flags/' + ham.flag + '.svg'} x={-1.3 * u} y={-0.97 * u} width={2.6 * u} height={1.94 * u} preserveAspectRatio="xMidYMid slice" class="flag" />{/if}
           </g>
         {/each}
       {/each}
@@ -312,6 +315,7 @@
     </div>
     <ul class="legend" aria-hidden="true"><li><i class="k ham"></i>{t('mapLegendHam')}</li></ul>
   </div>
+  {#if credit}<p class="credit">Dati: {credit}</p>{/if}
 
   <div class="lists">
     <section>
@@ -347,6 +351,7 @@
 </section>
 
 <style>
+  .credit { margin: 4px 0 0; font-size: .75rem; opacity: .7; text-align: right; }
   .netmap { display: grid; gap: 12px; }
   h2 { margin: 0; font-size: 1.15rem; }
   .lead { margin: 0; color: #3a566c; }

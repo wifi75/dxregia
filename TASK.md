@@ -3,6 +3,7 @@
 [Proposte numerate per le prossime versioni](docs/PROPOSTE.md)
 
 ## Prossimo passo
+- 0.37.26: posizione dei radioamatori da HamQTH/QRZ (account gratuiti, Configurazione › Posizione radioamatori), un quadrato per ciascuno sulla mappa.
 - 0.37.25: mappa col nodo alla posizione del locator; un filo per ogni radioamatore.
 - 0.37.24: mappa radioamatori con un solo filo per paese.
 - 0.37.23: centro Spagna corretto, tre fasci per i radioamatori, partner ordinati OUT/IN.

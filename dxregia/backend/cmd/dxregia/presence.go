@@ -1,16 +1,17 @@
 package main
 
 import (
-	"math"
 	"bytes"
 	"crypto/sha256"
 	_ "embed"
 	"encoding/hex"
 	"encoding/json"
 	"io"
+	"math"
 	"net/http"
 	"os"
 	"path/filepath"
+	"sort"
 	"time"
 )
 
@@ -126,10 +127,10 @@ func installPresenceHook(local string) error {
 			digest != "a18d8c4d16195b38bdb262d72b370e9f001fda54a8195ed9b84e0693eb405e6e" &&
 			digest != "26ffe62c17ce5f9cadfaf5fd372e59ae4c1e3b9b6dea3d4e412183a06a7abbd2" &&
 			digest != "4846cf7c7af1fa255226849712421e64aa24e4576ee8e504d51a448472f6ca32" &&
-				digest != "19e1e360c2083f91c20042cb807f8275a8adcbbb7afed0a0c99103909e54d96d" &&
-				digest != "1488b1d813d008348d32f526203fea34de733401af6ed34b89f00662e1e6af60" &&
-				digest != "9fc731b118eed502f89efcc53a79c72fc679fd8d83255364873be160314d7b21" &&
-				!bytes.Contains(current, []byte("\n"+presenceHookMarker)) {
+			digest != "19e1e360c2083f91c20042cb807f8275a8adcbbb7afed0a0c99103909e54d96d" &&
+			digest != "1488b1d813d008348d32f526203fea34de733401af6ed34b89f00662e1e6af60" &&
+			digest != "9fc731b118eed502f89efcc53a79c72fc679fd8d83255364873be160314d7b21" &&
+			!bytes.Contains(current, []byte("\n"+presenceHookMarker)) {
 			return nil
 		}
 		return upgradePresenceHook(local, path)
@@ -172,14 +173,18 @@ func registerNetworkMap(mux *http.ServeMux, root string) {
 	type entry struct {
 		Call     string
 		Kind     string
-		State    string `json:",omitempty"`
-		Outbound bool   `json:",omitempty"`
-		DXCC     int    `json:",omitempty"`
-		Since    int64  `json:",omitempty"`
+		State    string  `json:",omitempty"`
+		Outbound bool    `json:",omitempty"`
+		DXCC     int     `json:",omitempty"`
+		Since    int64   `json:",omitempty"`
+		Grid     string  `json:",omitempty"`
+		PosLat   float64 `json:",omitempty"`
+		PosLon   float64 `json:",omitempty"`
 	}
 	mux.HandleFunc("GET /api/network-map", func(w http.ResponseWriter, r *http.Request) {
 		snapshot := readPresence(path)
 		channels := []entry{}
+		sources := map[string]bool{}
 		for _, channel := range snapshot.Channels {
 			switch channel.Kind {
 			case "node":
@@ -189,7 +194,12 @@ func registerNetworkMap(mux *http.ServeMux, root string) {
 				}
 				channels = append(channels, entry{Call: channel.Call, Kind: "node", State: channel.State, Outbound: channel.Outbound, DXCC: dxcc, Since: channel.Since})
 			case "telnet", "user":
-				channels = append(channels, entry{Call: channel.Call, Kind: "telnet", DXCC: channel.DXCC, Since: channel.Since})
+				item := entry{Call: channel.Call, Kind: "telnet", DXCC: channel.DXCC, Since: channel.Since}
+				if grid, lat, lon, source, ok := locators.publicPosition(root, channel.Call); ok {
+					item.Grid, item.PosLat, item.PosLon = grid, lat, lon
+					sources[source] = true
+				}
+				channels = append(channels, item)
 			}
 		}
 		// Posizione del nodo dalla configurazione (locator o coordinate), arrotondata: basta a disegnarla sulla mappa.
@@ -203,6 +213,15 @@ func registerNetworkMap(mux *http.ServeMux, root string) {
 		}
 		w.Header().Set("Content-Type", "application/json")
 		w.Header().Set("Cache-Control", "public, max-age=8")
-		json.NewEncoder(w).Encode(map[string]any{"NodeCall": telegramNodeCall(root), "Home": home, "Channels": channels})
+		json.NewEncoder(w).Encode(map[string]any{"NodeCall": telegramNodeCall(root), "Home": home, "Channels": channels, "Sources": sortedKeys(sources)})
 	})
+}
+
+func sortedKeys(set map[string]bool) []string {
+	keys := []string{}
+	for key := range set {
+		keys = append(keys, key)
+	}
+	sort.Strings(keys)
+	return keys
 }

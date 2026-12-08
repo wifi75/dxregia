@@ -2,6 +2,11 @@
 
 All notable changes to DXRegia (the `dxregia/` folder) are recorded here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/). The upstream engine keeps its own history in `Changes`.
 
+## 0.37.26 - 2026-12-08
+
+- Posizione dei radioamatori: in Configurazione › Posizione radioamatori si inseriscono gli account gratuiti HamQTH e/o QRZ.com; il nodo cerca una volta il locator di chi si collega (ricordato 30 giorni, 3 se non trovato) e il pulsante «Prova» mostra cosa risponde ogni servizio. Le password restano in `local_data` (0600) e non tornano mai al browser.
+- Mappa dei radioamatori: chi ha un locator noto sta nel suo quadrato di 4 caratteri (circa 100 km, mai l'indirizzo), con il suo filo; gli altri restano al centro del paese. Riga «Dati: HamQTH.com / QRZ.com».
+
 ## 0.37.25 - 2026-12-08
 
 - Mappa della rete: il nodo si disegna dove dice la configurazione (locator o coordinate di Configurazione › Profilo del nodo), non più in Italia centrale. `/api/network-map` aggiunge la posizione del nodo, arrotondata a due decimali.

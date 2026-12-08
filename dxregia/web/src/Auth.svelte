@@ -18,6 +18,7 @@
   import BackupVerify from './BackupVerify.svelte'
   import Updates from './Updates.svelte'
   import EmailSettings from './EmailSettings.svelte'
+  import LocatorLookup from './LocatorLookup.svelte'
   import Telegram from './Telegram.svelte'
   import Effects from './Effects.svelte'
   import PartnerMailHistory from './PartnerMailHistory.svelte'
@@ -44,7 +45,7 @@
     { label: 'Utenti', items: [['-', 'Collegamenti al nodo'], ['accessi', 'Accessi al nodo'], ['-', 'Registrazione dal portale'], ['utenti', 'Utenti registrati'], ['-', 'Telegram degli utenti'], ['telegram-utenti', 'Collegamento e utenti'], ['telegram-ucomandi', 'Comandi degli utenti']] },
     { label: 'Rete', items: [['partner', 'Nodi partner'], ['mappa', 'Mappa della rete'], ['richieste', 'Richieste ricevute'], ['email-partner', 'Storico email partner'], ['rbn', 'Reverse Beacon Network']] },
     { label: 'Telegram sysop', items: [['telegram-config', 'Configurazione'], ['telegram-comandi', 'Gestione comandi']] },
-    { label: 'Sistema', items: [['backup', 'Backup'], ['aggiornamenti', 'Aggiornamenti'], ['posta', 'Server di posta'], ['sicurezza', 'Sicurezza'], ['password', 'Password'], ['effetti', 'Effetti grafici']] },
+    { label: 'Sistema', items: [['backup', 'Backup'], ['aggiornamenti', 'Aggiornamenti'], ['posta', 'Server di posta'], ['locator', 'Posizione radioamatori'], ['sicurezza', 'Sicurezza'], ['password', 'Password'], ['effetti', 'Effetti grafici']] },
   ] as const
   type Page = typeof groups[number]['items'][number][0]
   let page = $state<Page>('stato')
@@ -458,6 +459,8 @@
           <Telegram section="ucomandi" />
         {:else if page === 'posta'}
           <EmailSettings />
+        {:else if page === 'locator'}
+          <LocatorLookup />
         {:else if page === 'backup'}
           <BackupNode />
           <BackupVerify />
