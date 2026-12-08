@@ -2,6 +2,11 @@
 
 All notable changes to DXRegia (the `dxregia/` folder) are recorded here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/). The upstream engine keeps its own history in `Changes`.
 
+## 0.37.18 - 2026-12-08
+
+- Nuova voce «Mappa della rete» nel menu Rete: planisfero con il nodo al centro, raggi animati verso i nodi partner collegati (verdi se attivi, arancioni se no), un impulso che corre lungo il collegamento, e i radioamatori collegati in telnet raggruppati per paese, tutti con la bandiera. Sotto, gli elenchi con IN/OUT e da quanto è collegato ciascuno. Si aggiorna ogni 10 secondi.
+- Home: gli indici solari (SFI, A, K, SSN) stanno su una sola riga.
+
 ## 0.37.17 - 2026-12-07
 
 - Pagina di accesso: il piè di pagina (versione, visite, Telegram, GitHub) tornava dentro la scheda del login; ora sta in fondo alla pagina come nel resto del portale.

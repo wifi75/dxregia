@@ -13,6 +13,7 @@
   import Guide from './Guide.svelte'
   import Setup from './Setup.svelte'
   import Partners from './Partners.svelte'
+  import NetworkMap from './NetworkMap.svelte'
   import BackupNode from './BackupNode.svelte'
   import BackupVerify from './BackupVerify.svelte'
   import Updates from './Updates.svelte'
@@ -41,7 +42,7 @@
     { label: 'Panoramica', items: [['stato', 'Stato e sessioni'], ['guida', 'Guida alla configurazione'], ['log-dxspider', 'Log DXSpider'], ['analytics', 'Analytics']] },
     { label: 'Cluster', items: [['-', 'Nodo'], ['configurazione', 'Configurazione'], ['accesso-web', 'Accesso web'], ['console', 'Console Telnet'], ['opzioni-telnet', 'Opzioni Telnet'], ['messaggio', 'Messaggio e pianificazione'], ['avvio', 'Script di avvio'], ['-', 'Filtri e blocchi'], ['hop', 'Hop e filtri'], ['liste', 'Liste di blocco']] },
     { label: 'Utenti', items: [['-', 'Collegamenti al nodo'], ['accessi', 'Accessi al nodo'], ['-', 'Registrazione dal portale'], ['utenti', 'Utenti registrati'], ['-', 'Telegram degli utenti'], ['telegram-utenti', 'Collegamento e utenti'], ['telegram-ucomandi', 'Comandi degli utenti']] },
-    { label: 'Rete', items: [['partner', 'Nodi partner'], ['richieste', 'Richieste ricevute'], ['email-partner', 'Storico email partner'], ['rbn', 'Reverse Beacon Network']] },
+    { label: 'Rete', items: [['partner', 'Nodi partner'], ['mappa', 'Mappa della rete'], ['richieste', 'Richieste ricevute'], ['email-partner', 'Storico email partner'], ['rbn', 'Reverse Beacon Network']] },
     { label: 'Telegram sysop', items: [['telegram-config', 'Configurazione'], ['telegram-comandi', 'Gestione comandi']] },
     { label: 'Sistema', items: [['backup', 'Backup'], ['aggiornamenti', 'Aggiornamenti'], ['posta', 'Server di posta'], ['sicurezza', 'Sicurezza'], ['password', 'Password'], ['effetti', 'Effetti grafici']] },
   ] as const
@@ -423,6 +424,8 @@
           {/await}
         {:else if page === 'email-partner'}
           <PartnerMailHistory />
+        {:else if page === 'mappa'}
+          <NetworkMap {nodeCall} />
         {:else if page === 'richieste'}
           <ContactRequests onDraft={request => {
             draft = { ...request }

@@ -27,8 +27,8 @@
 {/if}
 
 <style>
-  .solar-strip { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 18px; padding: 6px 12px; margin-bottom: 8px; color: #1f3a4e; text-decoration: none; font-variant-numeric: tabular-nums; }
-  .solar-strip.compact { padding: 0; margin: 0; gap: 0 12px; font-size: .8rem; }
+  .solar-strip { display: flex; flex-wrap: nowrap; align-items: center; justify-content: center; white-space: nowrap; gap: 4px clamp(8px, 3vw, 18px); padding: 6px 12px; margin-bottom: 8px; color: #1f3a4e; text-decoration: none; font-variant-numeric: tabular-nums; }
+  .solar-strip.compact { padding: 0; margin: 0; gap: 0 clamp(6px, 2vw, 12px); font-size: .8rem; }
   .solar-strip.compact b { font-size: .85rem; }
   .solar-strip:hover, .solar-strip:focus-visible { text-decoration: underline; }
   small { font-size: .7rem; font-weight: 800; letter-spacing: .08em; color: #1d5d8c; }
