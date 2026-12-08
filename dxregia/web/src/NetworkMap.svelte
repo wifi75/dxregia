@@ -123,6 +123,8 @@
       <filter id="netmap-glow" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation={1.1 * view.k} result="b" /><feMerge><feMergeNode in="b" /><feMergeNode in="SourceGraphic" /></feMerge></filter>
     </defs>
     <rect x="0" y="0" width="360" height="180" fill="url(#netmap-sea)" />
+    <image href="/brand/blue-marble.jpg" x="0" y="0" width="360" height="180" preserveAspectRatio="none" />
+    <rect x="0" y="0" width="360" height="180" fill="#04101c" opacity=".38" />
     {#each Array.from({ length: 13 }, (_, i) => i * 15) as y}<line x1="0" x2="360" y1={y} y2={y} class="grid" style:stroke-width={0.15 * view.k * 2.5} />{/each}
     {#each Array.from({ length: 25 }, (_, i) => i * 15) as x}<line y1="0" y2="180" x1={x} x2={x} class="grid" style:stroke-width={0.15 * view.k * 2.5} />{/each}
     <path d={landPath} class="land" style:stroke-width={0.18 * view.k * 2.5} />
@@ -141,10 +143,10 @@
       <title id="netmap-title">{t('mapAria')} {nodeCall}</title>
       {@render base(partnerView)}
       {#each places as place (place.call)}
-        <path d={arc(place.x, place.y)} class="link" class:down={!place.up} class:still={calm} filter="url(#netmap-glow)" style:stroke-width={0.55 * partnerView.k * 2.5} />
+        <path d={arc(place.x, place.y)} class="link" class:down={!place.up} class:still={calm} filter="url(#netmap-glow)" style:stroke-width={0.2 * partnerView.k * 2.5} />
         {#if place.up && !calm}
-          <circle r={1.2 * partnerView.k * 2.5} class="pulse"><animateMotion dur="3.2s" repeatCount="indefinite" path={arc(place.x, place.y)} /></circle>
-          {#if !place.out}<circle r={0.9 * partnerView.k * 2.5} class="pulse back"><animateMotion dur="4.1s" repeatCount="indefinite" path={arc(place.x, place.y)} keyPoints="1;0" keyTimes="0;1" calcMode="linear" /></circle>{/if}
+          <circle r={0.6 * partnerView.k * 2.5} class="pulse"><animateMotion dur="3.2s" repeatCount="indefinite" path={arc(place.x, place.y)} /></circle>
+          {#if !place.out}<circle r={0.45 * partnerView.k * 2.5} class="pulse back"><animateMotion dur="4.1s" repeatCount="indefinite" path={arc(place.x, place.y)} keyPoints="1;0" keyTimes="0;1" calcMode="linear" /></circle>{/if}
         {/if}
       {/each}
       {#each places as place (place.call)}
@@ -169,16 +171,18 @@
     <svg viewBox={`${hamView.x} ${hamView.y} ${hamView.w} ${hamView.h}`} role="img" aria-label={t('mapHams')} preserveAspectRatio="xMidYMid meet">
       {@render base(hamView)}
       {#each hamCountries as group (group.flag)}
-        <path d={arc(group.x, group.y)} class="link ham-link" class:still={calm} style:stroke-width={0.3 * hamView.k * 2.5} />
+        <path d={arc(group.x, group.y)} class="link ham-link" class:still={calm} style:stroke-width={0.15 * hamView.k * 2.5} />
       {/each}
       {#each hamCountries as group (group.flag)}
         {@const u = hamView.k * 1.5}
-        <g transform={`translate(${group.x} ${group.y})`}>
-          <title>{group.calls.join(', ')}</title>
-          <circle r={(1.5 + Math.min(group.calls.length, 8) * 0.25) * u} class="ham-dot" style:stroke-width={0.3 * u} />
-          <image href={'/flags/' + group.flag + '.svg'} x={-1.5 * u} y={-1.1 * u} width={3 * u} height={2.2 * u} preserveAspectRatio="xMidYMid slice" class="flag" />
-          {#if group.calls.length > 1}<text x={2.2 * u} y={-1.4 * u} class="count" style:font-size={2.2 * u + 'px'} style:stroke-width={0.5 * u + 'px'}>{group.calls.length}</text>{/if}
-        </g>
+        {#each group.calls as call, index (call)}
+          <!-- Ogni radioamatore ha il suo simbolo: quelli dello stesso paese si dispongono a spirale attorno al centro. -->
+          <g transform={`translate(${group.x + Math.cos(index * 2.4) * 2.7 * u * Math.sqrt(index)} ${group.y + Math.sin(index * 2.4) * 2.7 * u * Math.sqrt(index)})`}>
+            <title>{call}</title>
+            <circle r={1.7 * u} class="ham-dot" style:stroke-width={0.3 * u} />
+            <image href={'/flags/' + group.flag + '.svg'} x={-1.3 * u} y={-0.97 * u} width={2.6 * u} height={1.94 * u} preserveAspectRatio="xMidYMid slice" class="flag" />
+          </g>
+        {/each}
       {/each}
       {@render homeMark(hamView)}
     </svg>
@@ -226,7 +230,7 @@
   .stage { position: relative; overflow: hidden; border-radius: 16px; background: #06131f; box-shadow: 0 12px 30px #06131f55, inset 0 0 0 1px #3f7aa855; }
   svg { display: block; width: 100%; height: auto; }
   .grid { stroke: #5aa0d018; stroke-width: .15; }
-  .land { fill: #1d4d73; stroke: #5fb3e6; stroke-width: .18; stroke-linejoin: round; opacity: .95; }
+  .land { fill: none; stroke: #ffffff55; stroke-linejoin: round; }
   .link { fill: none; stroke: #3df2b4; stroke-width: .55; stroke-linecap: round; stroke-dasharray: 3 2.4; animation: flow 1.4s linear infinite; }
   .link.down { stroke: #f0a23a; opacity: .55; animation: none; stroke-dasharray: 1 2.2; }
   .ham-link { stroke: #6fc7ff; stroke-width: .3; opacity: .65; stroke-dasharray: 1.2 1.8; animation-duration: 2.2s; }
@@ -238,7 +242,6 @@
   .node-dot.down { stroke: #f0a23a; fill: #3a2a0a; }
   .ham-dot { fill: #6fc7ff33; stroke: #6fc7ff; stroke-width: .3; }
   .flag { pointer-events: none; }
-  .count { fill: #fff; font-size: 2.6px; font-weight: 800; paint-order: stroke; stroke: #06131f; stroke-width: .6px; }
   .label { fill: #e8f6ff; font-size: 2.7px; font-weight: 800; letter-spacing: .02em; paint-order: stroke; stroke: #06131f; stroke-width: .7px; }
   .home { fill: #ffb12e; stroke: #fff; stroke-width: .6; filter: drop-shadow(0 0 3px #ffb12e); }
   .home-ring { fill: none; stroke: #ffb12e; stroke-width: .5; }

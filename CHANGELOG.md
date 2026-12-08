@@ -2,6 +2,12 @@
 
 All notable changes to DXRegia (the `dxregia/` folder) are recorded here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/). The upstream engine keeps its own history in `Changes`.
 
+## 0.37.21 - 2026-12-08
+
+- Mappa della rete: sfondo con la Blue Marble della NASA (immagine di pubblico dominio, ~260 KB, inclusa nel pacchetto).
+- Radioamatori: ogni collegato ha il suo simbolo con bandiera, disposti attorno al paese, invece di un solo simbolo con un numero per paese (con 33 collegati in 13 paesi se ne vedevano 13). Passando sopra un simbolo compare il nominativo.
+- Il filo dei partner è molto più sottile.
+
 ## 0.37.20 - 2026-12-08
 
 - Mappa della rete: ora sono due mappe separate, una per i nodi partner e una per i radioamatori collegati. Ognuna si ingrandisce sulla zona dei suoi collegamenti. Bandiere ed etichette più piccole, così non si sovrappongono.
