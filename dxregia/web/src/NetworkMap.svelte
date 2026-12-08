@@ -54,8 +54,11 @@
       const radius = index === 0 ? 0 : 2.4 + index * 0.5
       list.push({ call: channel.Call, flag, x: base.x + Math.cos(angle) * radius, y: base.y + Math.sin(angle) * radius, up: channel.State === 'normal', out: !!channel.Outbound, dxcc })
     }
-    return list.sort((a, b) => a.call.localeCompare(b.call))
+    // Prima i collegamenti in uscita (OUT), poi quelli in ingresso (IN), infine i non collegati.
+    return list.sort((a, b) => groupOf(a) - groupOf(b) || a.call.localeCompare(b.call))
   })
+  function groupOf(place: Place) { return place.up ? (place.out ? 0 : 1) : 2 }
+  const groupName = (place: Place) => ['OUT', 'IN', t('mapDown')][groupOf(place)]
 
   type Ham = { call: string; flag: string; since: number }
   const hams = $derived.by(() => {
@@ -177,9 +180,9 @@
   function pickStyle(next: LinkStyle) { linkStyle = next; try { localStorage.setItem(styleKey, next) } catch { /* solo una comodità */ } }
   const styleNames = $derived(t('mapStyleNames').split('|'))
   // Arco che parte dal nodo e si alza verso l'alto in proporzione alla distanza.
-  function arc(x: number, y: number) {
+  function arc(x: number, y: number, lift = 0.28) {
     const mx = (here.x + x) / 2
-    const my = (here.y + y) / 2 - Math.hypot(x - here.x, y - here.y) * 0.28
+    const my = (here.y + y) / 2 - Math.hypot(x - here.x, y - here.y) * lift
     return `M${here.x} ${here.y} Q${mx} ${my} ${x} ${y}`
   }
   const upCount = $derived(places.filter(place => place.up).length)
@@ -203,6 +206,11 @@
     {@const col = mode === 'ham' ? '#6fc7ff' : '#3df2b4'}
     {#if mode === 'down'}
       <path {d} fill="none" stroke="#f0a23a" stroke-width={0.2 * u} stroke-dasharray={`${0.4 * u} ${1.4 * u}`} stroke-linecap="round" opacity=".6" />
+    {:else if mode === 'ham'}
+      <linearGradient {id} gradientUnits="userSpaceOnUse" x1={here.x} y1={here.y} x2={x} y2={y}><stop offset="0" stop-color="#ffb12e" /><stop offset="1" stop-color="#6fc7ff" /></linearGradient>
+      {#each [0.2, 0.28, 0.36] as lift, step}
+        <path d={arc(x, y, lift)} fill="none" stroke={`url(#${id})`} stroke-width={0.22 * u} stroke-linecap="round">{#if !calm}<animate attributeName="opacity" values="1;.35;1" dur="2.4s" begin={step * 0.4 + 's'} repeatCount="indefinite" />{/if}</path>
+      {/each}
     {:else if linkStyle === 'flow'}
       <path {d} fill="none" stroke={col} stroke-width={0.3 * u} stroke-linecap="round" stroke-dasharray={`${2 * u} ${1.5 * u}`}>{#if !calm}<animate attributeName="stroke-dashoffset" from="0" to={-3.5 * u} dur="1s" repeatCount="indefinite" />{/if}</path>
     {:else if linkStyle === 'comet'}
@@ -309,7 +317,8 @@
       <h3>{t('mapPartners')} <span class="n">{upCount}/{places.length}</span></h3>
       {#if places.length}
         <ul class="rows">
-          {#each places as place (place.call)}
+          {#each places as place, i (place.call)}
+            {#if i === 0 || groupOf(places[i - 1]) !== groupOf(place)}<li class="grp" role="presentation">{groupName(place)}</li>{/if}
             <li>
               {#if place.flag}<img src={'/flags/' + place.flag + '.svg'} alt="" width="22" height="16" />{/if}
               <b>{place.call}</b>
@@ -375,6 +384,7 @@
   .n { margin-left: 6px; padding: 1px 8px; border-radius: 999px; background: #dcecf8; color: #1d5d8c; font-size: .78rem; }
   .rows { display: grid; gap: 4px 10px; margin: 0; padding: 0; list-style: none; }
   .ham-rows { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
+  .rows li.grp { margin-top: 4px; padding: 2px 0; border-bottom: 1px solid #b9cbd9; font-size: .72rem; font-weight: 800; letter-spacing: .1em; color: #1d5d8c; }
   .rows li { display: flex; align-items: center; gap: 8px; min-width: 0; }
   .rows img { border-radius: 2px; box-shadow: 0 0 0 1px #0002; flex: none; }
   .noflag { width: 22px; text-align: center; }

@@ -2,6 +2,12 @@
 
 All notable changes to DXRegia (the `dxregia/` folder) are recorded here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/). The upstream engine keeps its own history in `Changes`.
 
+## 0.37.23 - 2026-12-08
+
+- Mappa della rete: i nodi spagnoli finivano nell'Atlantico, davanti all'Africa, perché il centro della Spagna era quello delle Canarie. Ora stanno in Spagna.
+- Mappa dei radioamatori: ogni paese è collegato al nodo con tre fasci sfumati, dal nodo al paese.
+- Elenco dei nodi partner ordinato per tipo di collegamento: prima OUT, poi IN, infine i non collegati, con un titolo per ogni gruppo.
+
 ## 0.37.22 - 2026-12-08
 
 - Mappa della rete: zoom su entrambe le mappe con la rotella, il pizzico a due dita o i pulsanti + − ⟲; trascinando si sposta la vista. Con la mappa ingrandita bandiere e fili restano della stessa dimensione.

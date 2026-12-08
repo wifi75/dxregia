@@ -3,6 +3,7 @@
 [Proposte numerate per le prossime versioni](docs/PROPOSTE.md)
 
 ## Prossimo passo
+- 0.37.23: centro Spagna corretto, tre fasci per i radioamatori, partner ordinati OUT/IN.
 - 0.37.22: zoom sulle mappe e sei stili dei fili selezionabili.
 - 0.37.21: mappa con sfondo NASA, un simbolo per ogni radioamatore, filo dei partner sottile.
 - 0.37.20: mappa della rete divisa in partner e radioamatori, con zoom automatico e bandiere piccole.
