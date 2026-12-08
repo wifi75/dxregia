@@ -7,6 +7,7 @@
   let facing = $state(1)
   let shown = $state(false)
   let walking = $state(false)
+  let placing = $state(true)
 
   onMount(() => {
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
@@ -15,13 +16,17 @@
     void (async () => {
       await wait(2500)
       while (!stopped) {
+        // Si posiziona senza animazione (invisibile), poi compare e cammina davvero fino al punto d'arrivo.
+        placing = true
         facing = Math.random() < 0.5 ? 1 : -1
-        left = 42 + Math.random() * 40
+        left = facing === 1 ? 38 + Math.random() * 14 : 78 + Math.random() * 12
+        await wait(120)
+        placing = false
         shown = true
-        await wait(80)
+        await wait(300)
         walking = true
-        left = Math.max(40, Math.min(92, left + facing * (10 + Math.random() * 10)))
-        await wait(9000)
+        left = left + facing * (22 + Math.random() * 10)
+        await wait(9500)
         walking = false
         shown = false
         await wait(7000 + Math.random() * 9000)
@@ -31,7 +36,7 @@
   })
 </script>
 
-<div class="santa" class:shown class:walking style:left={left + '%'} style:--face={facing} aria-hidden="true">
+<div class="santa" class:shown class:walking class:placing style:left={left + '%'} style:--face={facing} aria-hidden="true">
   <svg viewBox="0 0 44 70" width="35" height="56">
     <defs>
       <linearGradient id="sc" x1="0" x2="1"><stop offset="0" stop-color="#e23b3b" /><stop offset=".55" stop-color="#c91f2a" /><stop offset="1" stop-color="#8e1119" /></linearGradient>
@@ -61,13 +66,14 @@
 </div>
 
 <style>
-  .santa { position: absolute; top: -52px; z-index: 5; pointer-events: none; opacity: 0; transform: scaleX(var(--face)); transition: left 9s linear, opacity .6s ease; }
+  .santa { position: absolute; top: -52px; z-index: 5; pointer-events: none; opacity: 0; transform: scaleX(var(--face)); transition: left 9.5s linear, opacity .6s ease; }
+  .santa.placing { transition: none; }
   .santa.shown { opacity: 1; }
   .santa svg { display: block; }
-  .santa.walking svg { animation: bob .5s ease-in-out infinite; }
-  .santa.walking .arm { animation: swing 1s ease-in-out infinite; transform-origin: 34px 21px; }
-  .santa.walking .leg.back { animation: step .5s ease-in-out infinite; transform-origin: 17px 44px; }
-  .santa.walking .leg.front { animation: step .5s ease-in-out infinite reverse; transform-origin: 27px 44px; }
+  .santa.walking svg { animation: bob .6s ease-in-out infinite; }
+  .santa.walking .arm { animation: swing 1.2s ease-in-out infinite; transform-origin: 34px 21px; }
+  .santa.walking .leg.back { animation: step .6s ease-in-out infinite; transform-origin: 17px 44px; }
+  .santa.walking .leg.front { animation: step .6s ease-in-out infinite reverse; transform-origin: 27px 44px; }
   @keyframes bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-2px); } }
   @keyframes swing { 0%, 100% { transform: rotate(-9deg); } 50% { transform: rotate(9deg); } }
   @keyframes step { 0%, 100% { transform: rotate(-16deg); } 50% { transform: rotate(16deg); } }

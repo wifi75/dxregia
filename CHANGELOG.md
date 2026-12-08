@@ -2,6 +2,10 @@
 
 All notable changes to DXRegia (the `dxregia/` folder) are recorded here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/). The upstream engine keeps its own history in `Changes`.
 
+## 0.37.29 - 2026-12-08
+
+- Babbo Natale cammina davvero: si posiziona senza scivolare dal punto precedente, compare e percorre un buon tratto di bordo con passi più lenti, invece di apparire fermo o «volare».
+
 ## 0.37.28 - 2026-12-08
 
 - Posizione radioamatori: pagina riordinata, una riga per servizio con campi della stessa misura, un solo pulsante «Salva e verifica» per HamQTH e QRZ e un LED per ciascuno (verde: accettato e locator trovato; arancio: accettato ma senza locator; rosso: rifiutato o non raggiungibile).
