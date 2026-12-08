@@ -18,7 +18,7 @@
   const time = new Intl.DateTimeFormat('it-IT', { timeStyle: 'medium' })
 
   const languageNames: Record<string, string> = { it: 'Italiano', en: 'English', es: 'Español', de: 'Deutsch', fr: 'Français', pt: 'Português', altre: 'Altre lingue' }
-  const pageNames: Record<string, string> = { '/spots': 'Spot in diretta', '/statistiche': 'Statistiche', '/contatti': 'Contatti' }
+  const pageNames: Record<string, string> = { '/spots': 'Spot in diretta', '/statistiche': 'Statistiche', '/contatti': 'Contatti', '/collegati': 'Collegati' }
 
   async function load() {
     try {

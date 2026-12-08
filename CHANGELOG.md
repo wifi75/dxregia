@@ -2,6 +2,10 @@
 
 All notable changes to DXRegia (the `dxregia/` folder) are recorded here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/). The upstream engine keeps its own history in `Changes`.
 
+## 0.37.37 - 2026-12-08
+
+- Portale pubblico: «Contatti» e «Registrati» diventano un'unica voce, «Collegati» (`/collegati`), con tre scelte chiare: sono un radioamatore (registrazione per inviare spot), gestisco un nodo (richiesta di collegamento come partner), altro (messaggio al sysop). Gli indirizzi `/contatti` e `/registrazione` restano validi e aprono già la scelta giusta. Testi nelle sei lingue.
+
 ## 0.37.36 - 2026-12-08
 
 - Spot nuovi in giallo fluo (verde fluo sul bordo), anche con tema scuro e su smartphone.

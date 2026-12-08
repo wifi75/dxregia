@@ -199,11 +199,13 @@ func main() {
 			http.ServeFile(w, r, filepath.Join(*web, "index.html"))
 		})
 	}
-	mux.HandleFunc("GET /contatti", func(w http.ResponseWriter, r *http.Request) {
-		traffic.view(r)
-		w.Header().Set("Cache-Control", "no-cache")
-		http.ServeFile(w, r, filepath.Join(*web, "index.html"))
-	})
+	for _, route := range []string{"GET /collegati", "GET /contatti"} {
+		mux.HandleFunc(route, func(w http.ResponseWriter, r *http.Request) {
+			traffic.view(r)
+			w.Header().Set("Cache-Control", "no-cache")
+			http.ServeFile(w, r, filepath.Join(*web, "index.html"))
+		})
+	}
 	mux.HandleFunc("GET /spots", func(w http.ResponseWriter, r *http.Request) {
 		traffic.view(r)
 		w.Header().Set("Cache-Control", "no-cache")

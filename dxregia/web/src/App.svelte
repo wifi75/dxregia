@@ -5,7 +5,6 @@
   import Auth from './Auth.svelte'
   import Dashboard from './Dashboard.svelte'
   import { languages, lang, setLang, t } from './i18n.svelte'
-  import Register from './Register.svelte'
   import RegisterConfirm from './RegisterConfirm.svelte'
   import { startAdminTranslation, translate } from './adminI18n'
   import { canInstall, needsManualInstall, installApp } from './install.svelte'
@@ -41,7 +40,7 @@
   const themeChoices: [ThemePreference, 'themeAuto' | 'themeLightName' | 'themeDarkName'][] = [['auto', 'themeAuto'], ['light', 'themeLightName'], ['dark', 'themeDarkName']]
   import Spots from './Spots.svelte'
   import ClusterStats from './ClusterStats.svelte'
-  import Contact from './Contact.svelte'
+  import Join from './Join.svelte'
   import Clocks from './Clocks.svelte'
   import NewsTicker from './NewsTicker.svelte'
   import EffectsLayer from './EffectsLayer.svelte'
@@ -49,8 +48,8 @@
   import Mobile from './Mobile.svelte'
   import { trackPortalPresence } from './portalPresence'
   import type { SpotView } from './spotTools'
-  const contactPage = window.location.pathname === '/contatti'
-  const registerPage = window.location.pathname === '/registrazione'
+  const joinPage = ['/collegati', '/contatti', '/registrazione'].includes(window.location.pathname)
+  const joinStart = window.location.pathname === '/registrazione' ? 'ham' : window.location.pathname === '/contatti' ? 'node' : null
   const confirmPage = window.location.pathname === '/registrazione/conferma'
   const statsPage = window.location.pathname === '/statistiche'
   const telegramPage = window.location.pathname === '/telegram'
@@ -67,7 +66,7 @@
     history.pushState(null, '', next === 'feed' ? '/spots' : '/spots?view=' + next)
     spotView = next
   }
-  const toolPage = contactPage || registerPage || confirmPage || statsPage || telegramPage
+  const toolPage = joinPage || confirmPage || statsPage || telegramPage
   let registrationOpen = $state(false)
   let registrationConnection = $state<{ Host: string; Port: number }>()
   if (typeof window !== 'undefined' && !window.location.pathname.startsWith('/admin') && !mobilePage) {
@@ -117,7 +116,7 @@
   $effect(() => { adminTranslator?.setLanguage(lang()) })
 
   $effect(() => {
-    document.title = 'DXRegia – ' + (!publicPortal ? translate('Amministrazione', lang() as never) : contactPage ? t('cTitle') : registerPage ? t('regTitle') : confirmPage ? t('confTitle') : statsPage ? t('navStats') : telegramPage ? t('tgTitle') : portalTitle)
+    document.title = 'DXRegia – ' + (!publicPortal ? translate('Amministrazione', lang() as never) : joinPage ? t('joinTitle') : confirmPage ? t('confTitle') : statsPage ? t('navStats') : telegramPage ? t('tgTitle') : portalTitle)
   })
 </script>
 
@@ -138,8 +137,7 @@
     {/if}
     {#if publicPortal}<a class="stats-link extra" href="/statistiche" aria-current={statsPage ? 'page' : undefined}>{t('navStats')}</a>{/if}
     {#if publicPortal}<a href="/telegram" aria-current={telegramPage ? 'page' : undefined}>Telegram</a>{/if}
-    <a href="/contatti" aria-current={contactPage ? 'page' : undefined}>{publicPortal ? t('navContact') : 'Contatti'}</a>
-    {#if publicPortal && registrationOpen}<a href="/registrazione" aria-current={registerPage || confirmPage ? 'page' : undefined}>{t('navRegister')}</a>{/if}
+    <a href="/collegati" aria-current={joinPage || confirmPage ? 'page' : undefined}>{publicPortal ? t('navJoin') : 'Contatti'}</a>
   </nav>
 {/snippet}
 
@@ -224,10 +222,8 @@
 {#snippet toolContent()}
   {#if confirmPage}
     <RegisterConfirm connection={registrationConnection} />
-  {:else if registerPage}
-    <Register connection={registrationConnection} />
-  {:else if contactPage}
-    <Contact />
+  {:else if joinPage}
+    <Join start={joinStart} {registrationOpen} connection={registrationConnection} />
   {:else if telegramPage}
     <TelegramPage />
   {:else}

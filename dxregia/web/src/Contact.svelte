@@ -1,8 +1,10 @@
 <script lang="ts">
   import { dxccFlags } from './dxccFlags'
+  import { untrack } from 'svelte'
   import { t, lang, locale } from './i18n.svelte'
 
-  let kind = $state<'message' | 'partner'>('partner')
+  let { fixedKind }: { fixedKind?: 'message' | 'partner' } = $props()
+  let kind = $state<'message' | 'partner'>(untrack(() => fixedKind) ?? 'partner')
   let remotePassword = $state('')
   let nodeAsksPassword = $state(false)
   type Reply = { Auto?: boolean; Node?: string; Host?: string; Port?: number; Call?: string; Password?: string }
@@ -82,7 +84,7 @@
 </script>
 
 <main>
-  <h1>{t('cTitle')}</h1>
+  {#if !fixedKind}<h1>{t('cTitle')}</h1>{/if}
   {#if sent}
     <div class="glass-panel done" role="status">
       {#if reply?.Auto && reply.Password}
@@ -114,6 +116,7 @@
     <form class="glass-panel glass-enter" onsubmit={submit}>
       <p class="lead">{t('cLead')}</p>
 
+      {#if !fixedKind}
       <div class="kinds" role="radiogroup">
         <label class="kind partner" class:on={kind === 'partner'}>
           <input type="radio" name="kind" value="partner" bind:group={kind} />
@@ -124,6 +127,7 @@
           <strong>{t('cKindMsg')}</strong><span>{t('cKindMsgHint')}</span>
         </label>
       </div>
+      {/if}
 
       <fieldset>
         <legend>{t('secYou')}</legend>
