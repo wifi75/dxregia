@@ -31,44 +31,45 @@
   type Result = { Provider: string; OK: boolean; Accepted: boolean; Message: string }
   let led = $state<Record<string, { tone: string; text: string }>>({})
 
-  async function save(event: SubmitEvent) {
-    event.preventDefault()
+  // Ogni servizio si salva e si verifica da solo: un errore su uno non tocca l'altro.
+  async function save(provider: 'hamqth' | 'qrz', event?: Event) {
+    event?.preventDefault()
     if (busy) return
     busy = true
     error = message = ''
-    led = {}
+    const name = provider === 'hamqth' ? 'HamQTH' : 'QRZ'
+    led[name] = { tone: 'neutral', text: 'Verifica in corso…' }
     try {
       const response = await fetch('/api/locator-lookup', {
         method: 'PUT', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ ...form, HamQTHPassword: hamPassword, QRZPassword: qrzPassword }),
+        body: JSON.stringify({ ...form, HamQTHPassword: hamPassword, QRZPassword: qrzPassword, Only: provider }),
       })
-      if (!response.ok) { error = (await response.text()).trim(); return }
+      if (!response.ok) { error = (await response.text()).trim(); delete led[name]; return }
       apply(await response.json())
-      await verify()
+      await verify(provider)
     } catch {
       error = 'Impossibile salvare.'
+      delete led[name]
     } finally {
       busy = false
     }
   }
 
-  // Interroga davvero i servizi con gli account salvati e accende un LED per ciascuno.
-  async function verify() {
+  // Interroga davvero il servizio con l'account salvato e accende il suo LED.
+  async function verify(provider: 'hamqth' | 'qrz') {
     const response = await fetch('/api/locator-lookup/test', {
-      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ Call: testCall }),
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ Call: testCall, Provider: provider }),
     })
-    if (!response.ok) { message = (await response.text()).trim(); return }
+    if (!response.ok) { delete led[provider === 'hamqth' ? 'HamQTH' : 'QRZ']; message = (await response.text()).trim(); return }
     const results: Result[] = (await response.json()).Results ?? []
-    const next: Record<string, { tone: string; text: string }> = {}
-    for (const r of results) next[r.Provider] = { tone: r.OK ? 'green' : r.Accepted ? 'amber' : 'red', text: r.OK ? 'OK, a posto: ' + r.Message : r.Message }
-    led = next
+    for (const r of results) led[r.Provider] = { tone: r.OK ? 'green' : r.Accepted ? 'amber' : 'red', text: r.OK ? 'OK, a posto: ' + r.Message : r.Message }
   }
 
-  async function test() {
+  async function test(provider: 'hamqth' | 'qrz') {
     if (busy) return
     busy = true
     error = message = ''
-    try { await verify() } catch { error = 'Prova non riuscita.' } finally { busy = false }
+    try { await verify(provider) } catch { error = 'Prova non riuscita.' } finally { busy = false }
   }
 </script>
 
@@ -77,24 +78,26 @@
   <p class="intro">Con i tuoi account gratuiti HamQTH e/o QRZ.com il nodo cerca, una sola volta, il locator di chi si collega, così sulla mappa ognuno ha il suo fascio verso dove si trova. Sulla mappa pubblica si vede solo il quadrato di circa 100 km.</p>
   {#if error}<p role="alert">{error}</p>{/if}
   {#if message}<p role="status">{message}</p>{/if}
-  <form onsubmit={save}>
+  <form onsubmit={(event) => event.preventDefault()}>
     <label class="check"><input type="checkbox" bind:checked={form.Enabled} /> Cerca i locator dei radioamatori collegati</label>
     <div class="row">
       <span class="svc"><span class="led" data-tone={led.HamQTH?.tone ?? 'neutral'} aria-hidden="true"></span>HamQTH</span>
       <label>Nominativo <input bind:value={form.HamQTHCall} maxlength="40" autocomplete="off" /></label>
       <label>Password <input type="password" bind:value={hamPassword} maxlength="200" autocomplete="new-password" placeholder={view?.HamQTHPasswordSet ? 'salvata' : ''} /></label>
+      <button type="button" disabled={busy} onclick={() => save('hamqth')}>Salva e verifica</button>
       <p class="res" data-tone={led.HamQTH?.tone ?? 'neutral'}>{led.HamQTH?.text ?? (view?.HamQTHPasswordSet ? 'Salvato, non ancora verificato.' : 'Non configurato.')}</p>
     </div>
     <div class="row">
       <span class="svc"><span class="led" data-tone={led.QRZ?.tone ?? 'neutral'} aria-hidden="true"></span>QRZ.com</span>
       <label>Utente <input bind:value={form.QRZUser} maxlength="40" autocomplete="off" /></label>
       <label>Password <input type="password" bind:value={qrzPassword} maxlength="200" autocomplete="new-password" placeholder={view?.QRZPasswordSet ? 'salvata' : ''} /></label>
+      <button type="button" disabled={busy} onclick={() => save('qrz')}>Salva e verifica</button>
       <p class="res" data-tone={led.QRZ?.tone ?? 'neutral'}>{led.QRZ?.text ?? (view?.QRZPasswordSet ? 'Salvato, non ancora verificato.' : 'Non configurato.')}</p>
     </div>
     <div class="actions">
-      <button disabled={busy}>{busy ? 'Attendi…' : 'Salva e verifica'}</button>
       <label class="small">Nominativo di prova <input bind:value={testCall} maxlength="20" placeholder="il tuo nodo" /></label>
-      <button class="secondary" type="button" disabled={busy} onclick={test}>Verifica di nuovo</button>
+      <button class="secondary" type="button" disabled={busy} onclick={() => { void test('hamqth'); }}>Riprova HamQTH</button>
+      <button class="secondary" type="button" disabled={busy} onclick={() => { void test('qrz'); }}>Riprova QRZ</button>
     </div>
   </form>
   <p class="legend"><span class="led" data-tone="green" aria-hidden="true"></span>accettato e locator trovato <span class="led" data-tone="amber" aria-hidden="true"></span>accettato ma senza locator <span class="led" data-tone="red" aria-hidden="true"></span>rifiutato o non raggiungibile</p>
@@ -110,12 +113,13 @@
   .intro, .muted { color: #485b6d; margin: 6px 0; }
   form { display: grid; gap: 12px; margin-top: 10px; }
   .check { display: flex; align-items: center; gap: 8px; font-weight: 600; }
-  .row { display: grid; grid-template-columns: 110px 170px 170px minmax(0, 1fr); align-items: end; gap: 10px 14px; }
+  .row { display: grid; grid-template-columns: 110px 170px 170px 140px minmax(0, 1fr); align-items: end; gap: 10px 14px; }
   .svc { display: flex; align-items: center; gap: 8px; font-weight: 700; min-height: 44px; }
   label { display: grid; min-width: 0; gap: 4px; font-weight: 600; white-space: nowrap; }
   .small input { width: 150px; }
   .actions { display: flex; flex-wrap: wrap; align-items: end; gap: 10px 14px; }
   input:not([type=checkbox]) { min-width: 0; width: 100%; box-sizing: border-box; padding: 8px; border: 1px solid #aab8c5; border-radius: 4px; font: inherit; min-height: 44px; }
+  .row button { min-height: 44px; }
   .res { margin: 0; min-height: 44px; display: flex; align-items: center; font-size: .9rem; color: #485b6d; }
   .res[data-tone=green] { color: #136c43; font-weight: 600; } .res[data-tone=amber] { color: #8a5a00; } .res[data-tone=red] { color: #9b2424; }
   .led { display: inline-block; width: 13px; height: 13px; flex: 0 0 13px; border-radius: 50%; background: #708391; box-shadow: 0 0 0 3px #70839123; }

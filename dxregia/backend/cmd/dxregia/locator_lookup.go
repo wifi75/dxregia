@@ -42,6 +42,7 @@ type locatorSettings struct {
 	HamQTHPassword string
 	QRZUser        string
 	QRZPassword    string
+	Only           string `json:",omitempty"`
 }
 
 // locatorSettingsView è ciò che si manda al pannello: i segreti non escono mai dal server.
@@ -540,6 +541,14 @@ func registerLocatorLookup(service context.Context, mux *http.ServeMux, root str
 			return
 		}
 		current := readLocatorSettings(root)
+		// Salvataggio di un solo servizio: l'altro resta com'è.
+		switch next.Only {
+		case "hamqth":
+			next.QRZUser, next.QRZPassword = current.QRZUser, current.QRZPassword
+		case "qrz":
+			next.HamQTHCall, next.HamQTHKey, next.HamQTHPassword = current.HamQTHCall, current.HamQTHKey, current.HamQTHPassword
+		}
+		next.Only = ""
 		// Un segreto lasciato vuoto resta quello già salvato; per toglierlo si svuota anche l'utente.
 		if next.HamQTHKey == "" && next.HamQTHCall != "" {
 			next.HamQTHKey = current.HamQTHKey
@@ -569,7 +578,7 @@ func registerLocatorLookup(service context.Context, mux *http.ServeMux, root str
 		if !guard(w, r) {
 			return
 		}
-		var body struct{ Call string }
+		var body struct{ Call, Provider string }
 		_ = json.NewDecoder(http.MaxBytesReader(w, r.Body, 4<<10)).Decode(&body)
 		call := baseCall(body.Call)
 		if call == "" {
@@ -606,7 +615,7 @@ func registerLocatorLookup(service context.Context, mux *http.ServeMux, root str
 			locators.mu.Unlock()
 			run("HamQTH", locators.hamqth)
 		}
-		if set.QRZUser != "" && set.QRZPassword != "" {
+		if body.Provider != "hamqth" && set.QRZUser != "" && set.QRZPassword != "" {
 			locators.mu.Lock()
 			locators.qrzKey = ""
 			locators.mu.Unlock()
