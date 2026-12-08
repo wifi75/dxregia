@@ -3,6 +3,7 @@
 [Proposte numerate per le prossime versioni](docs/PROPOSTE.md)
 
 ## Prossimo passo
+- 0.37.33: suono degli spot solo su Spot in diretta (`activePage === 'feed'` in Spots.svelte).
 - 0.37.32: nodo sulla mappa = spilla arancio minimale (NetworkMap.svelte, snippet homeMark). Da guardare a vista.
 - 0.37.31: colonne della tabella spot spostate (Spots.svelte, regole `th:nth-child`), intestazioni DE/DX allineate alla lente. Non verificato a vista.
 - 0.37.30: salvataggio e verifica separati per HamQTH e QRZ.

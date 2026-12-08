@@ -280,7 +280,7 @@
           freshKeys = new Set([...freshKeys, ...added])
           // Giallo pieno per 10 secondi, poi sfuma: la scheda resta evidenziata ancora 4 secondi durante la dissolvenza.
           setTimeout(() => { freshKeys = new Set([...freshKeys].filter(key => !added.includes(key))) }, 14500)
-          if (!paused && !reviewing && soundOn()) for (let i = 0; i < Math.min(added.length, 4); i++) chirp(i * 0.16)
+          if (activePage === 'feed' && !paused && !reviewing && soundOn()) for (let i = 0; i < Math.min(added.length, 4); i++) chirp(i * 0.16)
         }
       }
       knownKeys = keys
