@@ -663,10 +663,14 @@
   table { width: 100%; table-layout: fixed; border-collapse: collapse; text-align: left; white-space: nowrap; }
   td { overflow: hidden; text-overflow: ellipsis; }
   @media (min-width: 701px) {
-    th:nth-child(1) { width: 12%; } th:nth-child(2) { width: 13%; } th:nth-child(3) { width: 9%; }
+    /* Frequenza -10px sposta Modo, DX, DXCC e QSL di 10px; QSL -20px porta il Commento a -30px; UTC +10px. */
+    th:nth-child(1) { width: 12%; } th:nth-child(2) { width: calc(13% - 10px); } th:nth-child(3) { width: 9%; }
     th:nth-child(4) { width: 16%; } th:nth-child(5) { width: 17%; }
-    th.qsl-column { width: 13%; min-width: 96px; } th:last-child { width: 8%; }
+    th.qsl-column { width: calc(13% - 20px); min-width: 96px; } th:last-child { width: calc(8% - 10px); }
+    /* DE e DX: l'intestazione parte dall'icona della lente, che nel pulsante è centrata (5,5px dal bordo). */
+    th:nth-child(1) { padding-left: calc(clamp(10px, 1.15vw, 20px) + 5.5px); }
     th:nth-child(4), td:nth-child(4) { padding-left: calc(clamp(10px, 1.15vw, 20px) + 12px); }
+    th:nth-child(4) { padding-left: calc(clamp(10px, 1.15vw, 20px) + 17.5px); }
     th:nth-child(5), td:nth-child(5) { padding-left: calc(clamp(10px, 1.15vw, 20px) + 3px); }
     th.comment, td.comment { padding-left: calc(clamp(10px, 1.15vw, 20px) - 2px); }
     td:nth-child(5), td.comment { font-size: .83rem; }
