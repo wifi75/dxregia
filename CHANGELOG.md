@@ -2,6 +2,11 @@
 
 All notable changes to DXRegia (the `dxregia/` folder) are recorded here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/). The upstream engine keeps its own history in `Changes`.
 
+## 0.37.35 - 2026-12-08
+
+- Mappe: dopo lo zoom si torna sempre alla vista normale (con «Vista iniziale», con doppio clic o rimpicciolendo fino in fondo, senza spostamenti residui); la rotellina scorre la pagina quando la mappa non è ingrandita.
+- Le mappe sono marcate `translate="no"`: nominativi e nomi di paese non fanno più comparire l'invito di Google Traduttore.
+
 ## 0.37.34 - 2026-12-08
 
 - Mappa dei partner: la spilla del nodo è molto più piccola (circa metà) e i simboli dei partner, con nominativo, bandiera e cerchio, sono leggermente più piccoli (13%).

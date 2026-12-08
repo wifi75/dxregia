@@ -118,7 +118,8 @@
   function settle(which: 'p' | 'h', z: number, dx: number, dy: number) {
     const b = baseOf(which)
     const v = applyZoom(b, { z, dx, dy })
-    zoom[which] = { z, dx: v.x + v.w / 2 - (b.x + b.w / 2), dy: v.y + v.h / 2 - (b.y + b.h / 2) }
+    // A ingrandimento 1 si torna sempre alla vista normale, senza spostamenti residui.
+    zoom[which] = z <= 1.001 ? { z: 1, dx: 0, dy: 0 } : { z, dx: v.x + v.w / 2 - (b.x + b.w / 2), dy: v.y + v.h / 2 - (b.y + b.h / 2) }
   }
   function zoomAt(which: 'p' | 'h', factor: number, fx = 0.5, fy = 0.5) {
     const b = baseOf(which), cur = zoom[which]
@@ -132,6 +133,8 @@
     let pinch = 0
     const spread = () => { const [a, b] = [...pointers.values()]; return Math.hypot(a.x - b.x, a.y - b.y) }
     function wheel(event: WheelEvent) {
+      // Senza ingrandimento la rotellina scorre la pagina; si ingrandisce solo con la rotellina in avanti.
+      if (zoom[which].z <= 1 && event.deltaY > 0) return
       event.preventDefault()
       const box = node.getBoundingClientRect()
       zoomAt(which, event.deltaY < 0 ? 1.3 : 1 / 1.3, (event.clientX - box.left) / box.width, (event.clientY - box.top) / box.height)
@@ -161,12 +164,15 @@
     }
     function up(event: PointerEvent) { pointers.delete(event.pointerId); pinch = 0 }
     node.addEventListener('wheel', wheel, { passive: false })
+    const reset = () => { zoom[which] = { z: 1, dx: 0, dy: 0 } }
+    node.addEventListener('dblclick', reset)
     node.addEventListener('pointerdown', down)
     node.addEventListener('pointermove', move)
     node.addEventListener('pointerup', up)
     node.addEventListener('pointercancel', up)
     return { destroy() {
       node.removeEventListener('wheel', wheel)
+      node.removeEventListener('dblclick', reset)
       node.removeEventListener('pointerdown', down)
       node.removeEventListener('pointermove', move)
       node.removeEventListener('pointerup', up)
@@ -196,7 +202,7 @@
   }
 </script>
 
-<section class="netmap">
+<section class="netmap" translate="no">
   <h2>{t('navMap')}</h2>
   <p class="lead">
     {t('mapSummary', { up: upCount, total: places.length, hams: hams.length })}
