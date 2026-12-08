@@ -98,7 +98,12 @@ Il flusso live amministrativo usa ID con epoca e sequenza. Alla riconnessione co
 
 ## Mappa della rete
 
-Nel portale pubblico (voce «Mappa», `/spots?view=map`) e nel pannello sysop (Rete › Mappa della rete) due planisferi animati: nodi partner collegati e radioamatori in telnet, con bandiera. Si aggiornano ogni 10 secondi da `/api/network-map`, che è pubblico e dà solo nominativo, paese e stato (niente IP, niente utenti web). Il nodo è disegnato in Italia. Il contorno delle terre è Natural Earth (pubblico dominio), incluso in `web/src/worldMap.ts`.
+Nel portale pubblico (voce «Mappa», `/spots?view=map`) e nel pannello sysop (Rete › Mappa della rete) due planisferi animati: nodi partner collegati e radioamatori in telnet, con bandiera. Si aggiornano ogni 10 secondi da `/api/network-map`, che è pubblico e dà solo nominativo, paese e stato (niente IP, niente utenti web). Il nodo è disegnato dove dice Configurazione › Profilo del nodo (locator o coordinate). Il contorno delle terre è Natural Earth (pubblico dominio), incluso in `web/src/worldMap.ts`.
+
+
+### Posizione dei radioamatori (HamQTH e QRZ)
+
+Configurazione › Sistema › Posizione radioamatori: nominativo e password HamQTH, utente e password QRZ.com (account gratuiti), poi «Salva e verifica». Un LED per servizio: verde (accettato e locator trovato), arancio (accettato ma senza locator), rosso (rifiutato o non raggiungibile). Il nodo cerca, una volta ogni 30 giorni per nominativo (3 se non trovato), il locator di chi è in telnet, prima su HamQTH poi su QRZ; la mappa pubblica mostra solo il quadrato di 4 caratteri (circa 100 km). Con l'account gratuito QRZ.com di norma non dà il locator: HamQTH sì. Privacy: verso i due servizi escono solo i nominativi cercati; le password stanno in `local_data/dxregia-locator-lookup.json` (0600), la cache in `local_data/dxregia-locators.json`, e nessuno dei due file va in Git.
 
 ## Bot Telegram
 
