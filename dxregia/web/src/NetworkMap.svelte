@@ -7,7 +7,7 @@
   // Mappa della rete: il nodo al centro, i nodi partner collegati con un raggio animato e i radioamatori in telnet raggruppati per paese.
   // I dati sono quelli di /api/presence (stesso snapshot del pannello), aggiornati ogni 10 secondi.
   type Channel = { Call: string; Kind: string; State: string; Since: number; Outbound: boolean; DXCC?: number }
-  type Snapshot = { NodeCall?: string; PartnerConnect?: boolean; Channels?: Channel[]; PartnerDXCC?: Record<string, number> }
+  type Snapshot = { NodeCall?: string; Home?: { Lat: number; Lon: number } | null; PartnerConnect?: boolean; Channels?: Channel[]; PartnerDXCC?: Record<string, number> }
   let { nodeCall: given = '' }: { nodeCall?: string } = $props()
 
   let snapshot = $state<Snapshot>({})
@@ -32,8 +32,8 @@
     return () => clearInterval(timer)
   })
 
-  // Il nodo è in Italia: se un giorno serve altrove basta cambiare questo punto.
-  const home: [number, number] = countryCenter['it'] ?? [12.5, 42.5]
+  // Il nodo sta dove dice la configurazione (locator o coordinate); senza dati si usa il centro dell'Italia.
+  const home = $derived<[number, number]>(snapshot.Home ? [snapshot.Home.Lon, snapshot.Home.Lat] : (countryCenter['it'] ?? [12.5, 42.5]))
   const point = (lonlat: [number, number]) => ({ x: lonlat[0] + 180, y: 90 - lonlat[1] })
   const flagBase = (code: string) => code.split('-')[0]
 
@@ -83,7 +83,7 @@
     return Object.values(groups)
   })
 
-  const here = point(home)
+  const here = $derived(point(home))
   // Ogni mappa si ingrandisce sulla zona dei suoi collegamenti, con lo stesso rapporto 360:138 del planisfero intero.
   type View = { x: number; y: number; w: number; h: number; k: number }
   function fit(points: { x: number; y: number }[]): View {
@@ -286,8 +286,11 @@
   <div class="stage" aria-label={t('mapAria')}>
     <svg viewBox={`${hamView.x} ${hamView.y} ${hamView.w} ${hamView.h}`} role="img" aria-label={t('mapHams')} preserveAspectRatio="xMidYMid meet" use:zoomable={"h"} style:touch-action={zoom.h.z > 1 ? "none" : "pan-y"} class:zoomed={zoom.h.z > 1}>
       {@render base(hamView)}
-      {#each hamCountries as group, i (group.flag)}
-        {@render wire(group.x, group.y, 'ham', hamView, 'wh' + i)}
+      {#each hamCountries as group (group.flag)}
+        {@const u = hamView.k * 1.5}
+        {#each group.calls as call, index (call)}
+          {@render wire(group.x + Math.cos(index * 2.4) * 2.7 * u * Math.sqrt(index), group.y + Math.sin(index * 2.4) * 2.7 * u * Math.sqrt(index), 'ham', hamView, 'wh' + group.flag + index)}
+        {/each}
       {/each}
       {#each hamCountries as group (group.flag)}
         {@const u = hamView.k * 1.5}

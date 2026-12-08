@@ -1,6 +1,7 @@
 package main
 
 import (
+	"math"
 	"bytes"
 	"crypto/sha256"
 	_ "embed"
@@ -191,8 +192,17 @@ func registerNetworkMap(mux *http.ServeMux, root string) {
 				channels = append(channels, entry{Call: channel.Call, Kind: "telnet", DXCC: channel.DXCC, Since: channel.Since})
 			}
 		}
+		// Posizione del nodo dalla configurazione (locator o coordinate), arrotondata: basta a disegnarla sulla mappa.
+		var home any
+		if data, err := os.ReadFile(filepath.Join(root, "local", "dxregia-node.json")); err == nil {
+			var config nodeConfig
+			if json.Unmarshal(data, &config) == nil && config.validate() == nil {
+				lat, lon := config.coordinates()
+				home = map[string]any{"Lat": math.Round(lat*100) / 100, "Lon": math.Round(lon*100) / 100}
+			}
+		}
 		w.Header().Set("Content-Type", "application/json")
 		w.Header().Set("Cache-Control", "public, max-age=8")
-		json.NewEncoder(w).Encode(map[string]any{"NodeCall": telegramNodeCall(root), "Channels": channels})
+		json.NewEncoder(w).Encode(map[string]any{"NodeCall": telegramNodeCall(root), "Home": home, "Channels": channels})
 	})
 }

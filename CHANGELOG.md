@@ -2,6 +2,11 @@
 
 All notable changes to DXRegia (the `dxregia/` folder) are recorded here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/). The upstream engine keeps its own history in `Changes`.
 
+## 0.37.25 - 2026-12-08
+
+- Mappa della rete: il nodo si disegna dove dice la configurazione (locator o coordinate di Configurazione › Profilo del nodo), non più in Italia centrale. `/api/network-map` aggiunge la posizione del nodo, arrotondata a due decimali.
+- Mappa dei radioamatori: un filo per ogni radioamatore, verso il suo simbolo, invece di uno per paese.
+
 ## 0.37.24 - 2026-12-08
 
 - Mappa dei radioamatori: un solo filo sfumato per paese. I tre archi della 0.37.23 facevano sembrare tre collegamenti per un solo radioamatore.
