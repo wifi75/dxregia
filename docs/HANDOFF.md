@@ -787,3 +787,4 @@ Limiti: nulla provato dal vivo (registrazione vera, email, file connect, menu de
 - 0.37.16: `pre()` in telegram_text.go non emette più `<pre>` (spazi multipli diventano « · »); `partnerFlag` (presenza, poi prefisso); `/new` legge `perl/Version.pm` upstream (`upstreamVersionURL`) per versione, build e data. Non provato col bot reale.
 - 0.37.17: Auth.svelte, `<SiteFooter />` spostato fuori da `.auth-card` nel ramo di login.
 - 0.37.18: `NetworkMap.svelte` (voce `mappa` nel gruppo Rete) legge `/api/presence` ogni 10 s; mappa in `worldMap.ts` (Natural Earth 110m + centri paese, generato offline); nodo fisso in Italia; i nodi partner dello stesso paese si dispongono in cerchio. Provata solo con dati finti nel browser, non col nodo vero.
+- 0.37.19: vista `map` anche in App.svelte/Spots.svelte (SpotView); `registerNetworkMap` in presence.go è pubblico e filtra i campi; NewsTicker ristilizzato (`.ticker` aggiunto alle parti non invertite in theme.css).

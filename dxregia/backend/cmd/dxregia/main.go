@@ -137,6 +137,7 @@ func main() {
 	registerBackupVerification(mux, auth, *backupTool)
 	telegramBackups = registerBackups(service, mux, auth, *setupRoot, *backupTool)
 	registerPresence(mux, *setupRoot, auth)
+	registerNetworkMap(mux, *setupRoot)
 	registerRecords(service, mux, *setupRoot, auth)
 	registerCountries(mux, *setupRoot, auth)
 	registerSecurity(mux, auth)

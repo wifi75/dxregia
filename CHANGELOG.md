@@ -2,6 +2,11 @@
 
 All notable changes to DXRegia (the `dxregia/` folder) are recorded here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/). The upstream engine keeps its own history in `Changes`.
 
+## 0.37.19 - 2026-12-08
+
+- La mappa della rete è anche nel portale pubblico, voce «Mappa» del menu (`/spots?view=map`), tradotta nelle sei lingue. Usa la nuova interfaccia pubblica `/api/network-map`, che dà solo nominativo, paese e stato dei nodi partner e dei radioamatori in telnet: niente indirizzi IP e niente utenti web.
+- Barra delle notizie DX più larga, più grande e leggibile: capsula blu scura con etichetta arancione, nominativi in evidenza, separatori e scorrimento più lento.
+
 ## 0.37.18 - 2026-12-08
 
 - Nuova voce «Mappa della rete» nel menu Rete: planisfero con il nodo al centro, raggi animati verso i nodi partner collegati (verdi se attivi, arancioni se no), un impulso che corre lungo il collegamento, e i radioamatori collegati in telnet raggruppati per paese, tutti con la bandiera. Sotto, gli elenchi con IN/OUT e da quanto è collegato ciascuno. Si aggiorna ogni 10 secondi.

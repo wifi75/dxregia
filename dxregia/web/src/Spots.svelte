@@ -484,6 +484,15 @@
       <p role="status">{t('rbnUnavailable')}</p>
     {/await}
   {/if}
+  {#if activePage === 'map'}
+    {#await import('./NetworkMap.svelte')}
+      <p role="status">{t('loading')}</p>
+    {:then section}
+      <section.default />
+    {:catch}
+      <p role="status">{t('mapRetry')}</p>
+    {/await}
+  {/if}
   {#if activePage === 'propagation'}
     {#await import('./SolarConditions.svelte')}
       <p role="status">{t('loading')}</p>

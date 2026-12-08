@@ -1,22 +1,24 @@
 <script lang="ts">
   import { onMount } from 'svelte'
+  import { t } from './i18n.svelte'
   import { dxccFlags } from './dxccFlags'
   import { landPath, countryCenter } from './worldMap'
 
   // Mappa della rete: il nodo al centro, i nodi partner collegati con un raggio animato e i radioamatori in telnet raggruppati per paese.
   // I dati sono quelli di /api/presence (stesso snapshot del pannello), aggiornati ogni 10 secondi.
   type Channel = { Call: string; Kind: string; State: string; Since: number; Outbound: boolean; DXCC?: number }
-  type Snapshot = { PartnerConnect?: boolean; Channels?: Channel[]; PartnerDXCC?: Record<string, number> }
-  let { nodeCall = '' }: { nodeCall?: string } = $props()
+  type Snapshot = { NodeCall?: string; PartnerConnect?: boolean; Channels?: Channel[]; PartnerDXCC?: Record<string, number> }
+  let { nodeCall: given = '' }: { nodeCall?: string } = $props()
 
   let snapshot = $state<Snapshot>({})
+  const nodeCall = $derived(given || snapshot.NodeCall || '')
   let failed = $state(false)
   let calm = $state(false)
   let updated = $state(0)
 
   async function load() {
     try {
-      const response = await fetch('/api/presence', { cache: 'no-store', signal: AbortSignal.timeout(6000) })
+      const response = await fetch('/api/network-map', { cache: 'no-store', signal: AbortSignal.timeout(6000) })
       if (!response.ok) throw new Error()
       snapshot = await response.json()
       failed = false
@@ -94,16 +96,15 @@
 </script>
 
 <section class="netmap">
-  <h2>Mappa della rete</h2>
+  <h2>{t('navMap')}</h2>
   <p class="lead">
-    <strong>{upCount}</strong> {upCount === 1 ? 'nodo partner collegato' : 'nodi partner collegati'} su {places.length}
-    · <strong>{hams.length}</strong> {hams.length === 1 ? 'radioamatore' : 'radioamatori'} in telnet
-    {#if failed}<span class="warn">· aggiornamento non riuscito, riprovo</span>{/if}
+    {t('mapSummary', { up: upCount, total: places.length, hams: hams.length })}
+    {#if failed}<span class="warn">· {t('mapRetry')}</span>{/if}
   </p>
 
-  <div class="stage" aria-label="Mappa del mondo con i collegamenti del nodo">
+  <div class="stage" aria-label={t('mapAria')}>
     <svg viewBox="0 8 360 138" role="img" aria-labelledby="netmap-title" preserveAspectRatio="xMidYMid meet">
-      <title id="netmap-title">Collegamenti del nodo {nodeCall} con i nodi partner e i radioamatori</title>
+      <title id="netmap-title">{t('mapAria')} {nodeCall}</title>
       <defs>
         <radialGradient id="netmap-sea" cx="50%" cy="45%" r="75%"><stop offset="0" stop-color="#12395c" /><stop offset="1" stop-color="#06131f" /></radialGradient>
         <filter id="netmap-glow" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="1.1" result="b" /><feMerge><feMergeNode in="b" /><feMergeNode in="SourceGraphic" /></feMerge></filter>
@@ -134,7 +135,7 @@
       {/each}
       {#each places as place (place.call)}
         <g transform={`translate(${place.x} ${place.y})`}>
-          <title>{place.call} · {place.up ? 'collegato' : 'non collegato'}</title>
+          <title>{place.call}{place.up ? '' : ' · ' + t('mapDown')}</title>
           <circle r="3.4" class="node-dot" class:down={!place.up} />
           <image href={'/flags/' + place.flag + '.svg'} x="-2.6" y="-1.9" width="5.2" height="3.9" preserveAspectRatio="xMidYMid slice" class="flag" />
           <text y="-4.6" class="label" text-anchor="middle">{place.call}</text>
@@ -148,29 +149,29 @@
       </g>
     </svg>
     <ul class="legend" aria-hidden="true">
-      <li><i class="k up"></i>Partner collegato</li>
-      <li><i class="k off"></i>Partner non collegato</li>
-      <li><i class="k ham"></i>Radioamatori (telnet)</li>
+      <li><i class="k up"></i>{t('mapLegendUp')}</li>
+      <li><i class="k off"></i>{t('mapLegendOff')}</li>
+      <li><i class="k ham"></i>{t('mapLegendHam')}</li>
     </ul>
   </div>
 
   <div class="lists">
     <section>
-      <h3>Nodi partner <span class="n">{upCount}/{places.length}</span></h3>
+      <h3>{t('mapPartners')} <span class="n">{upCount}/{places.length}</span></h3>
       {#if places.length}
         <ul class="rows">
           {#each places as place (place.call)}
             <li>
               {#if place.flag}<img src={'/flags/' + place.flag + '.svg'} alt="" width="22" height="16" />{/if}
               <b>{place.call}</b>
-              <span class="tag" class:off={!place.up}>{place.up ? (place.out ? 'OUT' : 'IN') : 'non collegato'}</span>
+              <span class="tag" class:off={!place.up}>{place.up ? (place.out ? 'OUT' : 'IN') : t('mapDown')}</span>
             </li>
           {/each}
         </ul>
-      {:else}<p class="empty">Nessun nodo partner collegato in questo momento.</p>{/if}
+      {:else}<p class="empty">{t('mapNoPartners')}</p>{/if}
     </section>
     <section>
-      <h3>Radioamatori collegati <span class="n">{hams.length}</span></h3>
+      <h3>{t('mapHams')} <span class="n">{hams.length}</span></h3>
       {#if hams.length}
         <ul class="rows ham-rows">
           {#each hams as ham (ham.call)}
@@ -181,7 +182,7 @@
             </li>
           {/each}
         </ul>
-      {:else}<p class="empty">Nessun radioamatore collegato in telnet.</p>{/if}
+      {:else}<p class="empty">{t('mapNoHams')}</p>{/if}
     </section>
   </div>
 </section>

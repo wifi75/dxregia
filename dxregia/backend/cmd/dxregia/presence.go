@@ -161,3 +161,38 @@ func upgradePresenceHook(local, path string) error {
 	}
 	return os.Rename(tmp.Name(), path)
 }
+
+// registerNetworkMap espone, senza accesso sysop, solo ciò che serve alla mappa pubblica: nominativi dei nodi partner e dei radioamatori in telnet con il loro paese. Niente indirizzi, niente utenti web.
+func registerNetworkMap(mux *http.ServeMux, root string) {
+	if root == "" {
+		return
+	}
+	path := filepath.Join(root, "local_data", "dxregia-presence.json")
+	type entry struct {
+		Call     string
+		Kind     string
+		State    string `json:",omitempty"`
+		Outbound bool   `json:",omitempty"`
+		DXCC     int    `json:",omitempty"`
+		Since    int64  `json:",omitempty"`
+	}
+	mux.HandleFunc("GET /api/network-map", func(w http.ResponseWriter, r *http.Request) {
+		snapshot := readPresence(path)
+		channels := []entry{}
+		for _, channel := range snapshot.Channels {
+			switch channel.Kind {
+			case "node":
+				dxcc := channel.DXCC
+				if dxcc == 0 {
+					dxcc = snapshot.PartnerDXCC[channel.Call]
+				}
+				channels = append(channels, entry{Call: channel.Call, Kind: "node", State: channel.State, Outbound: channel.Outbound, DXCC: dxcc, Since: channel.Since})
+			case "telnet", "user":
+				channels = append(channels, entry{Call: channel.Call, Kind: "telnet", DXCC: channel.DXCC, Since: channel.Since})
+			}
+		}
+		w.Header().Set("Content-Type", "application/json")
+		w.Header().Set("Cache-Control", "public, max-age=8")
+		json.NewEncoder(w).Encode(map[string]any{"NodeCall": telegramNodeCall(root), "Channels": channels})
+	})
+}

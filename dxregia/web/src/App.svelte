@@ -57,7 +57,7 @@
   const mobilePage = window.location.pathname === '/mobile'
   function viewFromURL(): SpotView {
     const view = new URLSearchParams(location.search).get('view')
-    return view === 'research' || view === 'alerts' || view === 'propagation' || view === 'rbn' ? view : 'feed'
+    return view === 'research' || view === 'alerts' || view === 'propagation' || view === 'rbn' || view === 'map' ? view : 'feed'
   }
   let spotView = $state(viewFromURL())
   function openSpotView(event: MouseEvent, next: SpotView) {
@@ -82,7 +82,7 @@
   const publicPortal = !(window.location.pathname === '/admin' || window.location.pathname.startsWith('/admin/') || mobilePage)
   if (publicPortal) trackPortalPresence()
   const sideNav = $derived(wide && publicPortal)
-  const titles = { feed: 'spotsTitle', research: 'spotResearch', alerts: 'radioAlerts', propagation: 'navPropagation', rbn: 'rbnTitle' } as const
+  const titles = { feed: 'spotsTitle', research: 'spotResearch', alerts: 'radioAlerts', propagation: 'navPropagation', rbn: 'rbnTitle', map: 'navMap' } as const
   const portalTitle = $derived(t(titles[spotView]))
 
   type Status = { address: string; state: 'ready' | 'unexpected' | 'unreachable'; checkedAt: string }
@@ -133,6 +133,7 @@
       <a class="extra" href="/spots?view=research" aria-current={!toolPage && spotView === 'research' ? 'page' : undefined} onclick={event => openSpotView(event, 'research')}>{t('spotResearch')}</a>
       <a class="extra" href="/spots?view=alerts" aria-current={!toolPage && spotView === 'alerts' ? 'page' : undefined} onclick={event => openSpotView(event, 'alerts')}>{t('radioAlerts')}</a>
       <a class="extra" href="/spots?view=propagation" aria-current={!toolPage && spotView === 'propagation' ? 'page' : undefined} onclick={event => openSpotView(event, 'propagation')}>{t('navPropagation')}</a>
+      <a class="extra" href="/spots?view=map" aria-current={!toolPage && spotView === 'map' ? 'page' : undefined} onclick={event => openSpotView(event, 'map')}>{t('navMap')}</a>
       <a href="/spots?view=rbn" aria-current={!toolPage && spotView === 'rbn' ? 'page' : undefined} onclick={event => openSpotView(event, 'rbn')} class="extra">RBN</a>
     {/if}
     {#if publicPortal}<a class="stats-link extra" href="/statistiche" aria-current={statsPage ? 'page' : undefined}>{t('navStats')}</a>{/if}
@@ -294,7 +295,7 @@
   .page { margin: 0; font-size: 1.25rem; font-weight: 650; line-height: 1; color: #2a516f; white-space: nowrap; }
   .tools { display: flex; align-items: center; gap: .5rem; margin-left: auto; min-width: 0; }
   .more { display: none; }
-  .head-news { flex: 1 1 0; min-width: 0; max-width: 760px; margin: 0 auto; }
+  .head-news { flex: 1 1 0; min-width: 0; max-width: 1100px; margin: 0 auto; }
   .portal-nav.vertical { display: grid; gap: 1px; padding: 5px; border: 1px solid #b9cbd9; border-radius: 10px; background: #ffffffa8; }
   .portal-nav.vertical a { display: block; padding: .3rem .6rem; border-radius: 7px; font-size: .84rem; font-weight: 650; color: #234968; text-decoration: none; }
   .portal-nav.vertical a:hover, .portal-nav.vertical a[aria-current=page] { background: #e7f0f7; color: #143a60; }
