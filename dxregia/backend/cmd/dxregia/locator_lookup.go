@@ -581,6 +581,7 @@ func registerLocatorLookup(service context.Context, mux *http.ServeMux, root str
 		type result struct {
 			Provider string
 			OK       bool
+			Accepted bool
 			Message  string
 		}
 		out := []result{}
@@ -592,11 +593,11 @@ func registerLocatorLookup(service context.Context, mux *http.ServeMux, root str
 				if entry.Lat != 0 || entry.Lon != 0 {
 					extra = fmt.Sprintf(", coordinate %.2f %.2f", entry.Lat, entry.Lon)
 				}
-				out = append(out, result{name, true, "Locator " + entry.Grid + extra + " per " + call + "."})
+				out = append(out, result{name, true, true, "Locator " + entry.Grid + extra + " per " + call + "."})
 			case errors.Is(err, errLocatorNotFound):
-				out = append(out, result{name, false, "Il servizio risponde ma per " + call + " non dà un locator (nominativo non trovato o dati non disponibili con questo account)."})
+				out = append(out, result{name, false, true, "Accesso accettato, ma per " + call + " non arriva un locator (nominativo non trovato o dato non incluso nell'account gratuito)."})
 			default:
-				out = append(out, result{name, false, err.Error()})
+				out = append(out, result{name, false, false, err.Error()})
 			}
 		}
 		if set.HamQTHCall != "" && set.HamQTHPassword != "" {

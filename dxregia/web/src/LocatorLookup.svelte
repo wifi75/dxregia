@@ -28,11 +28,15 @@
     }
   })
 
+  type Result = { Provider: string; OK: boolean; Accepted: boolean; Message: string }
+  let led = $state<Record<string, { tone: string; text: string }>>({})
+
   async function save(event: SubmitEvent) {
     event.preventDefault()
     if (busy) return
     busy = true
     error = message = ''
+    led = {}
     try {
       const response = await fetch('/api/locator-lookup', {
         method: 'PUT', headers: { 'Content-Type': 'application/json' },
@@ -40,7 +44,7 @@
       })
       if (!response.ok) { error = (await response.text()).trim(); return }
       apply(await response.json())
-      message = 'Salvato. Usa «Prova» per vedere cosa risponde ogni servizio.'
+      await verify()
     } catch {
       error = 'Impossibile salvare.'
     } finally {
@@ -48,66 +52,79 @@
     }
   }
 
+  // Interroga davvero i servizi con gli account salvati e accende un LED per ciascuno.
+  async function verify() {
+    const response = await fetch('/api/locator-lookup/test', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ Call: testCall }),
+    })
+    if (!response.ok) { message = (await response.text()).trim(); return }
+    const results: Result[] = (await response.json()).Results ?? []
+    const next: Record<string, { tone: string; text: string }> = {}
+    for (const r of results) next[r.Provider] = { tone: r.OK ? 'green' : r.Accepted ? 'amber' : 'red', text: r.OK ? 'OK, a posto: ' + r.Message : r.Message }
+    led = next
+  }
+
   async function test() {
     if (busy) return
     busy = true
     error = message = ''
-    results = []
-    try {
-      const response = await fetch('/api/locator-lookup/test', {
-        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ Call: testCall }),
-      })
-      if (!response.ok) { error = (await response.text()).trim(); return }
-      results = (await response.json()).Results ?? []
-    } catch {
-      error = 'Prova non riuscita.'
-    } finally {
-      busy = false
-    }
+    try { await verify() } catch { error = 'Prova non riuscita.' } finally { busy = false }
   }
 </script>
 
 <section class="glass-panel" aria-labelledby="loc-title">
   <h2 id="loc-title">Posizione dei radioamatori collegati</h2>
-  <p class="intro">Con i tuoi account gratuiti HamQTH e/o QRZ.com il nodo cerca, una sola volta e con calma, il locator di chi si collega, così sulla mappa ognuno ha il suo fascio verso dove si trova davvero. Sulla mappa pubblica si vede solo il quadrato di circa 100 km, mai l’indirizzo.</p>
+  <p class="intro">Con i tuoi account gratuiti HamQTH e/o QRZ.com il nodo cerca, una sola volta, il locator di chi si collega, così sulla mappa ognuno ha il suo fascio verso dove si trova. Sulla mappa pubblica si vede solo il quadrato di circa 100 km.</p>
   {#if error}<p role="alert">{error}</p>{/if}
   {#if message}<p role="status">{message}</p>{/if}
   <form onsubmit={save}>
-    <label class="check"><input type="checkbox" bind:checked={form.Enabled} /> Cerca i locator</label>
-    <div class="fields">
-      <label>HamQTH · nominativo <input bind:value={form.HamQTHCall} maxlength="40" autocomplete="off" /></label>
-      <label>HamQTH · password {view?.HamQTHPasswordSet ? '(salvata, lascia vuoto per tenerla)' : ''} <input type="password" bind:value={hamPassword} maxlength="200" autocomplete="new-password" /></label>
-      <label>QRZ.com · utente <input bind:value={form.QRZUser} maxlength="40" autocomplete="off" /></label>
-      <label>QRZ.com · password {view?.QRZPasswordSet ? '(salvata, lascia vuoto per tenerla)' : ''} <input type="password" bind:value={qrzPassword} maxlength="200" autocomplete="new-password" /></label>
+    <label class="check"><input type="checkbox" bind:checked={form.Enabled} /> Cerca i locator dei radioamatori collegati</label>
+    <div class="row">
+      <span class="svc"><span class="led" data-tone={led.HamQTH?.tone ?? 'neutral'} aria-hidden="true"></span>HamQTH</span>
+      <label>Nominativo <input bind:value={form.HamQTHCall} maxlength="40" autocomplete="off" /></label>
+      <label>Password <input type="password" bind:value={hamPassword} maxlength="200" autocomplete="new-password" placeholder={view?.HamQTHPasswordSet ? 'salvata' : ''} /></label>
+      <p class="res" data-tone={led.HamQTH?.tone ?? 'neutral'}>{led.HamQTH?.text ?? (view?.HamQTHPasswordSet ? 'Salvato, non ancora verificato.' : 'Non configurato.')}</p>
     </div>
-    <div class="actions"><button disabled={busy}>{busy ? 'Attendi…' : 'Salva'}</button></div>
+    <div class="row">
+      <span class="svc"><span class="led" data-tone={led.QRZ?.tone ?? 'neutral'} aria-hidden="true"></span>QRZ.com</span>
+      <label>Utente <input bind:value={form.QRZUser} maxlength="40" autocomplete="off" /></label>
+      <label>Password <input type="password" bind:value={qrzPassword} maxlength="200" autocomplete="new-password" placeholder={view?.QRZPasswordSet ? 'salvata' : ''} /></label>
+      <p class="res" data-tone={led.QRZ?.tone ?? 'neutral'}>{led.QRZ?.text ?? (view?.QRZPasswordSet ? 'Salvato, non ancora verificato.' : 'Non configurato.')}</p>
+    </div>
+    <div class="actions">
+      <button disabled={busy}>{busy ? 'Attendi…' : 'Salva e verifica'}</button>
+      <label class="small">Nominativo di prova <input bind:value={testCall} maxlength="20" placeholder="il tuo nodo" /></label>
+      <button class="secondary" type="button" disabled={busy} onclick={test}>Verifica di nuovo</button>
+    </div>
   </form>
-
-  <h3>Prova</h3>
-  <div class="actions">
-    <label>Nominativo da cercare <input bind:value={testCall} maxlength="20" placeholder="vuoto = il tuo nodo" /></label>
-    <button class="secondary" type="button" disabled={busy} onclick={test}>Prova</button>
-  </div>
-  {#each results as result (result.Provider)}
-    <p role="status" class:bad={!result.OK}><strong>{result.Provider}:</strong> {result.Message}</p>
-  {/each}
+  <p class="legend"><span class="led" data-tone="green" aria-hidden="true"></span>accettato e locator trovato <span class="led" data-tone="amber" aria-hidden="true"></span>accettato ma senza locator <span class="led" data-tone="red" aria-hidden="true"></span>rifiutato o non raggiungibile</p>
   {#if view}
     <p class="muted">In memoria: {view.Cached} nominativi, {view.Found} con locator.{view.LastError ? ' Ultimo errore: ' + view.LastError : ''}</p>
   {/if}
-  <p class="muted">Le password restano solo sul server, in un file riservato, e non vengono mai mostrate di nuovo. I risultati sono ricordati 30 giorni (3 se non trovati).</p>
+  <p class="muted">Le password restano solo sul server, in un file riservato. Risultati ricordati 30 giorni (3 se non trovati).</p>
 </section>
 
 <style>
   section { margin-top: 20px; padding: 16px; }
   h2 { margin: 0; font-size: 1.15rem; }
-  h3 { margin: 22px 0 8px; font-size: 1rem; }
   .intro, .muted { color: #485b6d; margin: 6px 0; }
-  form { display: grid; gap: 14px; margin-top: 10px; }
-  .fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 12px 16px; }
-  label { display: grid; min-width: 0; gap: 5px; font-weight: 600; }
-  .check { display: flex; align-items: center; gap: 8px; }
-  .actions { display: flex; flex-wrap: wrap; align-items: end; gap: 10px; }
-  input:not([type=checkbox]) { min-width: 0; padding: 8px; border: 1px solid #aab8c5; border-radius: 4px; font: inherit; min-height: 44px; }
-  .bad, [role=alert] { color: #9b2424; }
+  form { display: grid; gap: 12px; margin-top: 10px; }
+  .check { display: flex; align-items: center; gap: 8px; font-weight: 600; }
+  .row { display: grid; grid-template-columns: 110px 170px 170px minmax(0, 1fr); align-items: end; gap: 10px 14px; }
+  .svc { display: flex; align-items: center; gap: 8px; font-weight: 700; min-height: 44px; }
+  label { display: grid; min-width: 0; gap: 4px; font-weight: 600; white-space: nowrap; }
+  .small input { width: 150px; }
+  .actions { display: flex; flex-wrap: wrap; align-items: end; gap: 10px 14px; }
+  input:not([type=checkbox]) { min-width: 0; width: 100%; box-sizing: border-box; padding: 8px; border: 1px solid #aab8c5; border-radius: 4px; font: inherit; min-height: 44px; }
+  .res { margin: 0; min-height: 44px; display: flex; align-items: center; font-size: .9rem; color: #485b6d; }
+  .res[data-tone=green] { color: #136c43; font-weight: 600; } .res[data-tone=amber] { color: #8a5a00; } .res[data-tone=red] { color: #9b2424; }
+  .led { display: inline-block; width: 13px; height: 13px; flex: 0 0 13px; border-radius: 50%; background: #708391; box-shadow: 0 0 0 3px #70839123; }
+  .led[data-tone=green] { background: #1fa86b; box-shadow: 0 0 0 3px #1fa86b44, 0 0 8px #1fa86b; }
+  .led[data-tone=amber] { background: #e08a1a; box-shadow: 0 0 0 3px #e08a1a33; }
+  .led[data-tone=red] { background: #d23b3b; box-shadow: 0 0 0 3px #d23b3b33; }
+  .legend { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin: 8px 0; font-size: .85rem; color: #485b6d; }
+  .legend .led { width: 10px; height: 10px; flex-basis: 10px; margin-left: 10px; }
+  [role=alert] { color: #9b2424; }
   :is(button,input):focus-visible { outline: 2px solid #214e80; outline-offset: 2px; }
+  @media (max-width: 760px) { .row { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } .svc, .res { grid-column: 1 / -1; } }
 </style>

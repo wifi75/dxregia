@@ -3,6 +3,7 @@
 [Proposte numerate per le prossime versioni](docs/PROPOSTE.md)
 
 ## Prossimo passo
+- 0.37.28: pagina Posizione radioamatori con LED per servizio e un solo Salva e verifica; slitta sui banner; Babbo Natale ridisegnato (da guardare dal vivo).
 - 0.37.27: HamQTH via API XML v1 con sessione (come Aurora).
 - 0.37.26: posizione dei radioamatori da HamQTH/QRZ (account gratuiti, Configurazione › Posizione radioamatori), un quadrato per ciascuno sulla mappa.
 - 0.37.25: mappa col nodo alla posizione del locator; un filo per ogni radioamatore.

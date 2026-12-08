@@ -7,7 +7,7 @@
     ['Snow', 'Neve', 'Fiocchi che cadono su tutta la pagina.'],
     ['Lights', 'Luci di Natale', 'Una fila di lucine colorate lungo il bordo alto.'],
     ['Santa', 'Babbo Natale', 'Cammina sul bordo alto della tabella, sparisce e riappare in un altro punto senza coprire i testi.'],
-    ['Sleigh', 'Slitta con la renna', 'Attraversa la pagina in alto ogni tanto.'],
+    ['Sleigh', 'Slitta con la renna', 'Con due renne attraversa ogni tanto la striscia dei banner Aurora e Telegram (se li hai chiusi non passa).'],
   ]
   let config = $state<Config>({ Snow: false, Lights: false, Santa: false, Sleigh: false })
   let loaded = $state(false)

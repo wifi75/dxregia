@@ -1,5 +1,7 @@
 <script lang="ts">
+  import { onMount } from 'svelte'
   import { t, lang } from './i18n.svelte'
+  import { effects } from './fx.svelte'
 
   // Ogni banner si può chiudere: la scelta vale 7 giorni su questo browser.
   const week = 7 * 24 * 3600 * 1000
@@ -12,12 +14,81 @@
     done()
     try { localStorage.setItem(key, String(Date.now())) } catch { /* solo una comodità */ }
   }
+  // La slitta attraversa la striscia dei banner da sinistra a destra, ogni tanto.
+  const still = typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  let sleighKey = $state(0)
+  onMount(() => {
+    if (still) return
+    const first = setTimeout(() => { sleighKey++ }, 3000)
+    const timer = setInterval(() => { if (effects.Sleigh && !document.hidden) sleighKey++ }, 40000)
+    return () => { clearTimeout(first); clearInterval(timer) }
+  })
   const modes = ['FT8', 'FT4', 'JT65', 'Q65', 'MSK144', 'WSPR', 'PSK31', 'RTTY', 'CW', 'SSTV']
   const site = $derived('https://aurora.iu3wjq.com/' + (['it', 'es', 'de', 'fr'].includes(lang()) ? lang() : 'en') + '/')
 </script>
 
+{#snippet deer(x: number, phase: number)}
+  <g transform={`translate(${x} 50)`}>
+    <g class="gl b2" style:animation-delay={phase + 's'}><path d="M-17 4l4 0 -2 21-4 0z" fill="#6f4425" /><path d="M-18.500 24h5.500l-.5 3h-5z" fill="#2a1a10" /></g>
+    <g class="gl f2" style:animation-delay={phase + 's'}><path d="M13 4l4 0 -1 21-4 0z" fill="#6f4425" /><path d="M11.500 24h5.500l-.5 3h-5z" fill="#2a1a10" /></g>
+    <path d="M-21-3q-5 0-5 4 3-1 5-1z" fill="#fff" />
+    <ellipse cx="-1" cy="0" rx="21" ry="10.500" fill="url(#fur)" />
+    <ellipse cx="0" cy="5" rx="15" ry="4.500" fill="#e7c9a4" opacity=".75" />
+    <path d="M12-5l11-13 6 4-8 15z" fill="url(#fur)" />
+    <path d="M19-14l3 4" stroke="#f1dcc0" stroke-width="2" opacity=".8" />
+    <ellipse cx="29.500" cy="-19" rx="8" ry="5.200" transform="rotate(24 29.500 -19)" fill="url(#fur)" />
+    <ellipse cx="35.500" cy="-16" rx="3.800" ry="3" fill="#8a5a33" />
+    <circle cx="38.500" cy="-15" r="6" fill="#ff3b30" opacity=".35" /><circle cx="38.500" cy="-15" r="2.700" fill="#ff3b30" /><circle cx="37.700" cy="-15.800" r=".9" fill="#ffd0cc" />
+    <circle cx="30" cy="-21" r="1.100" fill="#1a1a1a" />
+    <path d="M25-22l-5-7 6 2z" fill="#8a5a33" />
+    <path d="M26-24c-2-6 0-10-3-14M24-31c-3 0-5-1-6-4M26-26c3-5 8-8 7-14M30-33c2-1 4-1 5-3" stroke="#e6d3ad" stroke-width="1.700" fill="none" stroke-linecap="round" />
+    <path d="M13-6q3 8 0 14" stroke="#c4202d" stroke-width="2.400" fill="none" /><circle cx="14.500" cy="6" r="1.800" fill="#f2c230" />
+    <path d="M-20-6 L-2-9" stroke="#c4202d" stroke-width="1.600" opacity=".8" />
+    <g class="gl b1" style:animation-delay={(phase + .25) + 's'}><path d="M-12 4l4 0 -1 21-4 0z" fill="#8a5a33" /><path d="M-13.500 24h5.500l-.5 3h-5z" fill="#2a1a10" /></g>
+    <g class="gl f1" style:animation-delay={(phase + .25) + 's'}><path d="M17 3l4 0 -1 22-4 0z" fill="#8a5a33" /><path d="M15.500 24h5.500l-.5 3h-5z" fill="#2a1a10" /></g>
+  </g>
+{/snippet}
+
 {#if !auroraHidden || !telegramHidden}
   <div class="banners" class:single={auroraHidden || telegramHidden}>
+  {#if effects.Sleigh && !still}
+    {#key sleighKey}
+      {#if sleighKey > 0}
+        <div class="fly" aria-hidden="true">
+          <svg class="sleigh" viewBox="0 0 290 82" height="64">
+            <defs>
+              <linearGradient id="fur" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#a9743f" /><stop offset="1" stop-color="#6b4222" /></linearGradient>
+              <linearGradient id="red" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e53935" /><stop offset="1" stop-color="#8e1119" /></linearGradient>
+              <linearGradient id="wh" x1="0" x2="1"><stop offset="0" stop-color="#fff" /><stop offset="1" stop-color="#d9dfe6" /></linearGradient>
+            </defs>
+            <path d="M92 44q60-4 96 4M92 50q60 0 100 8" stroke="#5a3a1c" stroke-width="1.200" fill="none" />
+            {@render deer(238, 0)}
+            {@render deer(172, .3)}
+            <path d="M8 66q-4-6 2-8h86q8 0 8 8-12 6-24 4H14q-4 0-6-4z" fill="url(#red)" />
+            <path d="M14 70h80q12 0 14-14" stroke="#e8c547" stroke-width="2.600" fill="none" stroke-linecap="round" />
+            <path d="M14 70q-10 0-10-8 0-4 4-3" stroke="#e8c547" stroke-width="2.600" fill="none" stroke-linecap="round" />
+            <path d="M12 68q-2-24 6-30 4-2 4 4-3 8-2 18z" fill="url(#red)" /><path d="M18 40c4 4 6 12 6 22" stroke="#e8c547" stroke-width="1.400" fill="none" />
+            <path d="M24 38h70q8 0 12 14l-4 14H24z" fill="url(#red)" />
+            <path d="M28 44h60M28 50q30 6 70 0" stroke="#e8c547" stroke-width="1.500" fill="none" />
+            <path d="M16 78h84q10 0 12-12" stroke="#c9a227" stroke-width="2.200" fill="none" stroke-linecap="round" />
+            <ellipse cx="34" cy="34" rx="15" ry="13" fill="#8c6a43" /><path d="M28 24q6-6 12 0z" fill="#6f5233" /><circle cx="34" cy="25" r="2.400" fill="#e8c547" />
+            <rect x="46" y="28" width="11" height="10" rx="1.500" fill="#2f78d0" /><path d="M46 33h11M51.500 28v10" stroke="#f6e27a" stroke-width="1.600" />
+            <rect x="9" y="32" width="9" height="9" rx="1.500" fill="#26b56a" /><path d="M9 36.500h9M13.500 32v9" stroke="#fff" stroke-width="1.400" />
+            <path d="M62 38c0-10 3-17 11-17s11 7 11 17z" fill="url(#red)" />
+            <rect x="66" y="26" width="6" height="12" fill="url(#wh)" opacity=".9" />
+            <path d="M82 26c6 2 10 6 12 10" stroke="#b01a24" stroke-width="6" stroke-linecap="round" fill="none" /><circle cx="95" cy="38" r="3.400" fill="#2c2c30" />
+            <ellipse cx="73" cy="12" rx="7.500" ry="7.500" fill="#f1c7a2" />
+            <path d="M65 13c-1 7 3 12 8 12s9-5 8-12c-1.500 2-3 2.400-4.500 2-.8 1-2.200 1.500-3.500 1.500s-2.700-.5-3.500-1.500c-1.500.4-3 0-4.500-2z" fill="url(#wh)" />
+            <circle cx="70" cy="11" r=".9" fill="#222" /><circle cx="76.500" cy="11" r=".9" fill="#222" /><ellipse cx="73.300" cy="13" rx="1.600" ry="1.200" fill="#e79a7e" />
+            <path d="M64.500 10.500C65 4.500 68.500 2 73 2s8.200 2.500 8.800 8.500c-2.500-1.500-5.400-2-8.800-2s-6 .5-8.500 2z" fill="url(#red)" />
+            <path d="M63.500 9c3-2.600 6-1.500 9.500-1.500s6.500-1.100 9.500 1.500c.8 1 .4 3-1 3-2.600-1.800-5.500-2.600-8.500-2.600s-5.900.8-8.500 2.600c-1.400 0-1.800-2-1-3z" fill="url(#wh)" />
+            <path d="M80 4c4 .4 6 2.800 6 6.500l-1.600.3c-.3-2.600-1.300-4.200-4.400-5z" fill="#c91f2a" /><circle cx="86" cy="12.500" r="2.500" fill="url(#wh)" />
+          </svg>
+        </div>
+      {/if}
+    {/key}
+  {/if}
+
     {#if !auroraHidden}
       <aside class="card aurora" aria-label={t('sponsorLabel') + ': Aurora'}>
         <svg class="icon" viewBox="0 0 64 64" width="46" height="46" aria-hidden="true">
@@ -64,7 +135,7 @@
 {/if}
 
 <style>
-  .banners { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin: 0 0 10px; }
+  .banners { position: relative; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin: 0 0 10px; }
   .banners.single { grid-template-columns: minmax(0, 1fr); }
   .card { position: relative; display: flex; align-items: center; gap: 12px; min-width: 0; box-sizing: border-box; padding: 8px 40px 8px 12px; border-radius: 12px; color: #fff; border: 1px solid #ffffff33; box-shadow: 0 6px 18px #0b2a3a40; }
   .aurora { background: linear-gradient(100deg, #0b4a52 0%, #1f7a6d 55%, #38a878 100%); }
@@ -87,4 +158,13 @@
   .close:hover:not(:disabled) { background: #ffffff2e; transform: none; filter: none; }
   .close:active:not(:disabled) { transform: none; box-shadow: none; }
   @media (max-width: 640px) { .banners { grid-template-columns: minmax(0, 1fr); } }
+  .fly { position: absolute; inset: 0; overflow: hidden; pointer-events: none; z-index: 6; border-radius: 12px; }
+  .sleigh { position: absolute; top: 50%; left: 0; width: auto; margin-top: -32px; animation: cross 18s linear forwards, hover 1.4s ease-in-out infinite; filter: drop-shadow(0 3px 3px #0006); }
+  @keyframes cross { from { left: -300px; } to { left: 100%; } }
+  @keyframes hover { 0%, 100% { translate: 0 0; } 50% { translate: 0 -3px; } }
+  .gl { animation: gallop .7s ease-in-out infinite; }
+  .gl.b1, .gl.f2 { animation-direction: reverse; }
+  .gl.b1, .gl.b2 { transform-origin: -13px 5px; }
+  .gl.f1, .gl.f2 { transform-origin: 15px 5px; }
+  @keyframes gallop { 0%, 100% { transform: rotate(-26deg); } 50% { transform: rotate(26deg); } }
 </style>

@@ -2,6 +2,11 @@
 
 All notable changes to DXRegia (the `dxregia/` folder) are recorded here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/). The upstream engine keeps its own history in `Changes`.
 
+## 0.37.28 - 2026-12-08
+
+- Posizione radioamatori: pagina riordinata, una riga per servizio con campi della stessa misura, un solo pulsante «Salva e verifica» per HamQTH e QRZ e un LED per ciascuno (verde: accettato e locator trovato; arancio: accettato ma senza locator; rosso: rifiutato o non raggiungibile).
+- La slitta passa sulla striscia dei banner Aurora e Telegram, con due renne, e non più in cima alla pagina. Babbo Natale ridisegnato con ombreggiature, barba, cappello e braccio che oscilla.
+
 ## 0.37.27 - 2026-12-08
 
 - Posizione radioamatori: HamQTH si interroga con la sua API XML con sessione (utente e password), la stessa già usata e collaudata in Aurora; la 0.37.26 usava un'API che non risulta.
