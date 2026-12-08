@@ -3,6 +3,7 @@
 [Proposte numerate per le prossime versioni](docs/PROPOSTE.md)
 
 ## Prossimo passo
+- 0.37.20: mappa della rete divisa in partner e radioamatori, con zoom automatico e bandiere piccole.
 - 0.37.19: mappa nel portale pubblico (/api/network-map) e barra notizie più leggibile.
 - 0.37.18: pagina «Mappa della rete» e indici solari su una riga.
 - 0.37.17: piè di pagina fuori dalla scheda di login.

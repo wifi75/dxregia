@@ -81,6 +81,21 @@
   })
 
   const here = point(home)
+  // Ogni mappa si ingrandisce sulla zona dei suoi collegamenti, con lo stesso rapporto 360:138 del planisfero intero.
+  type View = { x: number; y: number; w: number; h: number; k: number }
+  function fit(points: { x: number; y: number }[]): View {
+    const all = [here, ...points]
+    const minX = Math.min(...all.map(p => p.x)), maxX = Math.max(...all.map(p => p.x))
+    const minY = Math.min(...all.map(p => p.y)), maxY = Math.max(...all.map(p => p.y))
+    const pad = Math.max(10, Math.max(maxX - minX, maxY - minY) * 0.18)
+    const w = Math.min(360, Math.max(maxX - minX + 2 * pad, (maxY - minY + 2 * pad) * 2.6, 70))
+    const h = w / 2.6
+    const x = Math.min(Math.max((minX + maxX) / 2 - w / 2, 0), 360 - w)
+    const y = Math.min(Math.max((minY + maxY) / 2 - h / 2, 0), 180 - h)
+    return { x, y, w, h, k: w / 360 }
+  }
+  const partnerView = $derived(fit(places))
+  const hamView = $derived(fit(hamCountries))
   // Arco che parte dal nodo e si alza verso l'alto in proporzione alla distanza.
   function arc(x: number, y: number) {
     const mx = (here.x + x) / 2
@@ -102,57 +117,72 @@
     {#if failed}<span class="warn">· {t('mapRetry')}</span>{/if}
   </p>
 
-  <div class="stage" aria-label={t('mapAria')}>
-    <svg viewBox="0 8 360 138" role="img" aria-labelledby="netmap-title" preserveAspectRatio="xMidYMid meet">
-      <title id="netmap-title">{t('mapAria')} {nodeCall}</title>
-      <defs>
-        <radialGradient id="netmap-sea" cx="50%" cy="45%" r="75%"><stop offset="0" stop-color="#12395c" /><stop offset="1" stop-color="#06131f" /></radialGradient>
-        <filter id="netmap-glow" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="1.1" result="b" /><feMerge><feMergeNode in="b" /><feMergeNode in="SourceGraphic" /></feMerge></filter>
-      </defs>
-      <rect x="0" y="8" width="360" height="138" fill="url(#netmap-sea)" />
-      {#each Array.from({ length: 11 }, (_, i) => 8 + i * 14) as y}<line x1="0" x2="360" y1={y} y2={y} class="grid" />{/each}
-      {#each Array.from({ length: 24 }, (_, i) => i * 15) as x}<line y1="8" y2="146" x1={x} x2={x} class="grid" />{/each}
-      <path d={landPath} class="land" />
+  {#snippet base(view: View)}
+    <defs>
+      <radialGradient id="netmap-sea" cx="50%" cy="45%" r="75%"><stop offset="0" stop-color="#12395c" /><stop offset="1" stop-color="#06131f" /></radialGradient>
+      <filter id="netmap-glow" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation={1.1 * view.k} result="b" /><feMerge><feMergeNode in="b" /><feMergeNode in="SourceGraphic" /></feMerge></filter>
+    </defs>
+    <rect x="0" y="0" width="360" height="180" fill="url(#netmap-sea)" />
+    {#each Array.from({ length: 13 }, (_, i) => i * 15) as y}<line x1="0" x2="360" y1={y} y2={y} class="grid" style:stroke-width={0.15 * view.k * 2.5} />{/each}
+    {#each Array.from({ length: 25 }, (_, i) => i * 15) as x}<line y1="0" y2="180" x1={x} x2={x} class="grid" style:stroke-width={0.15 * view.k * 2.5} />{/each}
+    <path d={landPath} class="land" style:stroke-width={0.18 * view.k * 2.5} />
+  {/snippet}
+  {#snippet homeMark(view: View)}
+    <g transform={`translate(${here.x} ${here.y})`}>
+      {#if !calm}<circle r={3.2 * view.k * 1.4} class="home-ring" style:stroke-width={0.5 * view.k * 2.5}><animate attributeName="r" values={`${3.2 * view.k * 1.4};${10 * view.k * 1.4}`} dur="2.4s" repeatCount="indefinite" /><animate attributeName="opacity" values=".7;0" dur="2.4s" repeatCount="indefinite" /></circle>{/if}
+      <circle r={3.2 * view.k * 1.4} class="home" style:stroke-width={0.6 * view.k * 2.5} />
+      <text y={-5 * view.k * 1.4} class="label home-label" text-anchor="middle" style:font-size={3 * view.k * 1.4 + 'px'} style:stroke-width={0.7 * view.k * 2.5 + 'px'}>{nodeCall || 'Nodo'}</text>
+    </g>
+  {/snippet}
 
-      {#each hamCountries as group (group.flag)}
-        <path d={arc(group.x, group.y)} class="link ham-link" class:still={calm} />
-      {/each}
+  <h3 class="block-title">{t('mapPartners')} <span class="n">{upCount}/{places.length}</span></h3>
+  <div class="stage" aria-label={t('mapAria')}>
+    <svg viewBox={`${partnerView.x} ${partnerView.y} ${partnerView.w} ${partnerView.h}`} role="img" aria-labelledby="netmap-title" preserveAspectRatio="xMidYMid meet">
+      <title id="netmap-title">{t('mapAria')} {nodeCall}</title>
+      {@render base(partnerView)}
       {#each places as place (place.call)}
-        <path d={arc(place.x, place.y)} class="link" class:down={!place.up} class:still={calm} filter="url(#netmap-glow)" />
+        <path d={arc(place.x, place.y)} class="link" class:down={!place.up} class:still={calm} filter="url(#netmap-glow)" style:stroke-width={0.55 * partnerView.k * 2.5} />
         {#if place.up && !calm}
-          <circle r="1.4" class="pulse"><animateMotion dur="3.2s" repeatCount="indefinite" path={arc(place.x, place.y)} /></circle>
-          {#if !place.out}<circle r="1" class="pulse back"><animateMotion dur="4.1s" repeatCount="indefinite" path={arc(place.x, place.y)} keyPoints="1;0" keyTimes="0;1" calcMode="linear" /></circle>{/if}
+          <circle r={1.2 * partnerView.k * 2.5} class="pulse"><animateMotion dur="3.2s" repeatCount="indefinite" path={arc(place.x, place.y)} /></circle>
+          {#if !place.out}<circle r={0.9 * partnerView.k * 2.5} class="pulse back"><animateMotion dur="4.1s" repeatCount="indefinite" path={arc(place.x, place.y)} keyPoints="1;0" keyTimes="0;1" calcMode="linear" /></circle>{/if}
         {/if}
       {/each}
-
-      {#each hamCountries as group (group.flag)}
-        <g transform={`translate(${group.x} ${group.y})`}>
-          <title>{group.calls.join(', ')}</title>
-          <circle r={1.6 + Math.min(group.calls.length, 8) * 0.35} class="ham-dot" />
-          <image href={'/flags/' + group.flag + '.svg'} x="-2.6" y="-1.9" width="5.2" height="3.9" preserveAspectRatio="xMidYMid slice" class="flag" />
-          {#if group.calls.length > 1}<text x="3.4" y="-2" class="count">{group.calls.length}</text>{/if}
-        </g>
-      {/each}
       {#each places as place (place.call)}
+        {@const u = partnerView.k * 1.5}
         <g transform={`translate(${place.x} ${place.y})`}>
           <title>{place.call}{place.up ? '' : ' · ' + t('mapDown')}</title>
-          <circle r="3.4" class="node-dot" class:down={!place.up} />
-          <image href={'/flags/' + place.flag + '.svg'} x="-2.6" y="-1.9" width="5.2" height="3.9" preserveAspectRatio="xMidYMid slice" class="flag" />
-          <text y="-4.6" class="label" text-anchor="middle">{place.call}</text>
+          <circle r={2.6 * u} class="node-dot" class:down={!place.up} style:stroke-width={0.45 * u} />
+          <image href={'/flags/' + place.flag + '.svg'} x={-1.8 * u} y={-1.3 * u} width={3.6 * u} height={2.7 * u} preserveAspectRatio="xMidYMid slice" class="flag" />
+          <text y={-3.6 * u} class="label" text-anchor="middle" style:font-size={2.6 * u + 'px'} style:stroke-width={0.6 * u + 'px'}>{place.call}</text>
         </g>
       {/each}
-
-      <g transform={`translate(${here.x} ${here.y})`}>
-        {#if !calm}<circle r="3" class="home-ring"><animate attributeName="r" values="3;11" dur="2.4s" repeatCount="indefinite" /><animate attributeName="opacity" values=".7;0" dur="2.4s" repeatCount="indefinite" /></circle>{/if}
-        <circle r="3.4" class="home" />
-        <text y="-5.8" class="label home-label" text-anchor="middle">{nodeCall || 'Nodo'}</text>
-      </g>
+      {@render homeMark(partnerView)}
     </svg>
     <ul class="legend" aria-hidden="true">
       <li><i class="k up"></i>{t('mapLegendUp')}</li>
       <li><i class="k off"></i>{t('mapLegendOff')}</li>
-      <li><i class="k ham"></i>{t('mapLegendHam')}</li>
     </ul>
+  </div>
+
+  <h3 class="block-title">{t('mapHams')} <span class="n">{hams.length}</span></h3>
+  <div class="stage" aria-label={t('mapAria')}>
+    <svg viewBox={`${hamView.x} ${hamView.y} ${hamView.w} ${hamView.h}`} role="img" aria-label={t('mapHams')} preserveAspectRatio="xMidYMid meet">
+      {@render base(hamView)}
+      {#each hamCountries as group (group.flag)}
+        <path d={arc(group.x, group.y)} class="link ham-link" class:still={calm} style:stroke-width={0.3 * hamView.k * 2.5} />
+      {/each}
+      {#each hamCountries as group (group.flag)}
+        {@const u = hamView.k * 1.5}
+        <g transform={`translate(${group.x} ${group.y})`}>
+          <title>{group.calls.join(', ')}</title>
+          <circle r={(1.5 + Math.min(group.calls.length, 8) * 0.25) * u} class="ham-dot" style:stroke-width={0.3 * u} />
+          <image href={'/flags/' + group.flag + '.svg'} x={-1.5 * u} y={-1.1 * u} width={3 * u} height={2.2 * u} preserveAspectRatio="xMidYMid slice" class="flag" />
+          {#if group.calls.length > 1}<text x={2.2 * u} y={-1.4 * u} class="count" style:font-size={2.2 * u + 'px'} style:stroke-width={0.5 * u + 'px'}>{group.calls.length}</text>{/if}
+        </g>
+      {/each}
+      {@render homeMark(hamView)}
+    </svg>
+    <ul class="legend" aria-hidden="true"><li><i class="k ham"></i>{t('mapLegendHam')}</li></ul>
   </div>
 
   <div class="lists">
@@ -192,6 +222,7 @@
   h2 { margin: 0; font-size: 1.15rem; }
   .lead { margin: 0; color: #3a566c; }
   .warn { color: #8a5a00; }
+  .block-title { margin: 6px 0 -4px; font-size: 1rem; }
   .stage { position: relative; overflow: hidden; border-radius: 16px; background: #06131f; box-shadow: 0 12px 30px #06131f55, inset 0 0 0 1px #3f7aa855; }
   svg { display: block; width: 100%; height: auto; }
   .grid { stroke: #5aa0d018; stroke-width: .15; }
