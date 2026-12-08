@@ -98,7 +98,7 @@ Il flusso live amministrativo usa ID con epoca e sequenza. Alla riconnessione co
 
 ## Mappa della rete
 
-Nel portale pubblico (voce «Mappa», `/spots?view=map`) e nel pannello sysop (Rete › Mappa della rete) due planisferi animati: nodi partner collegati e radioamatori in telnet, con bandiera. Si aggiornano ogni 10 secondi da `/api/network-map`, che è pubblico e dà solo nominativo, paese e stato (niente IP, niente utenti web). Il nodo è disegnato dove dice Configurazione › Profilo del nodo (locator o coordinate). Il contorno delle terre è Natural Earth (pubblico dominio), incluso in `web/src/worldMap.ts`.
+Nel portale pubblico (voce «Mappa», `/spots?view=map`) e nel pannello sysop (Rete › Mappa della rete) due planisferi animati: nodi partner collegati e radioamatori in telnet, con bandiera. Si aggiornano ogni 10 secondi da `/api/network-map`, che è pubblico e dà nominativo, paese, stato e, se la ricerca dei locator è attiva, il centro del quadrato di 4 caratteri (circa 100 km, mai la posizione esatta); niente IP, niente utenti web. Il nodo è disegnato dove dice Configurazione › Profilo del nodo (locator o coordinate). Il contorno delle terre è Natural Earth (pubblico dominio), incluso in `web/src/worldMap.ts`.
 
 
 ### Posizione dei radioamatori (HamQTH e QRZ)

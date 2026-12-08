@@ -164,7 +164,7 @@ func upgradePresenceHook(local, path string) error {
 	return os.Rename(tmp.Name(), path)
 }
 
-// registerNetworkMap espone, senza accesso sysop, solo ciò che serve alla mappa pubblica: nominativi dei nodi partner e dei radioamatori in telnet con il loro paese. Niente indirizzi, niente utenti web.
+// registerNetworkMap espone, senza accesso sysop, solo ciò che serve alla mappa pubblica: nominativi dei nodi partner e dei radioamatori in telnet con il loro paese e, se nota, la posizione approssimata (quadrato di 4 caratteri). Niente indirizzi, niente utenti web.
 func registerNetworkMap(mux *http.ServeMux, root string) {
 	if root == "" {
 		return
