@@ -1,7 +1,6 @@
 package main
 
 import (
-	"bytes"
 	"context"
 	"encoding/json"
 	"encoding/xml"
@@ -104,7 +103,7 @@ func readLocatorSettings(root string) locatorSettings {
 }
 
 func (s locatorSettings) hasProvider() bool {
-	return s.HamQTHKey != "" || (s.HamQTHCall != "" && s.HamQTHPassword != "") || (s.QRZUser != "" && s.QRZPassword != "")
+	return (s.HamQTHCall != "" && s.HamQTHPassword != "") || (s.QRZUser != "" && s.QRZPassword != "")
 }
 
 func (s locatorSettings) validate() error {
@@ -225,87 +224,73 @@ func entryFrom(lat, lon float64, hasPos bool, grid, source string) (locatorEntry
 	return entry, nil
 }
 
+type hamqthAnswer struct {
+	Session struct {
+		ID    string `xml:"session_id"`
+		Error string `xml:"error"`
+	} `xml:"session"`
+	Search struct {
+		Grid string `xml:"grid"`
+		Lat  string `xml:"latitude"`
+		Lon  string `xml:"longitude"`
+	} `xml:"search"`
+}
+
+// HamQTH: API XML v1 con sessione (login con utente e password, sessione di circa un'ora).
 func (l *locatorStore) hamqth(ctx context.Context, set locatorSettings, call string) (locatorEntry, error) {
 	client := lookupClient()
-	auth := func() (map[string]string, error) {
-		if set.HamQTHKey != "" {
-			return map[string]string{"Authorization": "Bearer " + set.HamQTHKey}, nil
+	query := func(extra string) (hamqthAnswer, error) {
+		var answer hamqthAnswer
+		status, body, err := httpGet(ctx, client, hamqthBase+"/xml.php?"+extra, nil)
+		if err != nil {
+			return answer, errors.New("HamQTH non risponde")
 		}
-		l.mu.Lock()
-		token, until := l.hamqthToken, l.hamqthUntil
-		l.mu.Unlock()
-		if token == "" || time.Now().After(until) {
-			body, _ := json.Marshal(map[string]string{"callsign": set.HamQTHCall, "password": set.HamQTHPassword})
-			request, err := http.NewRequestWithContext(ctx, http.MethodPost, hamqthBase+"/api/v2/login", bytes.NewReader(body))
-			if err != nil {
-				return nil, err
-			}
-			request.Header.Set("Content-Type", "application/json")
-			request.Header.Set("User-Agent", "DXRegia (+https://github.com/wifi75/dxregia)")
-			response, err := client.Do(request)
-			if err != nil {
-				return nil, errors.New("HamQTH non risponde")
-			}
-			defer response.Body.Close()
-			if response.StatusCode == http.StatusUnauthorized || response.StatusCode == http.StatusTooManyRequests {
-				return nil, errLocatorAuth
-			}
-			var answer struct {
-				Token     string `json:"token"`
-				ExpiresIn int    `json:"expiresIn"`
-			}
-			if response.StatusCode != http.StatusOK || json.NewDecoder(io.LimitReader(response.Body, 1<<16)).Decode(&answer) != nil || answer.Token == "" {
-				return nil, errors.New("HamQTH: risposta non valida")
-			}
-			token = answer.Token
-			until = time.Now().Add(time.Duration(max(answer.ExpiresIn-120, 60)) * time.Second)
-			l.mu.Lock()
-			l.hamqthToken, l.hamqthUntil = token, until
-			l.mu.Unlock()
+		if status != http.StatusOK || xml.Unmarshal(body, &answer) != nil {
+			return answer, errors.New("HamQTH: risposta non valida")
 		}
-		return map[string]string{"Authorization": "Bearer " + token}, nil
+		return answer, nil
 	}
 	for attempt := 0; attempt < 2; attempt++ {
-		header, err := auth()
+		l.mu.Lock()
+		session := l.hamqthToken
+		l.mu.Unlock()
+		if session == "" {
+			answer, err := query("u=" + url.QueryEscape(set.HamQTHCall) + "&p=" + url.QueryEscape(set.HamQTHPassword))
+			if err != nil {
+				return locatorEntry{}, err
+			}
+			if answer.Session.ID == "" {
+				if strings.Contains(strings.ToLower(answer.Session.Error), "wrong") {
+					return locatorEntry{}, errLocatorAuth
+				}
+				return locatorEntry{}, errors.New("HamQTH: " + strings.TrimSpace(answer.Session.Error))
+			}
+			session = answer.Session.ID
+			l.mu.Lock()
+			l.hamqthToken = session
+			l.mu.Unlock()
+		}
+		answer, err := query("id=" + url.QueryEscape(session) + "&callsign=" + url.QueryEscape(call) + "&prg=DXRegia")
 		if err != nil {
 			return locatorEntry{}, err
 		}
-		status, body, err := httpGet(ctx, client, hamqthBase+"/api/v2/callbook/"+url.PathEscape(call)+"?app=DXRegia", header)
-		if err != nil {
-			return locatorEntry{}, errors.New("HamQTH non risponde")
-		}
-		switch status {
-		case http.StatusOK:
-			var answer struct {
-				Location struct {
-					Lat  *float64 `json:"lat"`
-					Lon  *float64 `json:"lon"`
-					Grid string   `json:"grid"`
-				} `json:"location"`
-			}
-			if json.Unmarshal(body, &answer) != nil {
-				return locatorEntry{}, errors.New("HamQTH: risposta non valida")
-			}
-			var lat, lon float64
-			has := answer.Location.Lat != nil && answer.Location.Lon != nil
-			if has {
-				lat, lon = *answer.Location.Lat, *answer.Location.Lon
-			}
-			return entryFrom(lat, lon, has, answer.Location.Grid, "HamQTH")
-		case http.StatusNotFound:
+		problem := strings.ToLower(answer.Session.Error)
+		switch {
+		case strings.Contains(problem, "not found"):
 			return locatorEntry{}, errLocatorNotFound
-		case http.StatusUnauthorized:
+		case strings.Contains(problem, "expired") || strings.Contains(problem, "does not exist"):
 			l.mu.Lock()
 			l.hamqthToken = ""
 			l.mu.Unlock()
-			if set.HamQTHKey != "" || attempt == 1 {
-				return locatorEntry{}, errLocatorAuth
-			}
-		default:
-			return locatorEntry{}, fmt.Errorf("HamQTH: errore %d", status)
+			continue
+		case problem != "":
+			return locatorEntry{}, errors.New("HamQTH: " + strings.TrimSpace(answer.Session.Error))
 		}
+		lat, errLat := strconv.ParseFloat(strings.TrimSpace(answer.Search.Lat), 64)
+		lon, errLon := strconv.ParseFloat(strings.TrimSpace(answer.Search.Lon), 64)
+		return entryFrom(lat, lon, errLat == nil && errLon == nil, answer.Search.Grid, "HamQTH")
 	}
-	return locatorEntry{}, errLocatorAuth
+	return locatorEntry{}, errors.New("HamQTH: sessione non valida")
 }
 
 type qrzAnswer struct {
@@ -381,7 +366,7 @@ func (l *locatorStore) qrz(ctx context.Context, set locatorSettings, call string
 // find prova i servizi configurati nell'ordine HamQTH, QRZ e si ferma al primo che dà un locator.
 func (l *locatorStore) find(ctx context.Context, set locatorSettings, call string) (locatorEntry, error) {
 	var last error = errLocatorNotFound
-	if set.HamQTHKey != "" || (set.HamQTHCall != "" && set.HamQTHPassword != "") {
+	if set.HamQTHCall != "" && set.HamQTHPassword != "" {
 		entry, err := l.hamqth(ctx, set, call)
 		if err == nil {
 			return entry, nil
@@ -614,7 +599,7 @@ func registerLocatorLookup(service context.Context, mux *http.ServeMux, root str
 				out = append(out, result{name, false, err.Error()})
 			}
 		}
-		if set.HamQTHKey != "" || (set.HamQTHCall != "" && set.HamQTHPassword != "") {
+		if set.HamQTHCall != "" && set.HamQTHPassword != "" {
 			locators.mu.Lock()
 			locators.hamqthToken = ""
 			locators.mu.Unlock()

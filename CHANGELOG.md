@@ -2,6 +2,10 @@
 
 All notable changes to DXRegia (the `dxregia/` folder) are recorded here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/). The upstream engine keeps its own history in `Changes`.
 
+## 0.37.27 - 2026-12-08
+
+- Posizione radioamatori: HamQTH si interroga con la sua API XML con sessione (utente e password), la stessa già usata e collaudata in Aurora; la 0.37.26 usava un'API che non risulta.
+
 ## 0.37.26 - 2026-12-08
 
 - Posizione dei radioamatori: in Configurazione › Posizione radioamatori si inseriscono gli account gratuiti HamQTH e/o QRZ.com; il nodo cerca una volta il locator di chi si collega (ricordato 30 giorni, 3 se non trovato) e il pulsante «Prova» mostra cosa risponde ogni servizio. Le password restano in `local_data` (0600) e non tornano mai al browser.

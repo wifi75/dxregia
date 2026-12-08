@@ -25,17 +25,14 @@ func TestLocatorHelpers(t *testing.T) {
 
 func TestLocatorProviders(t *testing.T) {
 	ham := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		q := r.URL.RawQuery
 		switch {
-		case strings.HasSuffix(r.URL.Path, "/login"):
-			w.Write([]byte(`{"token":"tok","expiresIn":3600}`))
-		case strings.Contains(r.URL.Path, "/callbook/IU3ABC"):
-			if r.Header.Get("Authorization") != "Bearer tok" {
-				w.WriteHeader(401)
-				return
-			}
-			w.Write([]byte(`{"location":{"grid":"jn55wk","lat":45.6,"lon":11.8}}`))
+		case strings.Contains(q, "u=A"):
+			w.Write([]byte(`<HamQTH><session><session_id>sid</session_id></session></HamQTH>`))
+		case strings.Contains(q, "callsign=IU3ABC"):
+			w.Write([]byte(`<HamQTH><search><grid>jn55wk</grid></search></HamQTH>`))
 		default:
-			w.WriteHeader(404)
+			w.Write([]byte(`<HamQTH><session><error>Callsign not found</error></session></HamQTH>`))
 		}
 	}))
 	defer ham.Close()
