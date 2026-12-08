@@ -96,6 +96,10 @@ Il flusso live amministrativo usa ID con epoca e sequenza. Alla riconnessione co
 
 **Lingue del banner Telnet.** Salva le traduzioni in **Messaggio e pianificazione**. Per un IP pubblico, il nodo usa il Paese rilevato da DB-IP quando il database è disponibile. Per un IP locale, usa la lingua associata all’indicativo del nodo. Se manca la traduzione disponibile, usa il testo inglese.
 
+## Mappa della rete
+
+Nel portale pubblico (voce «Mappa», `/spots?view=map`) e nel pannello sysop (Rete › Mappa della rete) due planisferi animati: nodi partner collegati e radioamatori in telnet, con bandiera. Si aggiornano ogni 10 secondi da `/api/network-map`, che è pubblico e dà solo nominativo, paese e stato (niente IP, niente utenti web). Il nodo è disegnato in Italia. Il contorno delle terre è Natural Earth (pubblico dominio), incluso in `web/src/worldMap.ts`.
+
 ## Bot Telegram
 
 **Attivazione.** Su Telegram apri @BotFather, scrivi `/newbot` e copia il token. Nel pannello, in **Telegram › Configurazione**, incolla il token, scrivi un messaggio al bot, premi «Cerca le mie chat», autorizza la tua chat e attiva il bot. Un token può essere letto da un solo programma alla volta: se lo usa già un altro bot, i comandi non rispondono (errore 409) e serve un bot dedicato.
