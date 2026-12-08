@@ -3,6 +3,7 @@
 [Proposte numerate per le prossime versioni](docs/PROPOSTE.md)
 
 ## Prossimo passo
+- 0.37.38: etichette dei partner senza sovrapposizioni (NetworkMap.svelte, `labelDy`). Da guardare a vista con molti nodi vicini.
 - 0.37.37: menu unico «Collegati» con tre scelte (Join.svelte). Da guardare a vista, anche in tutte le lingue.
 - 0.37.36: spot nuovi fluo, neve fuori dall'inversione del tema scuro, iPhone: header opaco + theme-color dinamico. Da provare su iPhone reale.
 - 0.37.35: zoom mappe: reset garantito a z=1, doppio clic, rotellina libera a vista normale; `translate="no"` sulle mappe. Il Traduttore va riguardato in Chrome.

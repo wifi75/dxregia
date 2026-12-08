@@ -109,6 +109,29 @@
     const y = Math.min(Math.max(v.y + v.h / 2 + zm.dy - h / 2, 0), 180 - h)
     return { x, y, w, h, k: w / 360 }
   }
+  // Nominativi dei partner: quelli vicini non si sovrappongono, si dispongono sopra e sotto il cerchio.
+  const labelDy = $derived.by(() => {
+    const u = partnerView.k * 1.3
+    const size = 2.6 * u
+    const taken: { x0: number; x1: number; y0: number; y1: number }[] = []
+    const out: Record<string, number> = {}
+    const steps = [-3.6, 5.6, -6.6, 8.6, -9.6, 11.6, -12.6, 14.6]
+    const order = [...places].sort((a, b) => a.x - b.x || a.y - b.y)
+    for (const place of order) {
+      const half = place.call.length * size * 0.33
+      let chosen = steps[0]
+      for (const step of steps) {
+        const y = place.y + step * u
+        const box = { x0: place.x - half, x1: place.x + half, y0: y - size * 0.85, y1: y + size * 0.2 }
+        if (!taken.some(o => box.x0 < o.x1 && box.x1 > o.x0 && box.y0 < o.y1 && box.y1 > o.y0)) { chosen = step; break }
+        chosen = step
+      }
+      const y = place.y + chosen * u
+      taken.push({ x0: place.x - half, x1: place.x + half, y0: y - size * 0.85, y1: y + size * 0.2 })
+      out[place.call] = chosen
+    }
+    return out
+  })
   const baseP = $derived(fit(places))
   const baseH = $derived(fit(hamCountries))
   const partnerView = $derived(applyZoom(baseP, zoom.p))
@@ -280,7 +303,7 @@
           <title>{place.call}{place.up ? '' : ' · ' + t('mapDown')}</title>
           <circle r={2.6 * u} class="node-dot" class:down={!place.up} style:stroke-width={0.45 * u} />
           <image href={'/flags/' + place.flag + '.svg'} x={-1.8 * u} y={-1.3 * u} width={3.6 * u} height={2.7 * u} preserveAspectRatio="xMidYMid slice" class="flag" />
-          <text y={-3.6 * u} class="label" text-anchor="middle" style:font-size={2.6 * u + 'px'} style:stroke-width={0.6 * u + 'px'}>{place.call}</text>
+          <text y={(labelDy[place.call] ?? -3.6) * u} class="label" text-anchor="middle" style:font-size={2.6 * u + 'px'} style:stroke-width={0.6 * u + 'px'}>{place.call}</text>
         </g>
       {/each}
       {@render homeMark(partnerView)}
