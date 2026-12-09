@@ -2,6 +2,10 @@
 
 All notable changes to DXRegia (the `dxregia/` folder) are recorded here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/). The upstream engine keeps its own history in `Changes`.
 
+## 0.37.43 - 2026-12-09
+
+- Partner: nel messaggio di conferma di «Disattiva ingresso» le lettere accentate e l'apostrofo comparivano come caratteri strani (errore di codifica nella 0.37.42). Corretto.
+
 ## 0.37.42 - 2026-12-09
 
 - Partner: nella scheda del nodo, in «Strumenti avanzati», il nuovo pulsante «Disattiva ingresso» chiude solo l'accesso in ingresso del partner (la sua password smette di funzionare) e lascia il collegamento in uscita. Prima per toglierlo bisognava eliminare il nodo.

@@ -216,7 +216,7 @@
   async function disableInbound() {
     const call = selected?.Call
     if (!call || enabling) return
-    if (!await askConfirm(tr('Disattiva ingresso'), tr('Disattivare l’ingresso di {}? Il partner non potrà più collegarsi al tuo nodo e la sua password smette di funzionare. Il collegamento in uscita resta. Puoi riabilitarlo in seguito.', call), tr('Disattiva ingresso'), true)) return
+    if (!await askConfirm(tr('Disattiva ingresso'), tr('Disattivare lâ€™ingresso di {}? Il partner non potrÃ  piÃ¹ collegarsi al tuo nodo e la sua password smette di funzionare. Il collegamento in uscita resta. Puoi riabilitarlo in seguito.', call), tr('Disattiva ingresso'), true)) return
     enabling = true
     error = ''
     message = ''
@@ -232,7 +232,7 @@
       peerPassword = ''
       await refreshProvisioning()
     } catch {
-      error = 'Impossibile disattivare l’ingresso.'
+      error = 'Impossibile disattivare lâ€™ingresso.'
     } finally {
       enabling = false
     }
@@ -285,7 +285,7 @@
       open(saved)
       message = 'Indicativo cambiato da ' + from + ' a ' + saved.Call + '.'
     } catch {
-      error = 'Impossibile cambiare l’indicativo.'
+      error = 'Impossibile cambiare lâ€™indicativo.'
     } finally {
       busy = false
     }
@@ -834,7 +834,7 @@
               {/if}
               {#if selected.Provisioning === 'Abilitato in Mojo' && !inboundByIP}
                 <button class="secondary" type="button" disabled={enabling || busy} onclick={disableInbound}
-                  title="Il partner non può più collegarsi a te. Il collegamento in uscita resta.">Disattiva ingresso</button>
+                  title="Il partner non puÃ² piÃ¹ collegarsi a te. Il collegamento in uscita resta.">Disattiva ingresso</button>
               {/if}
               {#if selected.InboundAutoNext}
                 <button class="secondary" type="button" disabled={enabling || busy} onclick={() => startInboundTest(false, true)}

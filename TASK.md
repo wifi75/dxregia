@@ -3,6 +3,7 @@
 [Proposte numerate per le prossime versioni](docs/PROPOSTE.md)
 
 ## Prossimo passo
+- 0.37.43: corretti i caratteri accentati del messaggio «Disattiva ingresso» (codifica del file Partners.svelte).
 - 0.37.42: pulsante «Disattiva ingresso» nella scheda partner (azione `DisableInbound` su `/api/partners/{call}/enable`, richiesta `disable-inbound:` in `presence.pm`); test Go sulla coda, `go test` e svelte-check 12/19 ok; non provato su un nodo DXSpider reale.
 - 0.37.41: bandierine della mappa con `transform=scale` invece di width/height minuscoli (Chrome non le disegnava con lo zoom); verificato in un browser di prova con una pagina SVG a parte.
 - 0.37.40: `user-select: none` sulla mappa (il doppio clic selezionava il testo e l'estensione Google Traduttore mostrava la sua icona). Da verificare a vista in Chrome.
