@@ -3,6 +3,7 @@
 [Proposte numerate per le prossime versioni](docs/PROPOSTE.md)
 
 ## Prossimo passo
+- 0.37.42: pulsante «Disattiva ingresso» nella scheda partner (azione `DisableInbound` su `/api/partners/{call}/enable`, richiesta `disable-inbound:` in `presence.pm`); test Go sulla coda, `go test` e svelte-check 12/19 ok; non provato su un nodo DXSpider reale.
 - 0.37.41: bandierine della mappa con `transform=scale` invece di width/height minuscoli (Chrome non le disegnava con lo zoom); verificato in un browser di prova con una pagina SVG a parte.
 - 0.37.40: `user-select: none` sulla mappa (il doppio clic selezionava il testo e l'estensione Google Traduttore mostrava la sua icona). Da verificare a vista in Chrome.
 - 0.37.39: correzioni dalla revisione (Join /registrazione, coda locator, prova per servizio, mappa pubblica, tema Admin). Verifiche: `go vet`, `go test`, svelte-check 12/19, build. Aperti: cambio scheda in Collegati perde i dati, larghezze tabella spot, colonna risultati del locator a larghezze medie, neve/luci nel tema scuro.

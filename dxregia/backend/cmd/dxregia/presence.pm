@@ -601,6 +601,7 @@ sub provision_partners {
         read($request, $password, 96);
         close($request);
         my $unlock = $password =~ s/\Aunlock-outgoing:(?=[0-9a-f]{48}\z)/outgoing-only:/;
+        my $disable = $password =~ s/\Adisable-inbound:(?=[0-9a-f]{48}\z)/outgoing-only:/;
         my $outgoing = $password =~ /\Aoutgoing-only:[0-9a-f]{48}\z/;
         my $reset_cc = $password =~ s/\Areset-cc-inbound://;
         my $reset_ip = $password =~ s/\Areset-ip-inbound://;
@@ -627,6 +628,16 @@ sub provision_partners {
                 $result = 'Account Mojo esistente da verificare';
             } elsif ($user && $user->sort eq 'S' && ($user->priv || 0) <= 1 && $user->lockout && !$unlock) {
                 $result = 'Nodo bloccato in Mojo';
+            } elsif ($disable) {
+                # Chiude solo l'ingresso: la password diventa un valore che nessuno può usare,
+                # l'account resta per il collegamento in uscita.
+                if ($user && $user->sort eq 'S' && ($user->priv || 0) <= 1 && !$user->lockout && $user->passwd) {
+                    $user->passwd('{DXREGIA-BCRYPT}' . $password);
+                    $user->put;
+                    $result = 'Pronto in uscita';
+                } else {
+                    $result = 'Account Mojo esistente da verificare';
+                }
             } elsif ($outgoing && (editable_ccluster_peer($user) && $user->passwd)) {
                 $result = 'Pronto in uscita';
             } elsif ($user && (($user->lockout && !$unlock) || $user->sort ne 'S' || (!$user->passwd && !$outgoing))) {

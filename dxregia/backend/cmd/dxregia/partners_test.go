@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"regexp"
 	"testing"
 	"time"
 )
@@ -30,5 +31,22 @@ func TestRecordFirstConnections(t *testing.T) {
 	first := saved["Q1QQQ-2"].FirstConnectedAt
 	if first == nil || first.Unix() != now-30 || saved["Q3QQQ-2"].FirstConnectedAt != nil {
 		t.Fatalf("unexpected first connections: %+v", saved)
+	}
+}
+
+func TestDisableInboundRequestIsQueuedAsOutgoingOnly(t *testing.T) {
+	root := t.TempDir()
+	if err := queueOutgoingPartnerProvision(root, "LU9DA-4", "disable-inbound:"); err != nil {
+		t.Fatal(err)
+	}
+	data, err := os.ReadFile(filepath.Join(root, "local_data", "dxregia-partners", "LU9DA-4.enable"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !regexp.MustCompile(`^disable-inbound:[0-9a-f]{48}$`).Match(data) {
+		t.Fatalf("unexpected request: %q", data)
+	}
+	if err := queueOutgoingPartnerProvision(root, "LU9DA-4", "disable-inbound:"); err == nil {
+		t.Fatal("a second request must not overwrite the queued one")
 	}
 }

@@ -377,7 +377,7 @@ func registerPartners(ctx context.Context, mux *http.ServeMux, root string, auth
 			http.Error(w, "Richiesta non valida.", http.StatusUnsupportedMediaType)
 			return
 		}
-		var options struct{ SendMail, OutgoingOnly, Unlock, ResetCCInbound, SwitchFromIP bool }
+		var options struct{ SendMail, OutgoingOnly, Unlock, ResetCCInbound, SwitchFromIP, DisableInbound bool }
 		decoder := json.NewDecoder(http.MaxBytesReader(w, r.Body, 256))
 		decoder.DisallowUnknownFields()
 		if err := decoder.Decode(&options); err != io.EOF && (err != nil || decoder.Decode(new(any)) != io.EOF) {
@@ -390,6 +390,27 @@ func registerPartners(ctx context.Context, mux *http.ServeMux, root string, auth
 		entry, ok := partners[call]
 		if !ok {
 			http.Error(w, "Nodo non trovato.", http.StatusNotFound)
+			return
+		}
+		if options.DisableInbound {
+			if options.SendMail || options.OutgoingOnly || options.Unlock || options.ResetCCInbound || options.SwitchFromIP {
+				http.Error(w, "Richiesta non valida.", http.StatusBadRequest)
+				return
+			}
+			if entry.Provisioning != "Abilitato in Mojo" || partnerInboundIP(root, call) != "" {
+				http.Error(w, "L’ingresso di questo nodo non è abilitato con una password.", http.StatusConflict)
+				return
+			}
+			if err := queueOutgoingPartnerProvision(root, call, "disable-inbound:"); err != nil {
+				http.Error(w, "Impossibile disattivare l’ingresso.", http.StatusServiceUnavailable)
+				return
+			}
+			if err := os.Remove(inboundPath(root, call)); err != nil && !os.IsNotExist(err) {
+				log.Printf("Remove inbound credential: %v", err)
+			}
+			entry.Provisioning = "In attesa di Mojo"
+			partners[call] = entry
+			w.WriteHeader(http.StatusAccepted)
 			return
 		}
 		snapshot := readPresence(filepath.Join(root, "local_data", "dxregia-presence.json"))

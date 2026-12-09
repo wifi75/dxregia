@@ -213,6 +213,31 @@
     }
   }
 
+  async function disableInbound() {
+    const call = selected?.Call
+    if (!call || enabling) return
+    if (!await askConfirm(tr('Disattiva ingresso'), tr('Disattivare l’ingresso di {}? Il partner non potrà più collegarsi al tuo nodo e la sua password smette di funzionare. Il collegamento in uscita resta. Puoi riabilitarlo in seguito.', call), tr('Disattiva ingresso'), true)) return
+    enabling = true
+    error = ''
+    message = ''
+    try {
+      const response = await fetch('/api/partners/' + encodeURIComponent(call) + '/enable', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ DisableInbound: true }),
+      })
+      if (!response.ok) {
+        error = (await response.text()).trim()
+        return
+      }
+      peerPassword = ''
+      await refreshProvisioning()
+    } catch {
+      error = 'Impossibile disattivare l’ingresso.'
+    } finally {
+      enabling = false
+    }
+  }
+
   async function revealPassword() {
     const call = selected?.Call
     if (!call || enabling) return
@@ -806,6 +831,10 @@
               {#if (selected.Provisioning === 'Abilitato in Mojo' || inboundByIP) && !selected.InboundTestUntil && !(selected.Connection === 'Attivo' && selected.Direction === 'Ingresso')}
                 <button class="secondary" type="button" disabled={enabling || busy} onclick={() => openPartnerConfirmation('manual')}
                   title="Apre una finestra in ingresso di cinque minuti.">Prova ingresso ora</button>
+              {/if}
+              {#if selected.Provisioning === 'Abilitato in Mojo' && !inboundByIP}
+                <button class="secondary" type="button" disabled={enabling || busy} onclick={disableInbound}
+                  title="Il partner non può più collegarsi a te. Il collegamento in uscita resta.">Disattiva ingresso</button>
               {/if}
               {#if selected.InboundAutoNext}
                 <button class="secondary" type="button" disabled={enabling || busy} onclick={() => startInboundTest(false, true)}

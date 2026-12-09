@@ -2,6 +2,10 @@
 
 All notable changes to DXRegia (the `dxregia/` folder) are recorded here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/). The upstream engine keeps its own history in `Changes`.
 
+## 0.37.42 - 2026-12-09
+
+- Partner: nella scheda del nodo, in «Strumenti avanzati», il nuovo pulsante «Disattiva ingresso» chiude solo l'accesso in ingresso del partner (la sua password smette di funzionare) e lascia il collegamento in uscita. Prima per toglierlo bisognava eliminare il nodo.
+
 ## 0.37.41 - 2026-12-08
 
 - Mappe: le bandierine dei nodi e dei radioamatori non spariscono più quando si ingrandisce. Chrome non disegna le immagini quando la loro misura nello spazio della mappa è molto piccola (accade con lo zoom); ora hanno misura fissa e vengono scalate con una trasformazione.
