@@ -3,6 +3,7 @@
   import { t } from './i18n.svelte'
   import { dxccFlags } from './dxccFlags'
   import { landPath, countryCenter } from './worldMap'
+  import { effects, loadEffects } from './fx.svelte'
 
   // Mappa della rete: il nodo al centro, i nodi partner collegati con un raggio animato e i radioamatori in telnet raggruppati per paese.
   // I dati sono quelli di /api/presence (stesso snapshot del pannello), aggiornati ogni 3 secondi (il server risponde «non modificato» se non è cambiato nulla).
@@ -29,10 +30,12 @@
   onMount(() => {
     calm = matchMedia('(prefers-reduced-motion: reduce)').matches
     void load()
+    void loadEffects()
+    const styleTimer = setInterval(() => { void loadEffects() }, 60000)
     const timer = setInterval(() => { if (document.visibilityState === 'visible') void load() }, 3000)
     const visible = () => { if (document.visibilityState === 'visible') void load() }
     document.addEventListener('visibilitychange', visible)
-    return () => { clearInterval(timer); document.removeEventListener('visibilitychange', visible) }
+    return () => { clearInterval(timer); clearInterval(styleTimer); document.removeEventListener('visibilitychange', visible) }
   })
 
   // Il nodo sta dove dice la configurazione (locator o coordinate); senza dati si usa il centro dell'Italia.
@@ -205,14 +208,10 @@
     } }
   }
 
-  // Stile dei fili: sei varianti, scelta ricordata nel browser.
+  // Stile dei fili: sei varianti, le sceglie il sysop in Impostazioni › Effetti grafici e valgono per tutti.
   const linkStyles = ['flow', 'comet', 'beam', 'ripple', 'dots', 'neon'] as const
   type LinkStyle = (typeof linkStyles)[number]
-  const styleKey = 'dxregia-map-links'
-  let linkStyle = $state<LinkStyle>('comet')
-  try { const saved = localStorage.getItem(styleKey); if (saved && (linkStyles as readonly string[]).includes(saved)) linkStyle = saved as LinkStyle } catch { /* resta quello di base */ }
-  function pickStyle(next: LinkStyle) { linkStyle = next; try { localStorage.setItem(styleKey, next) } catch { /* solo una comodità */ } }
-  const styleNames = $derived(t('mapStyleNames').split('|'))
+  const linkStyle = $derived<LinkStyle>((linkStyles as readonly string[]).includes(effects.WireStyle) ? effects.WireStyle as LinkStyle : 'comet')
   // Arco che parte dal nodo e si alza verso l'alto in proporzione alla distanza.
   function arc(x: number, y: number, lift = 0.28) {
     const mx = (here.x + x) / 2
@@ -285,11 +284,6 @@
       <text y="-6.8" class="label home-label" text-anchor="middle" style:font-size="2.4px" style:stroke-width=".55px">{nodeCall || 'Nodo'}</text>
     </g>
   {/snippet}
-
-  <div class="styles" role="group" aria-label={t('mapLinks')}>
-    <span>{t('mapLinks')}</span>
-    {#each linkStyles as name, i}<button type="button" class:on={linkStyle === name} aria-pressed={linkStyle === name} onclick={() => pickStyle(name)}>{styleNames[i] ?? name}</button>{/each}
-  </div>
 
   <h3 class="block-title">{t('mapPartners')} <span class="n">{upCount}/{places.length}</span></h3>
   <div class="stage" aria-label={t('mapAria')}>
@@ -392,10 +386,6 @@
   h2 { margin: 0; font-size: 1.15rem; }
   .lead { margin: 0; color: #3a566c; }
   .warn { color: #8a5a00; }
-  .styles { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
-  .styles span { margin-right: 4px; font-size: .8rem; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: #1d5d8c; }
-  .styles button { margin: 0; min-height: 34px; padding: 4px 12px; border: 1px solid #9db8cb; border-radius: 999px; background: #ffffffc4; box-shadow: none; color: #234968; font: inherit; font-size: .86rem; font-weight: 650; cursor: pointer; }
-  .styles button.on { border-color: #176687; background: #176687; color: #fff; }
   .zoom-ctl { position: absolute; top: 10px; right: 10px; display: grid; gap: 4px; }
   .zoom-ctl button { width: 34px; height: 34px; min-height: 0; margin: 0; padding: 0; border: 1px solid #ffffff55; border-radius: 8px; background: #06131fcc; box-shadow: none; color: #fff; font: inherit; font-size: 1.15rem; line-height: 1; cursor: pointer; }
   .zoom-ctl button:disabled { opacity: .4; cursor: default; }

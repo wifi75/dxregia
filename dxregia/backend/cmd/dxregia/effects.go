@@ -15,7 +15,11 @@ type effectsConfig struct {
 	Lights bool // luci di Natale lungo l'intestazione
 	Santa  bool // Babbo Natale che cammina sul bordo della tabella
 	Sleigh bool // slitta con la renna che attraversa il cielo
+	// WireStyle è lo stile dei fili della mappa della rete: lo sceglie il sysop e vale per tutti.
+	WireStyle string
 }
+
+var wireStyles = map[string]bool{"": true, "flow": true, "comet": true, "beam": true, "ripple": true, "dots": true, "neon": true}
 
 func effectsPath(root string) string {
 	return filepath.Join(root, "local_data", "dxregia-effects.json")
@@ -57,6 +61,10 @@ func registerEffects(mux *http.ServeMux, root string, auth *sysopAuth) {
 		decoder.DisallowUnknownFields()
 		if decoder.Decode(&next) != nil || decoder.Decode(new(any)) != io.EOF {
 			http.Error(w, "Effetti non validi.", http.StatusBadRequest)
+			return
+		}
+		if !wireStyles[next.WireStyle] {
+			http.Error(w, "Stile dei fili non valido.", http.StatusBadRequest)
 			return
 		}
 		data, _ := json.Marshal(next)

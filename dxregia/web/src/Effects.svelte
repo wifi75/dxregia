@@ -2,14 +2,16 @@
   import { onMount } from 'svelte'
 
   // Pagina del pannello: accende e spegne gli effetti di festa del portale pubblico.
-  type Config = { Snow: boolean; Lights: boolean; Santa: boolean; Sleigh: boolean }
-  const choices: [keyof Config, string, string][] = [
+  type Config = { Snow: boolean; Lights: boolean; Santa: boolean; Sleigh: boolean; WireStyle: string }
+  type EffectKey = 'Snow' | 'Lights' | 'Santa' | 'Sleigh'
+  const wireStyles: [string, string][] = [['flow', 'Flusso'], ['comet', 'Cometa'], ['beam', 'Fascio'], ['ripple', 'Onde'], ['dots', 'Particelle'], ['neon', 'Neon']]
+  const choices: [EffectKey, string, string][] = [
     ['Snow', 'Neve', 'Fiocchi che cadono su tutta la pagina.'],
     ['Lights', 'Luci di Natale', 'Una fila di lucine colorate lungo il bordo alto.'],
     ['Santa', 'Babbo Natale', 'Cammina sul bordo alto della tabella, sparisce e riappare in un altro punto senza coprire i testi.'],
     ['Sleigh', 'Slitta con la renna', 'Con due renne attraversa ogni tanto la striscia dei banner Aurora e Telegram (se li hai chiusi non passa).'],
   ]
-  let config = $state<Config>({ Snow: false, Lights: false, Santa: false, Sleigh: false })
+  let config = $state<Config>({ Snow: false, Lights: false, Santa: false, Sleigh: false, WireStyle: '' })
   let loaded = $state(false)
   let busy = $state(false)
   let error = $state('')
@@ -20,6 +22,7 @@
       const response = await fetch('/api/effects', { cache: 'no-store', signal: AbortSignal.timeout(8000) })
       if (!response.ok) throw new Error()
       config = await response.json() as Config
+      if (!wireStyles.some(([value]) => value === config.WireStyle)) config.WireStyle = 'comet'
       loaded = true
     } catch {
       error = 'Impossibile leggere gli effetti.'
@@ -56,6 +59,11 @@
         {#each choices as [key, label, help] (key)}
           <label class="choice"><input type="checkbox" bind:checked={config[key]} /> <span><strong>{label}</strong><small>{help}</small></span></label>
         {/each}
+      </fieldset>
+      <fieldset disabled={busy}>
+        <legend>Mappa della rete</legend>
+        <label class="choice"><span><strong>Stile dei fili</strong><small>Come sono disegnati i collegamenti sulla mappa pubblica e in Rete › Mappa della rete. Vale per tutti i visitatori.</small>
+          <select bind:value={config.WireStyle}>{#each wireStyles as [value, label] (value)}<option {value}>{label}</option>{/each}</select></span></label>
       </fieldset>
       <button disabled={busy}>Salva</button>
     </form>

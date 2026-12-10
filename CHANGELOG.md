@@ -2,6 +2,10 @@
 
 All notable changes to DXRegia (the `dxregia/` folder) are recorded here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/). The upstream engine keeps its own history in `Changes`.
 
+## 0.37.45 - 2026-12-10
+
+- Mappa della rete: lo stile dei fili non si sceglie più sulla pagina pubblica. Lo imposta il sysop in Impostazioni › Effetti grafici › Mappa della rete (campo `WireStyle` di `/api/effects`, valori validati) e vale per tutti i visitatori e per la mappa del pannello. Resta «Cometa» finché non lo cambia.
+
 ## 0.37.44 - 2026-12-10
 
 - Mappa pubblica quasi in tempo reale: si aggiorna ogni 3 secondi (prima 10) e il server risponde «non modificato» quando non è cambiato nulla, senza cache a tempo di 8 secondi. Un nodo o un radioamatore appena collegato compare in pochi secondi, come nell'elenco degli spot.

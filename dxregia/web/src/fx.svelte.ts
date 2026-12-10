@@ -1,5 +1,5 @@
 // Effetti grafici di festa del portale: li sceglie il sysop dal pannello, qui si leggono dal nodo.
-export const effects = $state({ Snow: false, Lights: false, Santa: false, Sleigh: false })
+export const effects = $state({ Snow: false, Lights: false, Santa: false, Sleigh: false, WireStyle: '' })
 
 export async function loadEffects() {
   try {
