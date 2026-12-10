@@ -61,6 +61,8 @@ Dopo l’invio delle istruzioni, DXRegia attende per un massimo di sette giorni 
 
 Per collegarti al partner, usa **Connetti ora** con la password remota se richiesta. Con **Riprova da solo se il collegamento cade**, il backend conserva le impostazioni e distanzia i tentativi di almeno due minuti. Se host o porta cambiano, la riconnessione resta sospesa finché non salvi le nuove impostazioni.
 
+Se il partner si collega lui a te e non serve più l’accesso in ingresso, **Disattiva ingresso** (in «Strumenti avanzati», visibile solo con ingresso abilitato con password) lo chiude senza eliminare il nodo: la password del partner smette di funzionare e il collegamento in uscita resta. Per riaprirlo basta abilitare di nuovo l’accesso.
+
 DXSpider usa una sola sessione per lo stesso indicativo. **Prova ingresso ora** sospende l’uscita per cinque minuti per permettere al partner di aprire la sessione. La modalità automatica ripete la finestra ogni 30 minuti finché l’ingresso è disconnesso, anche a portale chiuso o dopo un riavvio. In **Stato del nodo** e **Nodi partner**, l’elenco in ingresso mostra soltanto le sessioni attive avviate dai partner.
 
 ## Aggiornamenti: versioni precedenti
@@ -98,7 +100,7 @@ Il flusso live amministrativo usa ID con epoca e sequenza. Alla riconnessione co
 
 ## Mappa della rete
 
-Nel portale pubblico (voce «Mappa», `/spots?view=map`) e nel pannello sysop (Rete › Mappa della rete) due planisferi animati: nodi partner collegati e radioamatori in telnet, con bandiera. Si aggiornano ogni 10 secondi da `/api/network-map`, che è pubblico e dà nominativo, paese, stato e, se la ricerca dei locator è attiva, il centro del quadrato di 4 caratteri (circa 100 km, mai la posizione esatta); niente IP, niente utenti web. Il nodo è disegnato dove dice Configurazione › Profilo del nodo (locator o coordinate). Il contorno delle terre è Natural Earth (pubblico dominio), incluso in `web/src/worldMap.ts`.
+Nel portale pubblico (voce «Mappa», `/spots?view=map`) e nel pannello sysop (Rete › Mappa della rete) due planisferi animati: nodi partner collegati e radioamatori in telnet, con bandiera. Si aggiornano ogni 3 secondi da `/api/network-map` (risposta `304 Not Modified` con ETag se nulla è cambiato; il ritardo residuo, circa 5 secondi, è quello con cui l’hook Perl scrive la fotografia della rete), che è pubblico e dà nominativo, paese, stato e, se la ricerca dei locator è attiva, il centro del quadrato di 4 caratteri (circa 100 km, mai la posizione esatta); niente IP, niente utenti web. Il nodo è disegnato dove dice Configurazione › Profilo del nodo (locator o coordinate). Il contorno delle terre è Natural Earth (pubblico dominio), incluso in `web/src/worldMap.ts`.
 
 
 ### Posizione dei radioamatori (HamQTH e QRZ)
