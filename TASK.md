@@ -3,6 +3,7 @@
 [Proposte numerate per le prossime versioni](docs/PROPOSTE.md)
 
 ## Prossimo passo
+- 0.37.44: mappa pubblica con polling a 3 s e ETag/304 su `/api/network-map` (la latenza resta anche i circa 5 s con cui l'hook Perl scrive la fotografia); piè di pagina in fondo alla finestra (flex su `#app`/`main`/`.tool-foot`); verificato in un browser di prova su accesso e Collegati, non sulla mappa con dati reali.
 - 0.37.43: corretti i caratteri accentati del messaggio «Disattiva ingresso» (codifica del file Partners.svelte).
 - 0.37.42: pulsante «Disattiva ingresso» nella scheda partner (azione `DisableInbound` su `/api/partners/{call}/enable`, richiesta `disable-inbound:` in `presence.pm`); test Go sulla coda, `go test` e svelte-check 12/19 ok; non provato su un nodo DXSpider reale.
 - 0.37.41: bandierine della mappa con `transform=scale` invece di width/height minuscoli (Chrome non le disegnava con lo zoom); verificato in un browser di prova con una pagina SVG a parte.

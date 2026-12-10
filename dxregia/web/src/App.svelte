@@ -254,6 +254,9 @@
 <style>
   :global(*) { box-sizing: border-box; }
   :global(html) { color-scheme: light; scrollbar-gutter: stable; }
+  /* Il piè di pagina (versione e autore) resta in fondo alla finestra anche quando la pagina è corta. */
+  :global(#app) { display: flex; flex-direction: column; min-height: 100vh; }
+  main { display: flex; flex-direction: column; flex: 1 0 auto; }
   :global(body) {
     margin: 0;
     padding-bottom: env(safe-area-inset-bottom);
@@ -297,7 +300,7 @@
   .portal-nav.vertical a:hover, .portal-nav.vertical a[aria-current=page] { background: #e7f0f7; color: #143a60; }
   .portal-nav.vertical .stats-link { background: transparent; }
   .tool-shell { display: grid; grid-template-columns: 224px minmax(0, 1fr); gap: 12px; align-items: start; padding: 24px clamp(14px, 2vw, 36px) 0; }
-  .tool-foot { padding: 12px clamp(14px, 2vw, 36px) 16px; }
+  .tool-foot { margin-top: auto; padding: 12px clamp(14px, 2vw, 36px) 16px; }
   .tool-side { position: sticky; top: 8px; }
   .tool-body { min-width: 0; }
   .tool-body :global(main) { padding-top: 0; }

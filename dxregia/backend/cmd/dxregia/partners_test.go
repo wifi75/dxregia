@@ -2,6 +2,8 @@ package main
 
 import (
 	"encoding/json"
+	"net/http"
+	"net/http/httptest"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -48,5 +50,24 @@ func TestDisableInboundRequestIsQueuedAsOutgoingOnly(t *testing.T) {
 	}
 	if err := queueOutgoingPartnerProvision(root, "LU9DA-4", "disable-inbound:"); err == nil {
 		t.Fatal("a second request must not overwrite the queued one")
+	}
+}
+
+func TestNetworkMapAnswersNotModifiedForTheSameContent(t *testing.T) {
+	root := t.TempDir()
+	mux := http.NewServeMux()
+	registerNetworkMap(mux, root)
+	first := httptest.NewRecorder()
+	mux.ServeHTTP(first, httptest.NewRequest("GET", "/api/network-map", nil))
+	etag := first.Header().Get("ETag")
+	if first.Code != http.StatusOK || etag == "" || first.Header().Get("Cache-Control") != "no-cache" {
+		t.Fatalf("first answer: %d etag=%q cache=%q", first.Code, etag, first.Header().Get("Cache-Control"))
+	}
+	request := httptest.NewRequest("GET", "/api/network-map", nil)
+	request.Header.Set("If-None-Match", etag)
+	second := httptest.NewRecorder()
+	mux.ServeHTTP(second, request)
+	if second.Code != http.StatusNotModified || second.Body.Len() != 0 {
+		t.Fatalf("second answer: %d body=%q", second.Code, second.Body.String())
 	}
 }

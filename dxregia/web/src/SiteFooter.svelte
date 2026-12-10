@@ -97,7 +97,7 @@
 {/if}
 
 <style>
-  .foot { position: relative; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px 22px; margin: 0 auto; flex: none; padding: 10px 22px; width: 100%; max-width: none; box-sizing: border-box; border: 1px solid #b9cbd9; border-radius: 14px; background: #ffffffc4; backdrop-filter: blur(10px); color: #274760; font-size: .88rem; }
+  .foot { position: relative; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px 22px; margin: auto auto 0; flex: none; padding: 10px 22px; width: 100%; max-width: none; box-sizing: border-box; border: 1px solid #b9cbd9; border-radius: 14px; background: #ffffffc4; backdrop-filter: blur(10px); color: #274760; font-size: .88rem; }
   .foot-brand { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: center; gap: 6px 16px; white-space: nowrap; }
   .foot-name { font-size: 1.15rem; font-weight: 800; color: #143a60; letter-spacing: .01em; }
   .foot-name span { margin-left: 4px; padding: 1px 8px; border-radius: 999px; background: #dcecf8; color: #1d5d8c; font-size: .78rem; font-weight: 700; vertical-align: 2px; }

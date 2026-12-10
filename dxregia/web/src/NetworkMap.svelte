@@ -5,7 +5,7 @@
   import { landPath, countryCenter } from './worldMap'
 
   // Mappa della rete: il nodo al centro, i nodi partner collegati con un raggio animato e i radioamatori in telnet raggruppati per paese.
-  // I dati sono quelli di /api/presence (stesso snapshot del pannello), aggiornati ogni 10 secondi.
+  // I dati sono quelli di /api/presence (stesso snapshot del pannello), aggiornati ogni 3 secondi (il server risponde «non modificato» se non è cambiato nulla).
   type Channel = { Call: string; Kind: string; State: string; Since: number; Outbound: boolean; DXCC?: number; Grid?: string; PosLat?: number; PosLon?: number }
   type Snapshot = { NodeCall?: string; Home?: { Lat: number; Lon: number } | null; PartnerConnect?: boolean; Channels?: Channel[]; Sources?: string[]; PartnerDXCC?: Record<string, number> }
   let { nodeCall: given = '' }: { nodeCall?: string } = $props()
@@ -18,7 +18,8 @@
 
   async function load() {
     try {
-      const response = await fetch('/api/network-map', { cache: 'no-store', signal: AbortSignal.timeout(6000) })
+      const response = await fetch('/api/network-map', { cache: 'no-cache', signal: AbortSignal.timeout(6000) })
+      if (response.status === 304) { failed = false; updated = Date.now(); return }
       if (!response.ok) throw new Error()
       snapshot = await response.json()
       failed = false
@@ -28,8 +29,10 @@
   onMount(() => {
     calm = matchMedia('(prefers-reduced-motion: reduce)').matches
     void load()
-    const timer = setInterval(() => { if (document.visibilityState === 'visible') void load() }, 10000)
-    return () => clearInterval(timer)
+    const timer = setInterval(() => { if (document.visibilityState === 'visible') void load() }, 3000)
+    const visible = () => { if (document.visibilityState === 'visible') void load() }
+    document.addEventListener('visibilitychange', visible)
+    return () => { clearInterval(timer); document.removeEventListener('visibilitychange', visible) }
   })
 
   // Il nodo sta dove dice la configurazione (locator o coordinate); senza dati si usa il centro dell'Italia.

@@ -212,8 +212,22 @@ func registerNetworkMap(mux *http.ServeMux, root string) {
 			}
 		}
 		w.Header().Set("Content-Type", "application/json")
-		w.Header().Set("Cache-Control", "public, max-age=8")
-		json.NewEncoder(w).Encode(map[string]any{"NodeCall": telegramNodeCall(root), "Home": home, "Channels": channels, "Sources": sortedKeys(sources)})
+		body, err := json.Marshal(map[string]any{"NodeCall": telegramNodeCall(root), "Home": home, "Channels": channels, "Sources": sortedKeys(sources)})
+		if err != nil {
+			http.Error(w, "Mappa non disponibile.", http.StatusInternalServerError)
+			return
+		}
+		// La mappa si aggiorna in pochi secondi: niente cache a tempo, ma una firma del contenuto,
+		// così chi interroga spesso riceve «304 non modificato» senza ripetere i dati.
+		sum := sha256.Sum256(body)
+		etag := `"` + hex.EncodeToString(sum[:8]) + `"`
+		w.Header().Set("ETag", etag)
+		w.Header().Set("Cache-Control", "no-cache")
+		if r.Header.Get("If-None-Match") == etag {
+			w.WriteHeader(http.StatusNotModified)
+			return
+		}
+		w.Write(body)
 	})
 }
 

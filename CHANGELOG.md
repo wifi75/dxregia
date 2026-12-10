@@ -2,6 +2,11 @@
 
 All notable changes to DXRegia (the `dxregia/` folder) are recorded here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/). The upstream engine keeps its own history in `Changes`.
 
+## 0.37.44 - 2026-12-10
+
+- Mappa pubblica quasi in tempo reale: si aggiorna ogni 3 secondi (prima 10) e il server risponde «non modificato» quando non è cambiato nulla, senza cache a tempo di 8 secondi. Un nodo o un radioamatore appena collegato compare in pochi secondi, come nell'elenco degli spot.
+- Il piè di pagina con versione e autore resta in fondo alla finestra anche nelle pagine corte (accesso sysop, Collegati, Statistiche), non più subito sotto il contenuto.
+
 ## 0.37.43 - 2026-12-09
 
 - Partner: nel messaggio di conferma di «Disattiva ingresso» le lettere accentate e l'apostrofo comparivano come caratteri strani (errore di codifica nella 0.37.42). Corretto.
