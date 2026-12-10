@@ -2,6 +2,10 @@
 
 All notable changes to DXRegia (the `dxregia/` folder) are recorded here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/). The upstream engine keeps its own history in `Changes`.
 
+## 0.37.46 - 2026-12-10
+
+- Partner: «Disattiva ingresso» cancella la password salvata solo quando DXSpider conferma («Pronto in uscita»), non subito. Se la richiesta viene rifiutata, la password resta visibile e reinviabile.
+
 ## 0.37.45 - 2026-12-10
 
 - Mappa della rete: lo stile dei fili non si sceglie più sulla pagina pubblica. Lo imposta il sysop in Impostazioni › Effetti grafici › Mappa della rete (campo `WireStyle` di `/api/effects`, valori validati) e vale per tutti i visitatori e per la mappa del pannello. Resta «Cometa» finché non lo cambia.

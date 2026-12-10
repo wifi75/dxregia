@@ -130,6 +130,12 @@ func readProvisioningResults(root, path string, partners map[string]partner) {
 			entry.Provisioning = status
 			partners[call] = entry
 			changed = true
+			// Ingresso chiuso da DXSpider: la password salvata non vale più e non va reinviata.
+			if status == "Pronto in uscita" {
+				if err := os.Remove(inboundPath(root, call)); err != nil && !os.IsNotExist(err) {
+					log.Printf("Remove inbound credential: %v", err)
+				}
+			}
 		}
 	}
 	if changed {

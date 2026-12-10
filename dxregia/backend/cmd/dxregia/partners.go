@@ -405,9 +405,6 @@ func registerPartners(ctx context.Context, mux *http.ServeMux, root string, auth
 				http.Error(w, "Impossibile disattivare l’ingresso.", http.StatusServiceUnavailable)
 				return
 			}
-			if err := os.Remove(inboundPath(root, call)); err != nil && !os.IsNotExist(err) {
-				log.Printf("Remove inbound credential: %v", err)
-			}
 			entry.Provisioning = "In attesa di Mojo"
 			partners[call] = entry
 			w.WriteHeader(http.StatusAccepted)
