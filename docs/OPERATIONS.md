@@ -98,6 +98,10 @@ Il flusso live amministrativo usa ID con epoca e sequenza. Alla riconnessione co
 
 **Lingue del banner Telnet.** Salva le traduzioni in **Messaggio e pianificazione**. Per un IP pubblico, il nodo usa il Paese rilevato da DB-IP quando il database è disponibile. Per un IP locale, usa la lingua associata all’indicativo del nodo. Se manca la traduzione disponibile, usa il testo inglese.
 
+## Pagina pubblica letta senza JavaScript
+
+Elenchi come dxcluster.info aprono l'indirizzo web del nodo con un robot che non esegue JavaScript e cercano la prova che sia un DX Cluster. Per questo l'HTML di `/spots` contiene, già nel file servito, il titolo «DX Cluster <nominativo>», una descrizione, l'indirizzo Telnet e una tabella con gli ultimi 15 spot, in un blocco nascosto (`#cluster-info`, `publicIndex` in `public_index.go`) che chi usa il portale non vede. Il testo è solo in inglese di proposito. Un test Go fallisce se il contenuto sparisce. Dopo un aggiornamento si controlla con `curl -sL https://<tuo-dominio>/spots | grep -i "DX Cluster"`. Se il robot risponde ancora `NOT_DX_CLUSTER`, il messaggio del sito indica cosa cerca.
+
 ## Mappa della rete
 
 Nel portale pubblico (voce «Mappa», `/spots?view=map`) e nel pannello sysop (Rete › Mappa della rete) due planisferi animati: nodi partner collegati e radioamatori in telnet, con bandiera. Lo stile dei fili lo sceglie il sysop in Impostazioni › Effetti grafici › Mappa della rete e vale per tutti. Si aggiornano ogni 3 secondi da `/api/network-map` (risposta `304 Not Modified` con ETag se nulla è cambiato; il ritardo residuo, circa 5 secondi, è quello con cui l’hook Perl scrive la fotografia della rete), che è pubblico e dà nominativo, paese, stato e, se la ricerca dei locator è attiva, il centro del quadrato di 4 caratteri (circa 100 km, mai la posizione esatta); niente IP, niente utenti web. Il nodo è disegnato dove dice Configurazione › Profilo del nodo (locator o coordinate). Il contorno delle terre è Natural Earth (pubblico dominio), incluso in `web/src/worldMap.ts`.
