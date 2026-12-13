@@ -2,6 +2,10 @@
 
 All notable changes to DXRegia (the `dxregia/` folder) are recorded here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/). The upstream engine keeps its own history in `Changes`.
 
+## 0.37.47 - 2026-12-13
+
+- Portale pubblico: la pagina `/spots` ora contiene, già nell'HTML e senza bisogno di JavaScript, il titolo «DX Cluster <nominativo>», una descrizione, l'indirizzo Telnet e una tabella con gli ultimi 15 spot (in un blocco nascosto che chi usa il portale non vede). Prima la pagina era un guscio vuoto che solo JavaScript riempiva, e il controllo automatico di dxcluster.info rispondeva NOT_DX_CLUSTER. Serve anche ai motori di ricerca.
+
 ## 0.37.46 - 2026-12-10
 
 - Partner: «Disattiva ingresso» cancella la password salvata solo quando DXSpider conferma («Pronto in uscita»), non subito. Se la richiesta viene rifiutata, la password resta visibile e reinviabile.

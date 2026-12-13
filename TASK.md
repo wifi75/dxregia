@@ -3,6 +3,7 @@
 [Proposte numerate per le prossime versioni](docs/PROPOSTE.md)
 
 ## Prossimo passo
+- 0.37.47: `publicIndex` (public_index.go) arricchisce l'HTML di `/spots` per chi non esegue JavaScript (titolo, description, blocco nascosto con Telnet e ultimi spot); test Go. Da verificare dopo l'aggiornamento: rispondere a Jim AD1C con «Fixed!» o rieseguire il test su dxcluster.info.
 - 0.37.46: password in ingresso cancellata da `readProvisioningResults` solo a conferma di DXSpider (revisione `/code-review`, un rilievo minore).
 - 0.37.45: stile dei fili della mappa scelto dal sysop in Effetti grafici (`WireStyle` in `dxregia-effects.json`), tolto il selettore dalla mappa pubblica; la mappa rilegge gli effetti ogni minuto. Provato che la mappa pubblica non mostra più il selettore; la pagina Effetti non provata a vista (richiede accesso sysop).
 - 0.37.44: mappa pubblica con polling a 3 s e ETag/304 su `/api/network-map` (la latenza resta anche i circa 5 s con cui l'hook Perl scrive la fotografia); piè di pagina in fondo alla finestra (flex su `#app`/`main`/`.tool-foot`); verificato in un browser di prova su accesso e Collegati, non sulla mappa con dati reali.

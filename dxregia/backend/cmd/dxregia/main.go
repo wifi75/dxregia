@@ -210,7 +210,13 @@ func main() {
 	mux.HandleFunc("GET /spots", func(w http.ResponseWriter, r *http.Request) {
 		traffic.view(r)
 		w.Header().Set("Cache-Control", "no-cache")
-		http.ServeFile(w, r, filepath.Join(*web, "index.html"))
+		page, err := os.ReadFile(filepath.Join(*web, "index.html"))
+		if err != nil {
+			http.Error(w, "Pagina non disponibile", http.StatusInternalServerError)
+			return
+		}
+		w.Header().Set("Content-Type", "text/html; charset=utf-8")
+		_, _ = w.Write(publicIndex(page, *setupRoot))
 	})
 	mux.HandleFunc("GET /telegram", func(w http.ResponseWriter, r *http.Request) {
 		traffic.view(r)
