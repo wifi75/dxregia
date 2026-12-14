@@ -65,6 +65,10 @@ Se il partner si collega lui a te e non serve più l’accesso in ingresso, **Di
 
 DXSpider usa una sola sessione per lo stesso indicativo. **Prova ingresso ora** sospende l’uscita per cinque minuti per permettere al partner di aprire la sessione. La modalità automatica ripete la finestra ogni 30 minuti finché l’ingresso è disconnesso, anche a portale chiuso o dopo un riavvio. In **Stato del nodo** e **Nodi partner**, l’elenco in ingresso mostra soltanto le sessioni attive avviate dai partner.
 
+## Aggiornamenti: cosa mostra «Disponibile»
+
+La pagina **Aggiornamenti** confronta il codice installato con l'ultimo commit del ramo principale su GitHub. «Disponibile» riporta il nome della versione se il commit ha un tag (`v0.37.51`). Se il tag non c'è ancora, perché il test di installazione Linux è in corso, riporta il numero scritto nel commit seguito da «in collaudo: non ancora pubblicata». Conviene premere «Aggiorna ora» quando il nome è quello di una release. I commit di sola documentazione senza tag non vengono proposti come aggiornamento.
+
 ## Aggiornamenti: versioni precedenti
 
 `update-native.sh` conserva le ultime tre versioni precedenti (runtime in `/opt/.dxregia-update-*` e parti del motore in `.dxregia-engine-previous-*` nella directory di stato) e cancella le più vecchie dopo un aggiornamento riuscito. Una copia dello script rimasta da prima dello spostamento del motore in `engine/` non funziona più: va riscaricata da `main`.
