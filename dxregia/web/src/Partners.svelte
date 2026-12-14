@@ -669,12 +669,12 @@
                 ? { tone: 'green', text: 'Tutto a posto: il tuo nodo è pronto e ha già mandato le istruzioni. Aspetta che si colleghi lui. Non devi fare niente.' }
                 : selected.Provisioning === 'In attesa di Mojo'
                   ? { tone: 'amber', text: 'Sto preparando l’accesso: aspetta qualche secondo.' }
-                  : { tone: 'red', text: 'Manca un passo: nel riquadro «Lui si collega a te» premi «Abilita e invia l’email».' }}
+                  : { tone: 'red', text: 'Manca un passo: nel riquadro numero 2 premi «Abilita e invia l’email».' }}
         <p class="next-step" data-tone={step.tone} role="status"><strong>Cosa fare ora</strong> {step.text}</p>
         <div class="cards">
           <article class="card outgoing">
             <details open>
-            <summary><h4><span class="step">1</span> Collegati tu a {selected.Call} <small>(facoltativo)</small></h4></summary>
+            <summary><h4><span class="step">1</span> {localNode || 'Questo nodo'} si collega a {selected.Call} <small>(facoltativo)</small></h4></summary>
             <p class="hint">Usa questa sezione per collegarti tu al nodo del partner (ad esempio per ricevere i suoi spot).</p>
             <p class="observed-state" role="status">
               <span class="led" data-tone={inboundTestWaiting ? 'amber' : connectionTone(selected.Connection)} aria-hidden="true"></span>
@@ -738,7 +738,7 @@
           </article>
 
           <article class="card inbound">
-            <h4><span class="step">2</span> Lui si collega a te: {selected.Call}</h4>
+            <h4><span class="step">2</span> {selected.Call} si collega a {localNode || 'questo nodo'}</h4>
             <p class="hint">Serve solo se il partner deve collegarsi lui al tuo server. Gli dai host, porta e una password dedicata.</p>
             <p class="observed-state" role="status">
               <span class="led" data-tone={inbound.tone} aria-hidden="true"></span>

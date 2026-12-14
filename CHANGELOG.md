@@ -2,6 +2,10 @@
 
 All notable changes to DXRegia (the `dxregia/` folder) are recorded here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/). The upstream engine keeps its own history in `Changes`.
 
+## 0.37.49 - 2026-12-14
+
+- Scheda partner: i titoli dei due riquadri riportano i nominativi veri, presi dal nodo registrato: «IU3WJQ-7 si collega a M0KGX-3» (sei tu a chiamare) e «M0KGX-3 si collega a IU3WJQ-7» (chiama lui). Prima c'era scritto «Collegati tu a» e «Lui si collega a te», poco chiaro per chi installa DXRegia. Tradotti in tutte le lingue.
+
 ## 0.37.48 - 2026-12-14
 
 - Pannello: «Aggiungi nodo partner» è ora una voce di menu a sé, nella famiglia Rete, accanto a «Nodi partner». Prima il modulo si apriva in fondo all'elenco e premendo «Aggiungi nodo» non ci si accorgeva che era comparso. «Nodi partner» mostra solo l'elenco e la scheda del nodo scelto; il pulsante «Aggiungi nodo» porta alla nuova pagina. Dopo il salvataggio si torna all'elenco con il nuovo nodo già aperto. «Crea scheda» da una richiesta ricevuta apre la nuova pagina già compilata.

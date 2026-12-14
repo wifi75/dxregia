@@ -3,6 +3,7 @@
 [Proposte numerate per le prossime versioni](docs/PROPOSTE.md)
 
 ## Prossimo passo
+- 0.37.49: titoli dei riquadri della scheda partner con i nominativi (`localNode` + `selected.Call`); svelte-check 12/19 invariato, vite build ok; non provato nel browser con login.
 - 0.37.48: «Aggiungi nodo partner» è una voce di menu separata (Rete); `Partners.svelte` ha `mode` list/new, `Auth.svelte` pagina `nuovo-partner`. Verifica: svelte-check 12/19 invariato, vite build, nessuna stringa nuova senza traduzione; non provato nel browser con il pannello.
 - 0.37.47: `publicIndex` (public_index.go) arricchisce l'HTML di `/spots` per chi non esegue JavaScript (titolo, description, blocco nascosto con Telnet e ultimi spot); test Go. Da verificare dopo l'aggiornamento: rispondere a Jim AD1C con «Fixed!» o rieseguire il test su dxcluster.info.
 - 0.37.46: password in ingresso cancellata da `readProvisioningResults` solo a conferma di DXSpider (revisione `/code-review`, un rilievo minore).
