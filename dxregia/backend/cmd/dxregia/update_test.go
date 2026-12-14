@@ -190,3 +190,32 @@ func TestDocsOnlyPreview(t *testing.T) {
 		t.Fatalf("panel: %+v %v", preview, ok)
 	}
 }
+
+func TestUntaggedHeadShowsItsRealVersion(t *testing.T) {
+	dir := t.TempDir()
+	up := &updater{
+		revisionFile: filepath.Join(dir, "revision"),
+		remote: func(context.Context) (string, map[string]string, error) {
+			return newRevision, map[string]string{oldRevision: "v1.0.0"}, nil
+		},
+		version: func(_ context.Context, head string) string {
+			if head != newRevision {
+				t.Fatalf("version asked for %s", head)
+			}
+			return "v1.0.1"
+		},
+		running: func() bool { return false },
+	}
+	if err := os.WriteFile(up.revisionFile, []byte(oldRevision+"\n"), 0644); err != nil {
+		t.Fatal(err)
+	}
+	up.refresh(context.Background(), true)
+	info := up.info()
+	if info.AvailableVersion != "v1.0.1" || info.AvailableTag != "" || info.UpToDate {
+		t.Fatalf("untagged head: %+v", info)
+	}
+	up.tags[newRevision] = "v1.0.1"
+	if got := up.info().AvailableVersion; got != "v1.0.1" {
+		t.Fatalf("tagged head gave %q", got)
+	}
+}

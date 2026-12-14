@@ -863,5 +863,6 @@ export const adminRows: string[][] = [
   ['(facoltativo)', '(optional)', '(opcional)', '(optional)', '(facultatif)', '(opcional)'],
   ['Strumenti avanzati', 'Advanced tools', 'Herramientas avanzadas', 'Erweiterte Werkzeuge', 'Outils avancés', 'Ferramentas avançadas'],
   ['In attesa che si colleghi', 'Waiting for it to connect', 'Esperando a que se conecte', 'Wartet auf Verbindung', 'En attente de connexion', 'À espera que se ligue'],
+  ['({}, in collaudo: non ancora pubblicata)', '({}, in testing: not yet published)', '({}, en pruebas: aún no publicada)', '({}, in der Testphase: noch nicht veröffentlicht)', '({}, en test : pas encore publiée)', '({}, em teste: ainda não publicada)'],
   ['Aggiungi nodo partner', 'Add partner node', 'Añadir nodo asociado', 'Partnerknoten hinzufügen', 'Ajouter un nœud partenaire', 'Adicionar nó parceiro'],
 ]

@@ -3,7 +3,7 @@
 
   type Info = {
     Installed: boolean; State: 'idle' | 'queued' | 'running' | 'success' | 'failed'
-    Current: string; Available: string; CurrentTag?: string; AvailableTag?: string; UpToDate: boolean
+    Current: string; Available: string; CurrentTag?: string; AvailableTag?: string; AvailableVersion?: string; UpToDate: boolean
     CheckedAt: number; CheckError?: string; Log?: string[]
     Preview?: { Changes: string[] | null; Restart: boolean; Files: number }
   }
@@ -98,7 +98,7 @@
     <dl class="versions">
       <div><dt>Installata</dt><dd>{#if info.CurrentTag}{info.CurrentTag} <small>({info.Current})</small>{:else}{info.Current || 'sconosciuta'}{/if}</dd></div>
       {#if !info.UpToDate}
-        <div><dt>Disponibile</dt><dd>{#if info.AvailableTag}{info.AvailableTag} <small>({info.Available})</small>{:else if info.Available}Versione non ancora rilasciata <small>({info.Available})</small>{:else}—{/if}</dd></div>
+        <div><dt>Disponibile</dt><dd>{#if info.AvailableTag}{info.AvailableTag} <small>({info.Available})</small>{:else if info.AvailableVersion}{info.AvailableVersion} <small>({info.Available}, in collaudo: non ancora pubblicata)</small>{:else if info.Available}Versione non ancora rilasciata <small>({info.Available})</small>{:else}—{/if}</dd></div>
       {/if}
     </dl>
     {#if info.CheckError}

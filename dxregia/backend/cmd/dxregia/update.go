@@ -39,17 +39,20 @@ type updateInfo struct {
 	Available    string
 	CurrentTag   string `json:",omitempty"` // nome della versione, se il commit ha un tag
 	AvailableTag string `json:",omitempty"`
-	UpToDate     bool
-	CheckedAt    int64
-	CheckError   string         `json:",omitempty"`
-	Log          []string       `json:",omitempty"`
-	Preview      *updatePreview `json:",omitempty"`
+	// Numero di versione di ciò che si installerebbe: il tag se esiste, altrimenti quello scritto nel commit (ancora in collaudo).
+	AvailableVersion string `json:",omitempty"`
+	UpToDate         bool
+	CheckedAt        int64
+	CheckError       string         `json:",omitempty"`
+	Log              []string       `json:",omitempty"`
+	Preview          *updatePreview `json:",omitempty"`
 }
 
 type updater struct {
 	revisionFile, pathUnit, requestFile, logFile string
 	remote                                       func(context.Context) (head string, tags map[string]string, err error)
 	preview                                      func(ctx context.Context, base, head string) (updatePreview, bool)
+	version                                      func(ctx context.Context, head string) string
 	running                                      func() bool
 
 	mu       sync.Mutex
@@ -59,6 +62,7 @@ type updater struct {
 	checkErr string
 	changes  *updatePreview
 	changeAt string // base+head dell'anteprima in memoria
+	headVer  string // versione scritta nel commit head, se non ha un tag
 }
 
 func newUpdater(stateDir string) *updater {
@@ -69,6 +73,7 @@ func newUpdater(stateDir string) *updater {
 		logFile:      filepath.Join(stateDir, "update.log"),
 		remote:       githubHead,
 		preview:      githubPreview,
+		version:      githubVersion,
 		running:      systemdUpdateRunning,
 	}
 }
@@ -125,6 +130,21 @@ func githubHead(ctx context.Context) (string, map[string]string, error) {
 	return head, tags, nil
 }
 
+// githubVersion legge il numero di versione scritto nel commit (web/package.json), per i commit senza tag.
+func githubVersion(ctx context.Context, head string) string {
+	data, err := githubGet(ctx, "/contents/dxregia/web/package.json?ref="+head, "application/vnd.github.raw+json")
+	if err != nil {
+		return ""
+	}
+	var pkg struct {
+		Version string `json:"version"`
+	}
+	if json.Unmarshal(data, &pkg) != nil || !regexp.MustCompile(`^\d+\.\d+\.\d+$`).MatchString(pkg.Version) {
+		return ""
+	}
+	return "v" + pkg.Version
+}
+
 func systemdUpdateRunning() bool {
 	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
 	defer cancel()
@@ -150,6 +170,10 @@ func (u *updater) refresh(ctx context.Context, force bool) {
 		return
 	}
 	u.head, u.tags, u.checkErr = head, tags, ""
+	u.headVer = ""
+	if tags[head] == "" && u.version != nil {
+		u.headVer = u.version(ctx, head)
+	}
 	if base := u.installedRevision(); u.preview != nil && base != "" && base != head {
 		if key := base + head; key != u.changeAt {
 			u.changeAt, u.changes = key, nil
@@ -228,7 +252,7 @@ func updateState(running, queued bool, log []string) string {
 
 func (u *updater) info() updateInfo {
 	u.mu.Lock()
-	head, tags, checked, checkErr, changes := u.head, u.tags, u.checked, u.checkErr, u.changes
+	head, tags, checked, checkErr, changes, headVer := u.head, u.tags, u.checked, u.checkErr, u.changes, u.headVer
 	u.mu.Unlock()
 	_, unitErr := os.Stat(u.pathUnit)
 	_, requestErr := os.Stat(u.requestFile)
@@ -241,9 +265,15 @@ func (u *updater) info() updateInfo {
 		Available:    shortRevision(head),
 		CurrentTag:   tags[current],
 		AvailableTag: tags[head],
-		UpToDate:     current != "" && head != "" && current == head,
-		CheckError:   checkErr,
-		Log:          log,
+		AvailableVersion: func() string {
+			if tags[head] != "" {
+				return tags[head]
+			}
+			return headVer
+		}(),
+		UpToDate:   current != "" && head != "" && current == head,
+		CheckError: checkErr,
+		Log:        log,
 	}
 	// Un commit senza nome di versione che cambia solo la documentazione non è un aggiornamento da proporre:
 	// arriverà con la prossima versione rilasciata.
