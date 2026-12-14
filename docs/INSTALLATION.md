@@ -75,7 +75,7 @@ After signing in, open Node → Configuration (Nodo → Configurazione) and fill
 
 - **Telnet and firewall.** Make sure the Telnet port is open in your firewall. To be reachable from the Internet, forward it on your router to the server. Options are in Node → Telnet options (Opzioni Telnet).
 - **Mail server.** Management → Mail server (Gestione → Server di posta). Pick a preset (Gmail, Aruba, Office 365) or type server and port, encryption, sender address, user and password, then Save and press Send test (Invia prova). The password stays on the server in a private file. With Gmail you need an app password. Mail is used for notices to you and for the instructions sent to partners.
-- **Partner nodes.** Links → Partner nodes → Add node (Collegamenti → Nodi partner → Aggiungi nodo): callsign, host, port, and the remote password if the other node asks for one. Press Save and connect (Salva e connetti). Tick the retry box to reconnect automatically after a drop.
+- **Partner nodes.** Network → Add partner node (Rete → Aggiungi nodo partner): callsign, host, port, and the remote password if the other node asks for one. Press Save and connect (Salva e connetti). Tick the retry box to reconnect automatically after a drop.
 - **Backups.** See section 9.
 - **Language, theme and sound.** The icons at the top right of the public pages.
 

@@ -75,7 +75,7 @@ Depois de entrar, abra Nó → Configuração (Nodo → Configurazione) e preenc
 
 - **Telnet e firewall.** Confirme que a porta Telnet está aberta na firewall. Para ser acessível pela Internet, redirecione-a no router para o servidor. As opções estão em Nó → Opções Telnet (Opzioni Telnet).
 - **Servidor de correio.** Gestão → Servidor de correio (Gestione → Server di posta). Escolha uma predefinição (Gmail, Aruba, Office 365) ou escreva servidor e porta, cifragem, remetente, utilizador e palavra-passe, grave e carregue em Enviar teste (Invia prova). A palavra-passe fica no servidor num ficheiro privado. Com o Gmail precisa de uma palavra-passe de aplicação. O correio serve para os avisos que recebe e para as instruções enviadas aos parceiros.
-- **Nós parceiros.** Ligações → Nós parceiros → Adicionar nó (Collegamenti → Nodi partner → Aggiungi nodo): indicativo, host, porta e, se o outro nó a pedir, a palavra-passe remota. Carregue em Guardar e ligar (Salva e connetti). Marque a caixa de nova tentativa para religar sozinho depois de uma queda.
+- **Nós parceiros.** Rede → Adicionar nó parceiro (Rete → Aggiungi nodo partner): indicativo, host, porta e, se o outro nó a pedir, a palavra-passe remota. Carregue em Guardar e ligar (Salva e connetti). Marque a caixa de nova tentativa para religar sozinho depois de uma queda.
 - **Cópias de segurança.** Veja a secção 9.
 - **Idioma, tema e som.** Os ícones no canto superior direito das páginas públicas.
 

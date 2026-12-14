@@ -75,7 +75,7 @@ Après la connexion, ouvrez Nœud → Configuration (Nodo → Configurazione) et
 
 - **Telnet et pare-feu.** Vérifiez que le port Telnet est ouvert dans le pare-feu. Pour être joignable depuis Internet, redirigez-le sur le routeur vers le serveur. Les options sont dans Nœud → Options Telnet (Opzioni Telnet).
 - **Serveur de messagerie.** Gestion → Serveur de messagerie (Gestione → Server di posta). Choisissez un préréglage (Gmail, Aruba, Office 365) ou saisissez serveur et port, chiffrement, adresse d'expéditeur, utilisateur et mot de passe, enregistrez puis appuyez sur Envoyer un test (Invia prova). Le mot de passe reste sur le serveur dans un fichier privé. Avec Gmail il faut un mot de passe d'application. La messagerie sert aux avis qui vous sont destinés et aux instructions envoyées aux partenaires.
-- **Nœuds partenaires.** Liaisons → Nœuds partenaires → Ajouter un nœud (Collegamenti → Nodi partner → Aggiungi nodo) : indicatif, hôte, port et, si l'autre nœud en demande un, le mot de passe distant. Appuyez sur Enregistrer et connecter (Salva e connetti). Cochez la case de nouvelle tentative pour se reconnecter seul après une coupure.
+- **Nœuds partenaires.** Réseau → Ajouter un nœud partenaire (Rete → Aggiungi nodo partner) : indicatif, hôte, port et, si l'autre nœud en demande un, le mot de passe distant. Appuyez sur Enregistrer et connecter (Salva e connetti). Cochez la case de nouvelle tentative pour se reconnecter seul après une coupure.
 - **Sauvegardes.** Voir la section 9.
 - **Langue, thème et son.** Les icônes en haut à droite des pages publiques.
 

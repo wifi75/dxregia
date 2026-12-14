@@ -75,7 +75,7 @@ Danach verlangt jede Anmeldung Benutzer, Passwort und den 6-stelligen Code. Der 
 
 - **Telnet und Firewall.** Stelle sicher, dass der Telnet-Port in der Firewall offen ist. Um aus dem Internet erreichbar zu sein, leite ihn am Router an den Server weiter. Die Optionen stehen unter Knoten → Telnet-Optionen (Opzioni Telnet).
 - **Mailserver.** Verwaltung → Mailserver (Gestione → Server di posta). Wähle eine Vorlage (Gmail, Aruba, Office 365) oder gib Server und Port, Verschlüsselung, Absender, Benutzer und Passwort ein, speichere und drücke Test senden (Invia prova). Das Passwort bleibt in einer privaten Datei auf dem Server. Bei Gmail brauchst du ein App-Passwort. Die Mail dient für Hinweise an dich und für die Anleitungen an Partner.
-- **Partnerknoten.** Verbindungen → Partnerknoten → Knoten hinzufügen (Collegamenti → Nodi partner → Aggiungi nodo): Rufzeichen, Host, Port und, falls der andere Knoten eines verlangt, das Remote-Passwort. Drücke Speichern und verbinden (Salva e connetti). Setze das Häkchen für den Wiederholungsversuch, um nach einem Abbruch automatisch neu zu verbinden.
+- **Partnerknoten.** Netzwerk → Partnerknoten hinzufügen (Rete → Aggiungi nodo partner): Rufzeichen, Host, Port und, falls der andere Knoten eines verlangt, das Remote-Passwort. Drücke Speichern und verbinden (Salva e connetti). Setze das Häkchen für den Wiederholungsversuch, um nach einem Abbruch automatisch neu zu verbinden.
 - **Backups.** Siehe Abschnitt 9.
 - **Sprache, Design und Ton.** Die Symbole oben rechts auf den öffentlichen Seiten.
 

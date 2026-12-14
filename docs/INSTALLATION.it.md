@@ -75,7 +75,7 @@ Dopo l'accesso apri Nodo → Configurazione e compila: indicativo del nodo con S
 
 - **Telnet e firewall.** Verifica che la porta Telnet sia aperta nel firewall. Per essere raggiungibile da Internet, inoltrala sul router verso il server. Le opzioni sono in Nodo → Opzioni Telnet.
 - **Server di posta.** Gestione → Server di posta. Scegli un preset (Gmail, Aruba, Office 365) oppure scrivi server e porta, cifratura, indirizzo mittente, utente e password, poi Salva e premi Invia prova. La password resta sul server in un file riservato. Con Gmail serve una password per le app. La posta serve per gli avvisi a te e per le istruzioni inviate ai partner.
-- **Nodi partner.** Collegamenti → Nodi partner → Aggiungi nodo: nominativo, host, porta e, se l'altro nodo la richiede, la password remota. Premi Salva e connetti. Spunta la casella di riprova per riconnettersi da solo dopo una caduta.
+- **Nodi partner.** Rete → Aggiungi nodo partner: nominativo, host, porta e, se l'altro nodo la richiede, la password remota. Premi Salva e connetti. Spunta la casella di riprova per riconnettersi da solo dopo una caduta.
 - **Backup.** Vedi la sezione 9.
 - **Lingua, tema e suono.** Le icone in alto a destra nelle pagine pubbliche.
 
