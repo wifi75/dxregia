@@ -22,6 +22,7 @@
   import Telegram from './Telegram.svelte'
   import Effects from './Effects.svelte'
   import PartnerMailHistory from './PartnerMailHistory.svelte'
+  import PartnerHealth from './PartnerHealth.svelte'
   import NodeMessage from './NodeMessage.svelte'
   import NodeStartup from './NodeStartup.svelte'
   import NodeAccesses from './NodeAccesses.svelte'
@@ -48,7 +49,7 @@
     { label: 'Panoramica', items: [['stato', 'Stato e sessioni'], ['guida', 'Guida alla configurazione'], ['log-dxspider', 'Log DXSpider'], ['analytics', 'Analytics']] },
     { label: 'Cluster', items: [['-', 'Nodo'], ['configurazione', 'Configurazione'], ['accesso-web', 'Accesso web'], ['console', 'Console Telnet'], ['opzioni-telnet', 'Opzioni Telnet'], ['messaggio', 'Messaggio e pianificazione'], ['avvio', 'Script di avvio'], ['-', 'Filtri e blocchi'], ['hop', 'Hop e filtri'], ['liste', 'Liste di blocco']] },
     { label: 'Utenti', items: [['-', 'Collegamenti al nodo'], ['accessi', 'Accessi al nodo'], ['-', 'Registrazione dal portale'], ['utenti', 'Utenti registrati'], ['-', 'Telegram degli utenti'], ['telegram-utenti', 'Collegamento e utenti'], ['telegram-ucomandi', 'Comandi degli utenti']] },
-    { label: 'Rete', items: [['partner', 'Nodi partner'], ['nuovo-partner', 'Aggiungi nodo partner'], ['mappa', 'Mappa della rete'], ['richieste', 'Richieste ricevute'], ['email-partner', 'Storico email partner'], ['rbn', 'Reverse Beacon Network']] },
+    { label: 'Rete', items: [['partner', 'Nodi partner'], ['nuovo-partner', 'Aggiungi nodo partner'], ['salute-partner', 'Salute dei partner'], ['mappa', 'Mappa della rete'], ['richieste', 'Richieste ricevute'], ['email-partner', 'Storico email partner'], ['rbn', 'Reverse Beacon Network']] },
     { label: 'Telegram sysop', items: [['telegram-config', 'Configurazione'], ['telegram-comandi', 'Gestione comandi']] },
     { label: 'Sistema', items: [['backup', 'Backup'], ['aggiornamenti', 'Aggiornamenti'], ['posta', 'Server di posta'], ['locator', 'Posizione radioamatori'], ['sicurezza', 'Sicurezza'], ['password', 'Password'], ['effetti', 'Effetti grafici']] },
   ] as const
@@ -430,6 +431,8 @@
           {:catch}
             <p role="alert">{t('rbnUnavailable')}</p>
           {/await}
+        {:else if page === 'salute-partner'}
+          <PartnerHealth />
         {:else if page === 'email-partner'}
           <PartnerMailHistory />
         {:else if page === 'mappa'}

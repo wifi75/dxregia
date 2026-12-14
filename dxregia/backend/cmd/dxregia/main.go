@@ -173,6 +173,7 @@ func main() {
 		log.Fatal(err)
 	}
 	registerAnalytics(mux, *setupRoot, auth, traffic)
+	registerPartnerHealth(mux, *setupRoot, auth)
 	registerClusterStats(mux, *setupRoot)
 	var activeTarget atomic.Value
 	activeTarget.Store(*target)

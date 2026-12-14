@@ -3,6 +3,7 @@
 [Proposte numerate per le prossime versioni](docs/PROPOSTE.md)
 
 ## Prossimo passo
+- 0.37.52: salute dei partner. `partner_health.go` registra le transizioni (ogni 5 s, dal ciclo di `registerPartners`) in `dxregia-partner-health.jsonl`; `GET /api/partner-health` (sysop) calcola uptime 7/30 giorni, cadute, interruzione più lunga; pagina `PartnerHealth.svelte` (menu Rete). Test in `partner_health_test.go`. Non provata sul server: i dati si accumulano da ora.
 - 0.37.51: `Partners.svelte` scorre alla scheda del nodo scelto (`showDetail`) e torna all'elenco alla chiusura (`closeDetail`); svelte-check 12/19, vite build ok, non provato nel browser con login.
 - 0.37.50: pagina Aggiornamenti con la versione reale del commit disponibile (`AvailableVersion`, letta da `dxregia/web/package.json` su GitHub se manca il tag); test `TestUntaggedHeadShowsItsRealVersion`; non provata sul server prima della release.
 - 0.37.49: titoli dei riquadri della scheda partner con i nominativi (`localNode` + `selected.Call`); svelte-check 12/19 invariato, vite build ok; non provato nel browser con login.

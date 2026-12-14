@@ -2,6 +2,10 @@
 
 All notable changes to DXRegia (the `dxregia/` folder) are recorded here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/). The upstream engine keeps its own history in `Changes`.
 
+## 0.37.52 - 2026-12-14
+
+- Nuova pagina **Rete → Salute dei partner**: per ogni nodo partner registrato mostra se è collegato adesso e da quanto, la percentuale di tempo collegato negli ultimi 7 e 30 giorni, le cadute, l'interruzione più lunga e l'ultima caduta, in ordine dal meno affidabile. DXRegia registra ogni cambio di stato in `local_data/dxregia-partner-health.jsonl` (90 giorni di storico). Il tempo in cui DXRegia era spento non conta. I dati partono da questo aggiornamento: le percentuali diventano affidabili col passare dei giorni.
+
 ## 0.37.51 - 2026-12-14
 
 - Nodi partner: cliccando su un nominativo la pagina scorre da sola fino ai dati del nodo, che si aprono sotto l'elenco e prima restavano fuori dallo schermo (sembrava che non si potesse modificare). «Chiudi» riporta in cima all'elenco.

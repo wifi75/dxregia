@@ -65,6 +65,10 @@ Se il partner si collega lui a te e non serve più l’accesso in ingresso, **Di
 
 DXSpider usa una sola sessione per lo stesso indicativo. **Prova ingresso ora** sospende l’uscita per cinque minuti per permettere al partner di aprire la sessione. La modalità automatica ripete la finestra ogni 30 minuti finché l’ingresso è disconnesso, anche a portale chiuso o dopo un riavvio. In **Stato del nodo** e **Nodi partner**, l’elenco in ingresso mostra soltanto le sessioni attive avviate dai partner.
 
+## Salute dei partner
+
+**Rete → Salute dei partner** elenca i nodi registrati dal meno al più affidabile: stato attuale, percentuale di tempo collegato negli ultimi 7 e 30 giorni, cadute, interruzione più lunga e ultima caduta. DXRegia scrive ogni cambio di stato in `local_data/dxregia-partner-health.jsonl` e tiene 90 giorni. Il tempo con DXRegia spento non si conta; i dati partono dall'aggiornamento alla 0.37.52, quindi le percentuali sono affidabili solo dopo qualche giorno. Il file fa parte dei dati locali: non va nel repository.
+
 ## Aggiornamenti: cosa mostra «Disponibile»
 
 La pagina **Aggiornamenti** confronta il codice installato con l'ultimo commit del ramo principale su GitHub. «Disponibile» riporta il nome della versione se il commit ha un tag (`v0.37.51`). Se il tag non c'è ancora, perché il test di installazione Linux è in corso, riporta il numero scritto nel commit seguito da «in collaudo: non ancora pubblicata». Conviene premere «Aggiorna ora» quando il nome è quello di una release. I commit di sola documentazione senza tag non vengono proposti come aggiornamento.

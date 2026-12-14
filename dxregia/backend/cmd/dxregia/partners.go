@@ -122,6 +122,7 @@ func registerPartners(ctx context.Context, mux *http.ServeMux, root string, auth
 						processPartnerMail(root, m, snapshot)
 					}
 					processPartnerAlerts(root, snapshot, time.Now().UTC())
+					recordPartnerHealth(root, snapshot, healthPartners(root), time.Now())
 					processPartnerNotices(root, time.Now().UTC())
 					processDailySummary(root, snapshot, time.Now().UTC())
 				}
@@ -996,4 +997,13 @@ func savePartners(path string, partners map[string]partner) error {
 
 func publicMailAcceptedPath(root, call string) string {
 	return filepath.Join(root, "local_data", "dxregia-partners", call+".public-mail-accepted.json")
+}
+
+// healthPartners legge l'elenco dei partner registrati per il registro della salute.
+func healthPartners(root string) map[string]partner {
+	partners := map[string]partner{}
+	if data, err := os.ReadFile(filepath.Join(root, ".dxregia-partners.json")); err == nil {
+		_ = json.Unmarshal(data, &partners)
+	}
+	return partners
 }
