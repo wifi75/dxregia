@@ -5,7 +5,9 @@
   import { lang } from './i18n.svelte'
 
   import type { ContactRequest } from './ContactRequests.svelte'
-  let { draft }: { draft?: ContactRequest } = $props()
+  // mode 'list': elenco dei nodi con la scheda del nodo scelto. mode 'new': solo il modulo per aggiungere un nodo.
+  let { draft, mode = 'list', focusCall, onNew, onCreated, onCancel }: { draft?: ContactRequest; mode?: 'list' | 'new'; focusCall?: string; onNew?: () => void; onCreated?: (call: string) => void; onCancel?: () => void } = $props()
+  const creating = $derived(mode === 'new')
 
   type Details = { Call: string; Name: string; Contact: string; Email: string; Host: string; Port?: number; Lang?: string; Person?: string }
   type Partner = Details & { DXCC?: number; RegisteredAt: string; FirstConnectedAt: string | null; FirstInboundAt?: string | null; Provisioning?: string; Connection?: string; MailStatus?: string; MailRetryAt?: string; IPMailStatus?: string; OutgoingReady?: boolean; CanResetCCInbound?: boolean; CanSetInboundIP?: boolean; InboundIP?: string; InboundTestUntil?: string; InboundAutoNext?: string; PublicMailAcceptedAt?: string; Reconnect?: string; LastConnectAttempt?: string; RetryEligibleAt?: string; CanResend?: boolean; RenameBlocked?: string; Locked?: boolean; CanUnlock?: boolean; BadListed?: boolean; Direction?: string; Notes: { Text: string; At: string }[] | null }
@@ -55,7 +57,12 @@
     void fetch('/api/node-settings', { cache: 'no-store' }).then(async response => {
       if (response.status === 200) localNode = (await response.json()).node || ''
     }).catch(() => {})
-    void refreshProvisioning().finally(() => { busy = false })
+    if (mode === 'new') open()
+    void refreshProvisioning().finally(() => {
+      busy = false
+      const wanted = partners.find(partner => partner.Call === focusCall)
+      if (mode === 'list' && wanted) open(wanted)
+    })
     const timer = setInterval(() => {
       if (!enabling && !busy) void refreshProvisioning()
     }, 5000)
@@ -553,6 +560,10 @@
       }
       const saved: Partner = await response.json()
       partners = [...partners.filter(partner => partner.Call !== saved.Call), saved]
+      if (creating) {
+        onCreated?.(saved.Call)
+        return
+      }
       open(saved)
       if (password) {
         remoteAuth = 'password'
@@ -569,13 +580,13 @@
 
 <section class="glass-panel" aria-labelledby="partners-title">
   <div class="toolbar">
-    <h2 id="partners-title">Nodi partner</h2>
-    <button type="button" onclick={() => open()} disabled={busy || enabling}>Aggiungi nodo</button>
+    <h2 id="partners-title">{creating ? 'Aggiungi nodo partner' : 'Nodi partner'}</h2>
+    {#if !creating}<button type="button" onclick={() => onNew?.()} disabled={busy || enabling}>Aggiungi nodo</button>{/if}
   </div>
   {#if error}<p id="partner-feedback" class="feedback bad" role="alert">{error}</p>{/if}
   {#if message}<p id="partner-feedback" class="feedback good" role="status">{message}</p>{/if}
   {#if statusError}<p role="status">{statusError}</p>{/if}
-  {#if partners.length}
+  {#if !creating && partners.length}
     <div class="actions partner-filters" role="group" aria-label="Mostra nodi partner">
       <button type="button" class:secondary={onlyInbound} aria-pressed={!onlyInbound} onclick={() => onlyInbound = false}>Tutti i nodi</button>
       <button type="button" class:secondary={!onlyInbound} aria-pressed={onlyInbound} onclick={() => onlyInbound = true}>Nodi collegati in ingresso <span>({statusError ? '—' : inboundPartners.length})</span></button>
@@ -617,7 +628,7 @@
         </table>
       </div>
     {/if}
-  {:else if !busy && !error && !statusError}
+  {:else if !creating && !busy && !error && !statusError}
     <p>Nessun nodo partner registrato.</p>
   {/if}
 
@@ -642,7 +653,7 @@
         {/if}
         <div class="head-actions">
           {#if selected}<button class="danger" type="button" disabled={enabling || busy} onclick={removePartner}>Elimina nodo</button>{/if}
-          <button class="secondary" type="button" onclick={() => { editing = false; selected = undefined }}>Chiudi</button>
+          <button class="secondary" type="button" onclick={() => { if (creating) { onCancel?.(); return } editing = false; selected = undefined }}>{creating ? 'Annulla' : 'Chiudi'}</button>
         </div>
       </header>
 

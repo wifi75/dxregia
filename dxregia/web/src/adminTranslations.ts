@@ -862,4 +862,5 @@ export const adminRows: string[][] = [
   ['Lui si collega a te: {}', 'He connects to you: {}', 'Él se conecta a ti: {}', 'Er verbindet sich mit dir: {}', 'Il se connecte à vous : {}', 'Ele liga-se a si: {}'],
   ['Strumenti avanzati', 'Advanced tools', 'Herramientas avanzadas', 'Erweiterte Werkzeuge', 'Outils avancés', 'Ferramentas avançadas'],
   ['In attesa che si colleghi', 'Waiting for it to connect', 'Esperando a que se conecte', 'Wartet auf Verbindung', 'En attente de connexion', 'À espera que se ligue'],
+  ['Aggiungi nodo partner', 'Add partner node', 'Añadir nodo asociado', 'Partnerknoten hinzufügen', 'Ajouter un nœud partenaire', 'Adicionar nó parceiro'],
 ]

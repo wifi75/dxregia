@@ -34,6 +34,11 @@
   import ContactRequests from './ContactRequests.svelte'
   import type { ContactRequest } from './ContactRequests.svelte'
   let draft = $state<ContactRequest>()
+  let focusPartner = $state<string>()
+  function goPage(next: Page) {
+    if (location.hash !== '#' + next) location.hash = next
+    page = next
+  }
 
   type Session = { signedIn: boolean; mustChange: boolean; mustVerify?: boolean; enrollmentKey?: string; recoveryCodes?: string[] }
   let session = $state<Session>()
@@ -43,7 +48,7 @@
     { label: 'Panoramica', items: [['stato', 'Stato e sessioni'], ['guida', 'Guida alla configurazione'], ['log-dxspider', 'Log DXSpider'], ['analytics', 'Analytics']] },
     { label: 'Cluster', items: [['-', 'Nodo'], ['configurazione', 'Configurazione'], ['accesso-web', 'Accesso web'], ['console', 'Console Telnet'], ['opzioni-telnet', 'Opzioni Telnet'], ['messaggio', 'Messaggio e pianificazione'], ['avvio', 'Script di avvio'], ['-', 'Filtri e blocchi'], ['hop', 'Hop e filtri'], ['liste', 'Liste di blocco']] },
     { label: 'Utenti', items: [['-', 'Collegamenti al nodo'], ['accessi', 'Accessi al nodo'], ['-', 'Registrazione dal portale'], ['utenti', 'Utenti registrati'], ['-', 'Telegram degli utenti'], ['telegram-utenti', 'Collegamento e utenti'], ['telegram-ucomandi', 'Comandi degli utenti']] },
-    { label: 'Rete', items: [['partner', 'Nodi partner'], ['mappa', 'Mappa della rete'], ['richieste', 'Richieste ricevute'], ['email-partner', 'Storico email partner'], ['rbn', 'Reverse Beacon Network']] },
+    { label: 'Rete', items: [['partner', 'Nodi partner'], ['nuovo-partner', 'Aggiungi nodo partner'], ['mappa', 'Mappa della rete'], ['richieste', 'Richieste ricevute'], ['email-partner', 'Storico email partner'], ['rbn', 'Reverse Beacon Network']] },
     { label: 'Telegram sysop', items: [['telegram-config', 'Configurazione'], ['telegram-comandi', 'Gestione comandi']] },
     { label: 'Sistema', items: [['backup', 'Backup'], ['aggiornamenti', 'Aggiornamenti'], ['posta', 'Server di posta'], ['locator', 'Posizione radioamatori'], ['sicurezza', 'Sicurezza'], ['password', 'Password'], ['effetti', 'Effetti grafici']] },
   ] as const
@@ -414,7 +419,9 @@
         {:else if page === 'log-dxspider'}
           <MojoLog />
         {:else if page === 'partner'}
-          <Partners {draft} />
+          <Partners mode="list" focusCall={focusPartner} onNew={() => goPage('nuovo-partner')} />
+        {:else if page === 'nuovo-partner'}
+          <Partners mode="new" {draft} onCancel={() => goPage('partner')} onCreated={call => { focusPartner = call; draft = undefined; goPage('partner') }} />
         {:else if page === 'rbn'}
           {#await import('./ReverseBeacon.svelte')}
             <p role="status">{t('loading')}</p>
@@ -430,8 +437,7 @@
         {:else if page === 'richieste'}
           <ContactRequests onDraft={request => {
             draft = { ...request }
-            location.hash = 'partner'
-            page = 'partner'
+            goPage('nuovo-partner')
           }} />
         {:else if page === 'analytics'}
           <Analytics />
