@@ -61,13 +61,23 @@
     void refreshProvisioning().finally(() => {
       busy = false
       const wanted = partners.find(partner => partner.Call === focusCall)
-      if (mode === 'list' && wanted) open(wanted)
+      if (mode === 'list' && wanted) { open(wanted); showDetail() }
     })
     const timer = setInterval(() => {
       if (!enabling && !busy) void refreshProvisioning()
     }, 5000)
     return () => clearInterval(timer)
   })
+
+  // La scheda si apre sotto l'elenco: la pagina scorre da sola fino a lei, e torna all'elenco quando si chiude.
+  function showDetail() {
+    requestAnimationFrame(() => document.getElementById('partner-draft')?.scrollIntoView({ behavior: 'smooth', block: 'start' }))
+  }
+  function closeDetail() {
+    editing = false
+    selected = undefined
+    requestAnimationFrame(() => document.getElementById('partners-title')?.scrollIntoView({ behavior: 'smooth', block: 'start' }))
+  }
 
   function open(partner?: Partner) {
     peerPassword = ''
@@ -606,7 +616,7 @@
               {@const waiting = !statusError && !partner.Locked && partner.Connection !== 'Attivo' && !partner.FirstConnectedAt && (partner.Provisioning === 'Abilitato in Mojo' || Boolean(partner.InboundTestUntil))}
               {@const state = statusError ? 'Stato non aggiornato' : partner.Locked ? 'Nodo bloccato in DXSpider' : waiting ? 'In attesa che si colleghi' : connectionLabel(partner.Connection)}
               <tr class:current={selected?.Call === partner.Call}>
-                <td><button class="call" type="button" onclick={() => open(partner)} disabled={busy || enabling}>{partner.Call}</button></td>
+                <td><button class="call" type="button" onclick={() => { open(partner); showDetail() }} disabled={busy || enabling}>{partner.Call}</button></td>
                 <td><span class="partner-country">
                   {#if flag}<img src={'/flags/' + flag + '.svg'} alt="" width="22" height="16" loading="lazy" />{/if}
                   <span>{country}</span>
@@ -653,7 +663,7 @@
         {/if}
         <div class="head-actions">
           {#if selected}<button class="danger" type="button" disabled={enabling || busy} onclick={removePartner}>Elimina nodo</button>{/if}
-          <button class="secondary" type="button" onclick={() => { if (creating) { onCancel?.(); return } editing = false; selected = undefined }}>{creating ? 'Annulla' : 'Chiudi'}</button>
+          <button class="secondary" type="button" onclick={() => { if (creating) { onCancel?.(); return } closeDetail() }}>{creating ? 'Annulla' : 'Chiudi'}</button>
         </div>
       </header>
 
