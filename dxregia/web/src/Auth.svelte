@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { onMount } from 'svelte'
+  import { onMount, untrack } from 'svelte'
   import { version as dxregiaVersion } from '../package.json'
   import { t } from './i18n.svelte'
   import type { Snippet } from 'svelte'
@@ -46,26 +46,60 @@
   let { onSaved, nodeStatus, phone }: { onSaved: () => void; nodeStatus: Snippet; phone?: Snippet } = $props()
   // Famiglie del menu. Una riga ['-', 'Titolo'] apre una sotto-famiglia dentro la famiglia.
   const groups = [
-    { label: 'Panoramica', items: [['stato', 'Stato e sessioni'], ['guida', 'Guida alla configurazione'], ['log-dxspider', 'Log DXSpider'], ['analytics', 'Analytics']] },
-    { label: 'Cluster', items: [['-', 'Nodo'], ['configurazione', 'Configurazione'], ['accesso-web', 'Accesso web'], ['console', 'Console Telnet'], ['opzioni-telnet', 'Opzioni Telnet'], ['messaggio', 'Messaggio e pianificazione'], ['avvio', 'Script di avvio'], ['-', 'Filtri e blocchi'], ['hop', 'Hop e filtri'], ['liste', 'Liste di blocco']] },
-    { label: 'Utenti', items: [['-', 'Collegamenti al nodo'], ['accessi', 'Accessi al nodo'], ['-', 'Registrazione dal portale'], ['utenti', 'Utenti registrati'], ['-', 'Telegram degli utenti'], ['telegram-utenti', 'Collegamento e utenti'], ['telegram-ucomandi', 'Comandi degli utenti']] },
-    { label: 'Rete', items: [['partner', 'Nodi partner'], ['nuovo-partner', 'Aggiungi nodo partner'], ['salute-partner', 'Salute dei partner'], ['mappa', 'Mappa della rete'], ['richieste', 'Richieste ricevute'], ['email-partner', 'Storico email partner'], ['rbn', 'Reverse Beacon Network']] },
-    { label: 'Telegram sysop', items: [['telegram-config', 'Configurazione'], ['telegram-comandi', 'Gestione comandi']] },
-    { label: 'Sistema', items: [['backup', 'Backup'], ['aggiornamenti', 'Aggiornamenti'], ['posta', 'Server di posta'], ['locator', 'Posizione radioamatori'], ['sicurezza', 'Sicurezza'], ['password', 'Password'], ['effetti', 'Effetti grafici']] },
+    { label: 'Panoramica', items: [['stato', 'Stato e sessioni'], ['log-dxspider', 'Log DXSpider'], ['guida', 'Guida alla configurazione']] },
+    { label: 'Cluster', items: [['-', 'Nodo'], ['configurazione', 'Configurazione'], ['accesso-web', 'Accesso web'], ['console', 'Console Telnet'], ['opzioni-telnet', 'Opzioni Telnet'], ['-', 'Automazione'], ['messaggio', 'Messaggio e pianificazione'], ['avvio', 'Script di avvio'], ['-', 'Filtri e blocchi'], ['hop', 'Hop e filtri'], ['liste', 'Liste di blocco']] },
+    { label: 'Utenti', items: [['-', 'Sul nodo'], ['accessi', 'Accessi al nodo'], ['-', 'Dal portale'], ['utenti', 'Utenti registrati'], ['-', 'Telegram degli utenti'], ['telegram-utenti', 'Collegamento e utenti'], ['telegram-ucomandi', 'Comandi degli utenti']] },
+    { label: 'Rete', items: [['-', 'Partner'], ['partner', 'Nodi partner'], ['nuovo-partner', 'Aggiungi nodo partner'], ['-', 'Comunicazioni'], ['richieste', 'Richieste ricevute'], ['email-partner', 'Storico email partner']] },
+    { label: 'Statistiche', items: [['-', 'Traffico'], ['analytics', 'Analytics'], ['-', 'Partner'], ['salute-partner', 'Salute dei partner'], ['-', 'Rete'], ['mappa', 'Mappa della rete'], ['rbn', 'Reverse Beacon Network']] },
+    { label: 'Sistema', items: [['-', 'Manutenzione'], ['backup', 'Backup'], ['aggiornamenti', 'Aggiornamenti'], ['-', 'Notifiche'], ['posta', 'Server di posta'], ['telegram-config', 'Telegram: configurazione'], ['telegram-comandi', 'Telegram: gestione comandi'], ['-', 'Sicurezza e aspetto'], ['sicurezza', 'Sicurezza'], ['password', 'Password'], ['effetti', 'Effetti grafici'], ['locator', 'Posizione radioamatori']] },
   ] as const
   type Page = typeof groups[number]['items'][number][0]
   let page = $state<Page>('stato')
 
-  const groupColor: Record<string, string> = { Panoramica: '#8aa4ff', Cluster: '#4a9be0', Utenti: '#2fc58a', Rete: '#35c4c4', 'Telegram sysop': '#2aabee', Sistema: '#f0a23a' }
-  const readJson = (key: string): Record<string, boolean> => {
-    try { return JSON.parse(localStorage.getItem(key) ?? '{}') } catch { return {} }
+  const groupColor: Record<string, string> = { Panoramica: '#8aa4ff', Cluster: '#4a9be0', Utenti: '#2fc58a', Rete: '#35c4c4', Statistiche: '#b48cf2', Sistema: '#f0a23a' }
+  const icons: Record<string, string> = {
+    Panoramica: '<path d="M4 4h6v7H4zM14 4h6v4h-6zM14 12h6v8h-6zM4 15h6v5H4z"/>',
+    Cluster: '<rect x="3" y="4" width="18" height="6" rx="1.5"/><rect x="3" y="14" width="18" height="6" rx="1.5"/><path d="M7 7h.01M7 17h.01"/>',
+    Utenti: '<circle cx="9" cy="8" r="3.2"/><path d="M3.5 19c.6-3.2 2.9-5 5.5-5s4.9 1.8 5.5 5"/><circle cx="17" cy="9" r="2.4"/><path d="M16.5 14.2c2.2.1 3.7 1.6 4.1 4.3"/>',
+    Rete: '<circle cx="6" cy="12" r="2.4"/><circle cx="18" cy="6" r="2.4"/><circle cx="18" cy="18" r="2.4"/><path d="M8.2 11l7.6-4M8.2 13l7.6 4"/>',
+    Statistiche: '<path d="M5 20V11M12 20V4M19 20v-6"/>',
+    Sistema: '<path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/>',
   }
-  let collapsed = $state<Record<string, boolean>>(readJson('dxregia-menu'))
-  const isOpen = (group: typeof groups[number]) => !collapsed[group.label] || group.items.some(([id]) => id !== '-' && id === page)
-  function toggleGroup(label: string) {
-    collapsed[label] = !collapsed[label]
-    try { localStorage.setItem('dxregia-menu', JSON.stringify(collapsed)) } catch { /* solo una comodità */ }
+  const familyOf = (id: string) => groups.find(group => group.items.some(([item]) => item === id))?.label
+  const flatItems: [string, string][] = groups.flatMap(group => group.items.map(([id, label]) => [id as string, label as string] as [string, string]))
+  const labelOf = (id: string) => flatItems.find(([item]) => item === id)?.[1] ?? id
+  // Famiglia mostrata nel pannello: segue la pagina aperta, ma si può sfogliare senza cambiare pagina.
+  let railGroup = $state<string>()
+  $effect(() => {
+    const family = familyOf(page)
+    if (family) railGroup = family
+  })
+  const panelGroup = $derived(groups.find(group => group.label === railGroup) ?? groups[0])
+  const readStored = <T,>(key: string, fallback: T): T => {
+    try { return JSON.parse(localStorage.getItem(key) ?? '') as T } catch { return fallback }
   }
+  const store = (key: string, value: unknown) => {
+    try { localStorage.setItem(key, JSON.stringify(value)) } catch { /* solo una comodità */ }
+  }
+  // «Più usati»: le tre pagine aperte più spesso; all'inizio, finché non ci sono dati, le più comuni.
+  let usage = $state<Record<string, number>>(readStored('dxregia-menu-usage', {}))
+  $effect(() => {
+    const id = page
+    untrack(() => {
+      usage[id] = (usage[id] ?? 0) + 1
+      store('dxregia-menu-usage', usage)
+    })
+  })
+  const quick = $derived.by(() => {
+    const known = new Set(groups.flatMap(group => group.items.map(([id]) => id as string)).filter(id => id !== '-'))
+    const out: string[] = []
+    const byUse = Object.keys(usage).filter(id => known.has(id)).sort((a, b) => usage[b] - usage[a])
+    for (const id of [...byUse, 'stato', 'partner', 'salute-partner']) {
+      if (out.length >= 3) break
+      if (known.has(id) && !out.includes(id)) out.push(id)
+    }
+    return out
+  })
 
   // Segnali del menu: partner collegati, richieste non lette, stato del nodo.
   let partnersUp = $state(0)
@@ -357,22 +391,36 @@
           <p class="sidebar-title">Amministrazione</p>
           <p class="sidebar-version">DXRegia v{dxregiaVersion}{#if __DXREGIA_REVISION__} · <code>{__DXREGIA_REVISION__}</code>{/if}</p>
         </div>
-        <nav id="admin-nav" aria-label="Amministrazione DXRegia">
-          {#each groups as group (group.label)}
-            <div class="nav-group" style:--c={groupColor[group.label]}>
-              <button class="group-head" type="button" aria-expanded={isOpen(group)} onclick={() => toggleGroup(group.label)}>
-                <span class="chev" class:open={isOpen(group)} aria-hidden="true"></span>
-                <span class="dot" aria-hidden="true"></span>{group.label}
-                {#if group.label === 'Rete' && unread}<span class="count" title="Richieste non lette">{unread}</span>{/if}
+        <div class="side-nav">
+          <div class="rail" role="group" aria-label="Famiglie del menu">
+            {#each groups as group (group.label)}
+              <button type="button" class="rail-btn" class:on={panelGroup.label === group.label} class:here={familyOf(page) === group.label}
+                aria-label={group.label} aria-pressed={panelGroup.label === group.label} title={group.label}
+                style:--c={groupColor[group.label]} onclick={() => { railGroup = group.label }}>
+                <svg viewBox="0 0 24 24" aria-hidden="true">{@html icons[group.label]}</svg>
+                {#if group.label === 'Rete' && unread}<span class="rail-count">{unread}</span>{/if}
               </button>
-              {#if isOpen(group)}
-                <ul>
-                  {#each group.items as [id, label]}
-                    {#if id === '-'}
-                      <li class="sub" role="presentation">{label}</li>
-                    {:else}
-                    <li><a href={'#' + id} aria-current={page === id ? 'page' : undefined}
-                      onclick={(event) => selectPage(event, id)}>
+            {/each}
+          </div>
+          <nav id="admin-nav" aria-label="Amministrazione DXRegia">
+            <div class="quick-box">
+              <p class="panel-title">Più usati</p>
+              <ul>
+                {#each quick as id (id)}
+                  <li class="row" style:--c={groupColor[familyOf(id) ?? '']}>
+                    <a href={'#' + id} aria-current={page === id ? 'page' : undefined} onclick={(event) => selectPage(event, id as Page)}>{labelOf(id)}</a>
+                  </li>
+                {/each}
+              </ul>
+            </div>
+            <p class="panel-title" style:--c={groupColor[panelGroup.label]}>{panelGroup.label}</p>
+            <ul style:--c={groupColor[panelGroup.label]}>
+              {#each panelGroup.items as [id, label]}
+                {#if id === '-'}
+                  <li class="sub" role="presentation">{label}</li>
+                {:else}
+                  <li class="row">
+                    <a href={'#' + id} aria-current={page === id ? 'page' : undefined} onclick={(event) => selectPage(event, id)}>
                       {label}
                       {#if id === 'partner' && partnersTotal}
                         <span class="led" data-tone={partnersUp === partnersTotal ? 'green' : partnersUp ? 'amber' : 'red'}
@@ -380,14 +428,13 @@
                       {:else if id === 'richieste' && unread}
                         <span class="count" title="Richieste non lette">{unread}</span>
                       {/if}
-                    </a></li>
-                    {/if}
-                  {/each}
-                </ul>
-              {/if}
-            </div>
-          {/each}
-        </nav>
+                    </a>
+                  </li>
+                {/if}
+              {/each}
+            </ul>
+          </nav>
+        </div>
         <div class="side-foot">
           <p class="node"><span class="led" data-tone={listenerOk === undefined ? 'neutral' : listenerOk ? 'green' : 'red'}></span>{nodeCall || 'Nodo'} · {listenerOk === undefined ? '…' : listenerOk ? 'online' : 'offline'}</p>
           <button class="secondary" type="button" onclick={logout}>Esci</button>
@@ -566,7 +613,7 @@
   .auth-card > button { margin-top: 14px; }
   .auth-card img { display: block; margin: 10px auto; }
   .auth-card details, .auth-card > p { text-align: left; }
-  .workspace { display: grid; grid-template-columns: clamp(190px, 19vw, 264px) minmax(0, 1fr); align-items: start; gap: clamp(14px, 2vw, 28px); }
+  .workspace { display: grid; grid-template-columns: clamp(250px, 23vw, 310px) minmax(0, 1fr); align-items: start; gap: clamp(14px, 2vw, 28px); }
   .workspace-content { min-width: 0; }
   .request-alert { display: flex; align-items: center; gap: 14px; margin: 0 0 14px; padding: 14px 18px; border-radius: 14px; background: linear-gradient(90deg, #b45309, #e0a21a); color: #fff; text-decoration: none; border: 2px solid #ffd24a; box-shadow: 0 6px 20px #e0a21a66; animation: request-pulse 1.6s ease-in-out infinite; }
   .request-alert.partner { background: linear-gradient(90deg, #b91c1c, #e5484d); border-color: #ffb4b8; box-shadow: 0 6px 20px #e5484d66; }
@@ -588,17 +635,22 @@
   .sidebar-title { margin: 0; font-size: 1.02rem; color: #ffffff; font-weight: 750; letter-spacing: .02em; }
   .drawer nav { flex: 1; }
   .drawer ul { margin: 0; padding: 0; list-style: none; }
-  .nav-group { padding: 4px 4px 6px; border-radius: 10px; background: #ffffff08; }
-  .nav-group + .nav-group { margin-top: 8px; }
-  .nav-group .sub { margin: 8px 0 2px 14px; padding: 0 .65rem; color: #8fa8bf; font-size: .68rem; font-weight: 700; letter-spacing: .09em; text-transform: uppercase; }
-  .group-head { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 34px; padding: 4px 8px; border: 0; border-radius: 6px; background: none; box-shadow: none; color: var(--c); font: inherit; font-size: .78rem; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; cursor: pointer; text-align: left; }
-  .group-head:hover { background: #ffffff12; }
-  .chev { width: 7px; height: 7px; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: rotate(-45deg); transition: transform .15s; }
-  .chev.open { transform: rotate(45deg); }
-  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--c); }
-  .nav-group a { display: flex; align-items: center; gap: 8px; min-height: 38px; margin: 1px 0 1px 14px; padding: .4rem .65rem; text-decoration: none; color: #c9d9e8; border-inline-start: 2px solid #ffffff1f; border-radius: 0 7px 7px 0; }
-  .nav-group a:hover { background: #ffffff12; color: #ffffff; }
-  .nav-group a[aria-current=page] { border-inline-start-color: var(--c); background: color-mix(in srgb, var(--c) 24%, transparent); color: #ffffff; font-weight: 700; }
+  .side-nav { display: flex; gap: 8px; flex: 1; min-height: 0; }
+  .rail { display: flex; flex-direction: column; gap: 4px; flex: 0 0 42px; padding-right: 8px; border-right: 1px solid #ffffff1f; }
+  .rail-btn { position: relative; display: grid; place-items: center; width: 40px; height: 40px; min-height: 40px; padding: 0; border: 0; border-radius: 10px; background: none; box-shadow: none; color: #9fb6cb; cursor: pointer; }
+  .rail-btn svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  .rail-btn:hover { background: #ffffff14; color: #fff; }
+  .rail-btn.on { background: color-mix(in srgb, var(--c) 28%, transparent); color: #fff; box-shadow: inset 3px 0 0 var(--c); }
+  .rail-btn.here:not(.on)::after { content: ''; position: absolute; right: 6px; bottom: 6px; width: 6px; height: 6px; border-radius: 50%; background: var(--c); }
+  .rail-count { position: absolute; top: 1px; right: 1px; min-width: 16px; padding: 0 4px; border-radius: 8px; background: #f0a23a; color: #412402; font-size: .68rem; font-weight: 700; line-height: 16px; text-align: center; }
+  #admin-nav { flex: 1; min-width: 0; }
+  .panel-title { margin: 2px 8px 6px; color: var(--c, #9fc2e0); font-size: .72rem; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; }
+  .quick-box { margin-bottom: 10px; padding-bottom: 8px; border-bottom: 1px solid #ffffff1f; }
+  .sub { margin: 10px 8px 2px; color: #8fa8bf; font-size: .66rem; font-weight: 700; letter-spacing: .09em; text-transform: uppercase; }
+  .row { display: flex; align-items: center; }
+  .row a { display: flex; flex: 1; align-items: center; gap: 8px; min-width: 0; min-height: 36px; padding: .35rem .6rem; border-radius: 8px; color: #c9d9e8; text-decoration: none; }
+  .row a:hover { background: #ffffff12; color: #fff; }
+  .row a[aria-current=page] { background: color-mix(in srgb, var(--c) 26%, transparent); color: #fff; font-weight: 700; }
   .led { display: inline-block; width: 9px; height: 9px; margin-left: auto; border-radius: 50%; background: #708391; flex: 0 0 9px; }
   .led[data-tone=green] { background: #4be0a0; box-shadow: 0 0 8px #4be0a099; }
   .led[data-tone=amber] { background: #f0a23a; box-shadow: 0 0 8px #f0a23a99; }
@@ -630,8 +682,6 @@
     .drawer { position: fixed; top: 0; bottom: 0; left: 0; z-index: 201; display: flex; flex-direction: column; width: min(86vw, 340px); padding: 16px 12px; overflow-y: auto; overscroll-behavior: contain; background: #0f2438; box-shadow: 8px 0 28px #0b1a2a80; transform: translateX(-105%); visibility: hidden; transition: transform .2s ease, visibility 0s linear .2s; }
     .drawer.open { transform: none; visibility: visible; transition: transform .2s ease; }
     .drawer-backdrop.open { display: block; position: fixed; inset: 0; z-index: 200; width: 100%; min-height: 0; margin: 0; padding: 0; border: 0; border-radius: 0; background: #0b1a2a99; box-shadow: none; }
-    .nav-group a { min-height: 44px; }
-    .group-head { min-height: 44px; }
   }
   h2 { margin: 0 0 12px; font-size: 1.15rem; }
   label { display: grid; max-width: 330px; gap: 5px; font-weight: 600; }
