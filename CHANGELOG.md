@@ -2,6 +2,10 @@
 
 All notable changes to DXRegia (the `dxregia/` folder) are recorded here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/). The upstream engine keeps its own history in `Changes`.
 
+## 0.37.64 - 2026-12-15
+
+- Modulo «Gestisco un nodo»: anche i titoli delle due scelte mostrano gli indicativi appena chi compila scrive il suo nodo («N2WQ-1 si collega a IU3WJQ-7» / «IU3WJQ-7 si collega a N2WQ-1»).
+
 ## 0.37.63 - 2026-12-15
 
 - Modulo «Gestisco un nodo»: le due scelte hanno ora un titolo corto («Mi collego io» / «Mi collegate voi») e sotto una riga che spiega cosa succede con il nome del nodo, in sei lingue. Appena chi compila scrive l'indicativo del suo nodo, le spiegazioni lo mostrano (per esempio «N2WQ-1 chiama IU3WJQ-7»).

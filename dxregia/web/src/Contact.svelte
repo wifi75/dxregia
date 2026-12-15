@@ -194,8 +194,8 @@
           <p class="hint">{t('nodeHelp')}</p>
           <fieldset class="mode">
             <legend>{t('fModeTitle')}</legend>
-            <label class="check"><input type="radio" name="mode" value="in" bind:group={mode} required /> <span><strong>{t('fModeIn')}</strong><br /><small>{callOk ? t('fModeInHintCall', { node: node || t('fOurNode'), call: call.trim().toUpperCase() }) : t('fModeInHint', { node: node || t('fOurNode') })}</small></span></label>
-            <label class="check"><input type="radio" name="mode" value="out" bind:group={mode} /> <span><strong>{t('fModeOut')}</strong><br /><small>{callOk ? t('fModeOutHintCall', { node: node || t('fOurNode'), call: call.trim().toUpperCase() }) : t('fModeOutHint', { node: node || t('fOurNode') })}</small></span></label>
+            <label class="check"><input type="radio" name="mode" value="in" bind:group={mode} required /> <span><strong>{callOk ? t('fModeInCall', { node: node || t('fOurNode'), call: call.trim().toUpperCase() }) : t('fModeIn')}</strong><br /><small>{callOk ? t('fModeInHintCall', { node: node || t('fOurNode'), call: call.trim().toUpperCase() }) : t('fModeInHint', { node: node || t('fOurNode') })}</small></span></label>
+            <label class="check"><input type="radio" name="mode" value="out" bind:group={mode} /> <span><strong>{callOk ? t('fModeOutCall', { node: node || t('fOurNode'), call: call.trim().toUpperCase() }) : t('fModeOut')}</strong><br /><small>{callOk ? t('fModeOutHintCall', { node: node || t('fOurNode'), call: call.trim().toUpperCase() }) : t('fModeOutHint', { node: node || t('fOurNode') })}</small></span></label>
           </fieldset>
           {#if mode === 'out'}
             <div class="grid two">
