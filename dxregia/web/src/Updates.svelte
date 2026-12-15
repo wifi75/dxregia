@@ -1,5 +1,6 @@
 <script lang="ts">
   import { onMount } from 'svelte'
+  let { version = '' }: { version?: string } = $props()
 
   type Info = {
     Installed: boolean; State: 'idle' | 'queued' | 'running' | 'success' | 'failed'
@@ -96,9 +97,9 @@
     <p role="status">Controllo in corso…</p>
   {:else}
     <dl class="versions">
-      <div><dt>Installata</dt><dd>{#if info.CurrentTag}{info.CurrentTag} <small>({info.Current})</small>{:else}{info.Current || 'sconosciuta'}{/if}</dd></div>
+      <div><dt>Installata</dt><dd>{info.CurrentTag || 'v' + version}</dd></div>
       {#if !info.UpToDate}
-        <div><dt>Disponibile</dt><dd>{#if info.AvailableTag}{info.AvailableTag} <small>({info.Available})</small>{:else if info.AvailableVersion}{info.AvailableVersion} <small>({info.Available}, in collaudo: non ancora pubblicata)</small>{:else if info.Available}Versione non ancora rilasciata <small>({info.Available})</small>{:else}—{/if}</dd></div>
+        <div><dt>Disponibile</dt><dd>{#if info.AvailableTag}{info.AvailableTag}{:else if info.AvailableVersion}{info.AvailableVersion} <small>(in collaudo: non ancora pubblicata)</small>{:else if info.Available}Versione non ancora rilasciata{:else}—{/if}</dd></div>
       {/if}
     </dl>
     {#if info.CheckError}

@@ -3,6 +3,7 @@
 [Proposte numerate per le prossime versioni](docs/PROPOSTE.md)
 
 ## Prossimo passo
+- 0.37.65: versione leggibile al posto del codice commit in Aggiornamenti e nel menu.
 - 0.37.64: titoli delle scelte del modulo con gli indicativi di chi compila e del nodo.
 - 0.37.63: testi delle due scelte del modulo resi inequivocabili (CHIAMO IO / CHIAMATE VOI).
 - 0.37.62 (aggiunte): modulo con scelta esplicita in/out, script nascosto per software non DXSpider, tentativi 0/2/10/30 min. Email di conferma senza script DXSpider per CC/AR/altro (fatto). **Aperto**: N2WQ-1/-2 non si collegano né in uscita né in ingresso.

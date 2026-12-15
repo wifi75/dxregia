@@ -389,7 +389,7 @@
         <div class="drawer" class:open={menuOpen} id="admin-drawer">
         <div class="sidebar-heading">
           <p class="sidebar-title">Amministrazione</p>
-          <p class="sidebar-version">DXRegia v{dxregiaVersion}{#if __DXREGIA_REVISION__} · <code>{__DXREGIA_REVISION__}</code>{/if}</p>
+          <p class="sidebar-version">DXRegia v{dxregiaVersion}</p>
         </div>
         <div class="side-nav">
           <div class="rail" role="group" aria-label="Famiglie del menu">
@@ -522,7 +522,7 @@
           <BackupNode />
           <BackupVerify />
         {:else if page === 'aggiornamenti'}
-          <Updates />
+          <Updates version={dxregiaVersion} />
         {:else if page === 'guida'}
           <Guide />
         {:else if page === 'sicurezza'}

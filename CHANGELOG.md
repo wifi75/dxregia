@@ -2,6 +2,10 @@
 
 All notable changes to DXRegia (the `dxregia/` folder) are recorded here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/). The upstream engine keeps its own history in `Changes`.
 
+## 0.37.65 - 2026-12-15
+
+- Aggiornamenti: «Installata» mostra il nome della versione (per esempio v0.37.64) invece del codice del commit, anche quando GitHub non è raggiungibile; sparisce il codice anche dal menu laterale e da «Disponibile».
+
 ## 0.37.64 - 2026-12-15
 
 - Modulo «Gestisco un nodo»: anche i titoli delle due scelte mostrano gli indicativi appena chi compila scrive il suo nodo («N2WQ-1 si collega a IU3WJQ-7» / «IU3WJQ-7 si collega a N2WQ-1»).
