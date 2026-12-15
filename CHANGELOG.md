@@ -2,6 +2,10 @@
 
 All notable changes to DXRegia (the `dxregia/` folder) are recorded here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/). The upstream engine keeps its own history in `Changes`.
 
+## 0.37.63 - 2026-12-15
+
+- Modulo «Gestisco un nodo»: le due scelte sono ora «CHIAMO IO: il mio nodo si collega a {nodo}» e «CHIAMATE VOI: {nodo} si collega al mio nodo (devo indicare host e porta)», in sei lingue, con il nome del nodo al posto di «vostro/mio» che si confondevano.
+
 ## 0.37.62 - 2026-12-15
 
 - **Lingua delle notifiche per il sysop**: email e messaggi Telegram destinati al sysop (nuova richiesta, partner collegato/scollegato/ripristinato, riepilogo, nuovo utente, prova della posta) escono ora nella lingua scelta in Impostazioni email → «Lingua delle notifiche» (italiano, inglese, spagnolo, tedesco, francese, portoghese; predefinito italiano). Traduzione al momento dell'invio da un dizionario con test di completezza.

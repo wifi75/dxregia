@@ -193,7 +193,7 @@
           <p class="hint">{t('nodeHelp')}</p>
           <fieldset class="mode">
             <legend>{t('fModeTitle')}</legend>
-            <label class="check"><input type="radio" name="mode" value="in" bind:group={mode} required /> {t('fModeIn')}</label>
+            <label class="check"><input type="radio" name="mode" value="in" bind:group={mode} required /> {t('fModeIn', { node: node || t('fOurNode') })}</label>
             <label class="check"><input type="radio" name="mode" value="out" bind:group={mode} /> {t('fModeOut', { node: node || t('fOurNode') })}</label>
           </fieldset>
           {#if mode === 'out'}
