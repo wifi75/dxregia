@@ -4,7 +4,7 @@ All notable changes to DXRegia (the `dxregia/` folder) are recorded here. The fo
 
 ## 0.37.63 - 2026-12-15
 
-- Modulo «Gestisco un nodo»: le due scelte sono ora «CHIAMO IO: il mio nodo si collega a {nodo}» e «CHIAMATE VOI: {nodo} si collega al mio nodo (devo indicare host e porta)», in sei lingue, con il nome del nodo al posto di «vostro/mio» che si confondevano.
+- Modulo «Gestisco un nodo»: le due scelte hanno ora un titolo corto («Mi collego io» / «Mi collegate voi») e sotto una riga che spiega cosa succede con il nome del nodo, in sei lingue.
 
 ## 0.37.62 - 2026-12-15
 

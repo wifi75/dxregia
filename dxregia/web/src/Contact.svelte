@@ -193,11 +193,10 @@
           <p class="hint">{t('nodeHelp')}</p>
           <fieldset class="mode">
             <legend>{t('fModeTitle')}</legend>
-            <label class="check"><input type="radio" name="mode" value="in" bind:group={mode} required /> {t('fModeIn', { node: node || t('fOurNode') })}</label>
-            <label class="check"><input type="radio" name="mode" value="out" bind:group={mode} /> {t('fModeOut', { node: node || t('fOurNode') })}</label>
+            <label class="check"><input type="radio" name="mode" value="in" bind:group={mode} required /> <span><strong>{t('fModeIn')}</strong><br /><small>{t('fModeInHint', { node: node || t('fOurNode') })}</small></span></label>
+            <label class="check"><input type="radio" name="mode" value="out" bind:group={mode} /> <span><strong>{t('fModeOut')}</strong><br /><small>{t('fModeOutHint', { node: node || t('fOurNode') })}</small></span></label>
           </fieldset>
           {#if mode === 'out'}
-            <p class="hint">{t('fModeOutHelp')}</p>
             <div class="grid two">
               <label>{t('fHost')} <input bind:value={host} required maxlength="253" spellcheck="false" /></label>
               <label>{t('fPort')} <input type="number" bind:value={port} required min="1" max="65535" /></label>
