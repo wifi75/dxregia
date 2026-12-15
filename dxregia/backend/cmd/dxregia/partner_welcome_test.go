@@ -46,7 +46,7 @@ func TestPublicPartnerHost(t *testing.T) {
 	}
 }
 
-func TestAutoPartnerConnectsOutOnlyWithThePasswordAndToPublicHosts(t *testing.T) {
+func TestAutoPartnerConnectsOutToPublicHostsOnly(t *testing.T) {
 	stubLookup(t, "93.184.216.34")
 	root := autoRoot(t)
 	path := filepath.Join(root, ".dxregia-partners.json")
@@ -63,8 +63,8 @@ func TestAutoPartnerConnectsOutOnlyWithThePasswordAndToPublicHosts(t *testing.T)
 		}
 	}
 	processAutoPartners(root, path, partners, true, time.Now())
-	if _, err := readReconnect(root, "F4NOP-2"); err == nil {
-		t.Error("without the node's password there are no automatic outgoing attempts: inbound first")
+	if probe, err := readReconnect(root, "F4NOP-2"); err != nil || !probe.Probe || probe.Disabled || probe.Password != "" {
+		t.Errorf("without the node's password only a few spaced attempts are planned: %+v %v", probe, err)
 	}
 	plan, err := readReconnect(root, "F4PUB-2")
 	if err != nil || plan.Disabled || plan.Password != "secret123" || plan.Host != "node.example.org" {

@@ -2,6 +2,10 @@
 
 All notable changes to DXRegia (the `dxregia/` folder) are recorded here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/). The upstream engine keeps its own history in `Changes`.
 
+## 0.37.55 - 2026-12-15
+
+- Partner dal modulo con host pubblico ma **senza la password del loro nodo**: il nodo prova a collegarsi in uscita con al massimo 4 tentativi spaziati di 30 minuti, poi sospende da solo il collegamento in uscita e resta quello in ingresso. Prima non provava mai. Mai verso indirizzi non pubblici né senza host.
+
 ## 0.37.54 - 2026-12-15
 
 - Modulo «Gestisco un nodo»: host e porta ora sono **facoltativi**. Chi li lascia vuoti si collega lui al nostro nodo (scheda con dati e script subito, come prima); chi li indica ci permette di collegarci noi a lui. Se si indica l'host serve anche la porta. Senza host il sistema usa l'indirizzo segnaposto `non-indicato.invalid`, che non viene mai chiamato. Etichette tradotte in tutte le lingue.

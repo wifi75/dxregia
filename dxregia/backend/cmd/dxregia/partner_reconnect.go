@@ -12,6 +12,11 @@ import (
 
 const reconnectDelay = 2 * time.Minute
 
+// Un partner che non ha indicato la password del suo nodo si prova con pochi tentativi spaziati: se il nodo non risponde,
+// il collegamento in uscita si sospende da solo (Disabled) e resta solo quello in ingresso. Niente tentativi continui.
+const probeDelay = 30 * time.Minute
+const probeMaxAttempts = 4
+
 type reconnectPlan struct {
 	Host          string
 	Port          int
@@ -19,6 +24,8 @@ type reconnectPlan struct {
 	LastAttempt   time.Time
 	AutoProvision bool `json:",omitempty"`
 	Disabled      bool `json:",omitempty"`
+	Probe         bool `json:",omitempty"`
+	Attempts      int  `json:",omitempty"`
 }
 
 func reconnectPath(root, call string) string {
@@ -64,7 +71,11 @@ func (p reconnectPlan) eligible(entry partner, state string, snapshot presence) 
 }
 
 func (p reconnectPlan) due(entry partner, state string, snapshot presence, now time.Time) bool {
-	return p.eligible(entry, state, snapshot) && !now.Before(p.LastAttempt.Add(reconnectDelay))
+	delay := reconnectDelay
+	if p.Probe {
+		delay = probeDelay
+	}
+	return p.eligible(entry, state, snapshot) && !now.Before(p.LastAttempt.Add(delay))
 }
 
 func reconnectPartners(root string, partners map[string]partner, snapshot presence, now time.Time) {
@@ -92,6 +103,10 @@ func reconnectPartners(root string, partners map[string]partner, snapshot presen
 			continue
 		}
 		plan.LastAttempt = now
+		if plan.Probe {
+			plan.Attempts++
+			plan.Disabled = plan.Attempts >= probeMaxAttempts
+		}
 		if err := saveReconnect(root, call, plan); err != nil {
 			log.Printf("Save reconnect schedule for %s: %v", call, err)
 			continue

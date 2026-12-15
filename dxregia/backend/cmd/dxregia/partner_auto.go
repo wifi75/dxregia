@@ -222,12 +222,13 @@ func processAutoPartners(root, path string, partners map[string]partner, mailRea
 		// Il nodo è pronto in ingresso subito. Il collegamento in uscita parte da solo (e riprova, anche dopo un riavvio) solo se chi
 		// ha compilato il modulo ha indicato la password del suo nodo: altrimenti i tentativi continui verso un nodo non ancora
 		// configurato sono inutili e disturbano. Solo verso indirizzi pubblici.
-		if request.RemotePassword != "" && publicPartnerHost(details.Host) {
-			plan := reconnectPlan{Host: details.Host, Port: details.Port, Password: request.RemotePassword}
+		// Senza la password del suo nodo si fanno pochi tentativi spaziati (Probe) e poi ci si ferma. Senza host non si chiama nessuno.
+		if details.Host != noPartnerHost && publicPartnerHost(details.Host) {
+			plan := reconnectPlan{Host: details.Host, Port: details.Port, Password: request.RemotePassword, Probe: request.RemotePassword == ""}
 			if err := saveReconnect(root, details.Call, plan); err != nil {
 				log.Printf("Auto partner %s credentials: %v", details.Call, err)
 			}
-		} else if request.RemotePassword != "" {
+		} else if details.Host != noPartnerHost {
 			log.Printf("Auto partner %s: indirizzo non pubblico, nessun collegamento in uscita automatico", details.Call)
 		}
 		if err := writePartnerMail(filepath.Join(dir, details.Call+".mail.json"), job); err != nil {

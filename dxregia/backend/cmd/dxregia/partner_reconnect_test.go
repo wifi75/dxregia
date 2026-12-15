@@ -124,3 +124,21 @@ func TestAutomaticInboundWindowsRemainEnabled(t *testing.T) {
 		t.Fatalf("schedule did not continue after disconnection: %v, %v", next, err)
 	}
 }
+
+func TestProbeStopsAfterFewAttempts(t *testing.T) {
+	plan := reconnectPlan{Host: "n.example.org", Port: 7300, Probe: true}
+	now := time.Now()
+	entry := partner{partnerDetails: partnerDetails{Call: "PA4JJ-3", Host: "n.example.org", Port: 7300}, Provisioning: "Pronto in uscita"}
+	snap := presence{}
+	if !plan.due(entry, "Disconnesso", snap, now) {
+		t.Fatal("il primo tentativo deve partire")
+	}
+	plan.LastAttempt = now
+	if plan.due(entry, "Disconnesso", snap, now.Add(reconnectDelay)) || !plan.due(entry, "Disconnesso", snap, now.Add(probeDelay)) {
+		t.Fatal("i tentativi senza password sono spaziati di mezz'ora")
+	}
+	plan.Disabled = true
+	if plan.due(entry, "Disconnesso", snap, now.Add(24*time.Hour)) {
+		t.Fatal("dopo l'ultimo tentativo non si riprova")
+	}
+}
