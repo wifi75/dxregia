@@ -52,7 +52,11 @@ func (m *contactMailer) notify(config string, prefs emailPreferences, request co
 	rows := []mailRow{{"Tipo", kind, false}, {"Indicativo", request.Call, false}, {"Referente", request.Contact, false},
 		{"Email", request.Email, false}, {"Paese", request.Country, false}, {"Lingua del portale", strings.ToUpper(normalizeLang(request.Lang)), false}}
 	if request.Kind == "partner" {
-		rows = append(rows, mailRow{"Nodo", request.Name, false}, mailRow{"Host e porta", hostAndPort(request.Host, request.Port), false})
+		rows = append(rows, mailRow{"Nodo", request.Name, false}, mailRow{"Host e porta", hostAndPort(request.Host, request.Port), false},
+			mailRow{"Chi si collega a chi", partnerDirection(request.contactInput), false})
+		if !request.Auto && request.AutoSkip != "" {
+			rows = append(rows, mailRow{"Configurazione", "Non automatica: " + request.AutoSkip + ". Decidi tu.", false})
+		}
 		if request.Auto {
 			rows = append(rows, mailRow{"Configurazione", "Configurazione automatica avviata in DXRegia. Non devi fare niente: ti avviso quando il partner si collega.", false})
 		}
@@ -130,4 +134,17 @@ func hostAndPort(host string, port int) string {
 		return "non indicati: il partner si collega a noi"
 	}
 	return fmt.Sprintf("%s:%d", host, port)
+}
+
+// partnerDirection dice al sysop, a parole, chi chiama chi: è la prima cosa che vuole sapere di una richiesta di collegamento.
+// Il partner può sempre collegarsi lui al nostro nodo: l'accesso in ingresso viene abilitato in ogni caso.
+func partnerDirection(request contactInput) string {
+	switch {
+	case request.Host == noPartnerHost || strings.TrimSpace(request.Host) == "":
+		return "Si collega LUI al tuo nodo. Non ha indicato un indirizzo: tu non devi chiamarlo."
+	case request.RemotePassword != "":
+		return "Vuole che ti colleghi TU al suo nodo: ha indicato host, porta e la password del suo nodo. Il tuo nodo lo chiama da solo (se l’indirizzo è pubblico). Può collegarsi anche lui al tuo."
+	default:
+		return "Ha indicato host e porta ma non la password del suo nodo: il tuo nodo prova a chiamarlo (4 tentativi in 2 ore, se l’indirizzo è pubblico) e poi si ferma. Può collegarsi anche lui al tuo nodo."
+	}
 }

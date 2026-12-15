@@ -3,6 +3,7 @@
 [Proposte numerate per le prossime versioni](docs/PROPOSTE.md)
 
 ## Prossimo passo
+- 0.37.56: controllo «già registrato» nel modulo (`registeredPartner`, `/api/partner-check`, `Contact.svelte` `checkNode`), richieste doppie in coda ignorate, email al sysop con `partnerDirection` e `AutoSkip`. Test Go e svelte-check ok; non provato sul server reale.
 - 0.37.55: `reconnectPlan.Probe/Attempts` (`partner_reconnect.go`, `partner_auto.go`): senza password del partner, 4 tentativi ogni 30 min, poi `Disabled`. Provato con test Go; non su un partner reale.
 - 0.37.54: `/contatti` «Gestisco un nodo» con host/porta facoltativi (`contacts.go` `noPartnerHost`, `Contact.svelte`, stringhe `fHost/fPort/errHostPort` in 6 lingue). Provato con test Go; non provato l'invio reale del modulo.
 - 0.37.53: menu A (rail a icone + pannello con sottofamiglie) in `Auth.svelte`: `groups` con righe `-` come sottofamiglie, `railGroup`/`panelGroup`, «Più usati» da `usage` in localStorage (`dxregia-menu-usage`, 3 voci). Famiglie: Panoramica, Cluster, Utenti, Rete, Statistiche, Sistema. Provato nel browser con dati finti (desktop e telefono); non col nodo vero.

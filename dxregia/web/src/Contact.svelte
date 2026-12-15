@@ -7,7 +7,7 @@
   let kind = $state<'message' | 'partner'>(untrack(() => fixedKind) ?? 'partner')
   let remotePassword = $state('')
   let nodeAsksPassword = $state(false)
-  type Reply = { Auto?: boolean; Node?: string; Host?: string; Port?: number; Call?: string; Password?: string }
+  type Reply = { Auto?: boolean; Existing?: boolean; Connected?: boolean; Node?: string; Host?: string; Port?: number; Call?: string; Password?: string }
   let reply = $state<Reply>()
   let copied = $state(false)
   const script = $derived(reply?.Password && reply.Host ? [
@@ -40,6 +40,22 @@
   let pending = $state(false)
   let sent = $state(false)
   let problem = $state('')
+  // Controllo mentre si compila: se il nodo è già registrato non serve inviare nulla.
+  let existing = $state<{ Connected: boolean } | null>(null)
+  let checked = ''
+  async function checkNode() {
+    const value = call.trim().toUpperCase()
+    if (kind !== 'partner' || value === checked) return
+    checked = value
+    existing = null
+    if (!/^[A-Z0-9]+[0-9][A-Z0-9]+-([1-9]|1[0-5])$/.test(value)) return
+    try {
+      const result = await fetch('/api/partner-check?call=' + encodeURIComponent(value))
+      if (!result.ok || value !== checked) return
+      const data = await result.json()
+      existing = data.Existing ? { Connected: !!data.Connected } : null
+    } catch { /* il controllo è un aiuto: l'invio lo rifà comunque */ }
+  }
 
   // Elenco dei paesi con il nome nella lingua scelta. Serve solo al sysop per rispondere nella lingua giusta.
   const codes = [...new Set(Object.values(dxccFlags))].filter(code => /^[a-z]{2}$/.test(code) && code !== 'un')
@@ -88,7 +104,10 @@
   {#if !fixedKind}<h1>{t('cTitle')}</h1>{/if}
   {#if sent}
     <div class="glass-panel done" role="status">
-      {#if reply?.Auto && reply.Password}
+      {#if reply?.Existing}
+        <h2>{t('existTitle')}</h2>
+        <p><strong>{call}</strong> {reply.Connected ? t('existConnected') : t('existPending')}</p>
+      {:else if reply?.Auto && reply.Password}
         <h2>{t('cardTitle')}</h2>
         <p>{t('cardLead')}</p>
         <dl class="card">
@@ -162,7 +181,7 @@
             </select>
           </label>
           <div class="grid four">
-            <label>{t('fNodeCall')} <input bind:value={call} required maxlength="12" autocapitalize="characters" spellcheck="false" placeholder="PA4JJ-3" pattern={'\\s*[A-Za-z0-9]+[0-9][A-Za-z0-9]+-([1-9]|1[0-5])\\s*'} title={t('errNodeCall')} /></label>
+            <label>{t('fNodeCall')} <input bind:value={call} onblur={checkNode} required maxlength="12" autocapitalize="characters" spellcheck="false" placeholder="PA4JJ-3" pattern={'\\s*[A-Za-z0-9]+[0-9][A-Za-z0-9]+-([1-9]|1[0-5])\\s*'} title={t('errNodeCall')} /></label>
             <label>{t('fNodeName')} <input bind:value={name} maxlength="120" required /></label>
             <label>{t('fHost')} <input bind:value={host} maxlength="253" spellcheck="false" /></label>
             <label>{t('fPort')} <input type="number" bind:value={port} min="1" max="65535" /></label>
@@ -180,7 +199,8 @@
         <textarea bind:value={message} maxlength="3000" rows={kind === 'partner' ? 2 : 4} required={kind === 'message'}></textarea>
       </label>
       {#if problem}<p role="alert">{problem}</p>{/if}
-      <button disabled={pending}>{pending ? t('sending') : t('send')}</button>
+      {#if existing && kind === 'partner'}<p class="hint" role="status"><strong>{t('existTitle')}</strong> {existing.Connected ? t('existConnected') : t('existPending')}</p>{/if}
+      <button disabled={pending || (existing !== null && kind === 'partner')}>{pending ? t('sending') : t('send')}</button>
     </form>
   {/if}
 </main>

@@ -36,12 +36,15 @@ type contactRequest struct {
 	ReceivedAt time.Time
 	MailStatus string
 	Auto       bool `json:",omitempty"`
+	AutoSkip   string `json:",omitempty"` // perché la configurazione automatica non è partita
 	Handled    bool `json:",omitempty"` // il sysop l'ha evasa (segnata a mano)
 }
 
 // contactReply è la risposta al modulo: se la configurazione automatica è partita contiene la scheda di collegamento.
 type contactReply struct {
 	Auto     bool
+	Existing  bool `json:",omitempty"` // il nodo è già registrato: nessuna richiesta creata
+	Connected bool `json:",omitempty"` // ... e si è già collegato almeno una volta
 	Node     string `json:",omitempty"` // nominativo del nostro nodo
 	Host     string `json:",omitempty"`
 	Port     int    `json:",omitempty"`
@@ -157,6 +160,27 @@ func registerContacts(ctx context.Context, mux *http.ServeMux, root string, auth
 		lock.Lock()
 		defer lock.Unlock()
 		now := time.Now().UTC()
+		// Nodo già registrato: gli si dice subito, senza creare una richiesta, senza email al sysop e senza altro traffico.
+		// Se non si è mai collegato, le istruzioni esistenti ripartono verso l'indirizzo registrato (una volta al giorno).
+		if input.Kind == "partner" {
+			// Una richiesta doppia mentre la prima è ancora in coda non deve sovrascriverla: la password mostrata alla prima
+			// persona smetterebbe di valere. Si tratta come «già registrato».
+			if _, queued := os.Stat(filepath.Join(root, "local_data", "dxregia-partners", strings.ToUpper(strings.TrimSpace(input.Call))+".auto.json")); queued == nil {
+				w.Header().Set("Cache-Control", "no-store")
+				w.Header().Set("Content-Type", "application/json")
+				_ = json.NewEncoder(w).Encode(contactReply{Existing: true})
+				return
+			}
+			if entry, registered := registeredPartner(root, input.Call); registered {
+				if entry.FirstConnectedAt == nil && mailer() != nil {
+					resendToRegisteredPartner(root, input.Call, now)
+				}
+				w.Header().Set("Cache-Control", "no-store")
+				w.Header().Set("Content-Type", "application/json")
+				_ = json.NewEncoder(w).Encode(contactReply{Existing: true, Connected: entry.FirstConnectedAt != nil})
+				return
+			}
+		}
 		today := 0
 		for _, item := range requests {
 			if now.Sub(item.ReceivedAt) < 24*time.Hour {
@@ -181,7 +205,10 @@ func registerContacts(ctx context.Context, mux *http.ServeMux, root string, auth
 				// caso, le istruzioni già esistenti ripartono solo verso l'indirizzo registrato, una volta al giorno.
 				resendToRegisteredPartner(root, input.Call, now)
 			}
-			if input.Kind == "partner" && autoPartnerAvailable(root, input.Call, now) {
+			if input.Kind == "partner" {
+				item.AutoSkip = autoPartnerSkipReason(root, input.Call, now)
+			}
+			if input.Kind == "partner" && item.AutoSkip == "" {
 				// La password per collegarsi a noi la crea il server e la vede subito chi compila: con la sua scheda di configurazione.
 				if password, err := randomToken(); err == nil && queueAutoPartnerWith(root, input.partnerDetails, remotePassword, password) == nil {
 					item.Auto = true
@@ -198,6 +225,38 @@ func registerContacts(ctx context.Context, mux *http.ServeMux, root string, auth
 		w.Header().Set("Cache-Control", "no-store")
 		w.Header().Set("Content-Type", "application/json")
 		w.WriteHeader(http.StatusAccepted)
+		_ = json.NewEncoder(w).Encode(reply)
+	})
+	// Controllo mentre si compila il modulo: dice solo se il nodo è già registrato (e si è già collegato), niente altro.
+	// Limite globale contro chi prova indicativi a raffica.
+	var checkLock sync.Mutex
+	var checkWindow time.Time
+	checkCount := 0
+	mux.HandleFunc("GET /api/partner-check", func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Cache-Control", "no-store")
+		call := strings.ToUpper(strings.TrimSpace(r.URL.Query().Get("call")))
+		if len(call) > 12 || !hasNodeSuffix(call) {
+			http.Error(w, "Indicativo non valido.", http.StatusBadRequest)
+			return
+		}
+		checkLock.Lock()
+		if time.Since(checkWindow) > time.Minute {
+			checkWindow, checkCount = time.Now(), 0
+		}
+		checkCount++
+		limited := checkCount > 60
+		checkLock.Unlock()
+		if limited {
+			http.Error(w, "Troppi controlli. Riprova tra un minuto.", http.StatusTooManyRequests)
+			return
+		}
+		reply := contactReply{}
+		if entry, registered := registeredPartner(root, call); registered {
+			reply = contactReply{Existing: true, Connected: entry.FirstConnectedAt != nil}
+		} else if _, queued := os.Stat(filepath.Join(root, "local_data", "dxregia-partners", call+".auto.json")); queued == nil {
+			reply = contactReply{Existing: true}
+		}
+		w.Header().Set("Content-Type", "application/json")
 		_ = json.NewEncoder(w).Encode(reply)
 	})
 	mux.HandleFunc("DELETE /api/contact-requests/{id}", func(w http.ResponseWriter, r *http.Request) {
@@ -325,4 +384,14 @@ func saveContacts(path string, requests []contactRequest) error {
 		return err
 	}
 	return os.Rename(tmp.Name(), path)
+}
+
+// registeredPartner dice se il nodo è già tra i partner, e restituisce la sua scheda.
+func registeredPartner(root, call string) (partner, bool) {
+	var partners map[string]partner
+	if data, err := os.ReadFile(filepath.Join(root, ".dxregia-partners.json")); err != nil || json.Unmarshal(data, &partners) != nil {
+		return partner{}, false
+	}
+	entry, ok := partners[strings.ToUpper(strings.TrimSpace(call))]
+	return entry, ok
 }

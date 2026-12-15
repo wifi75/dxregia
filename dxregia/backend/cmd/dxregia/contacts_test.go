@@ -1,6 +1,13 @@
 package main
 
-import "testing"
+import (
+	"encoding/json"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+	"time"
+)
 
 func TestPartnerRequestWithoutHostGetsPlaceholder(t *testing.T) {
 	c := contactInput{Kind: "partner", partnerDetails: partnerDetails{Call: "PA4JJ-3", Name: "Nodo", Email: "a@example.org"}}
@@ -10,5 +17,34 @@ func TestPartnerRequestWithoutHostGetsPlaceholder(t *testing.T) {
 	withPass := contactInput{Kind: "partner", RemotePassword: "abc123", partnerDetails: partnerDetails{Call: "PA4JJ-3", Name: "Nodo", Email: "a@example.org"}}
 	if withPass.valid() {
 		t.Fatal("la password del nodo remoto senza host non ha senso")
+	}
+}
+
+func TestPartnerDirectionSaysWhoCallsWhom(t *testing.T) {
+	none := contactInput{partnerDetails: partnerDetails{Host: noPartnerHost}}
+	withPass := contactInput{RemotePassword: "abc", partnerDetails: partnerDetails{Host: "n.example.org"}}
+	noPass := contactInput{partnerDetails: partnerDetails{Host: "n.example.org"}}
+	for text, want := range map[string]string{partnerDirection(none): "Si collega LUI", partnerDirection(withPass): "ti colleghi TU", partnerDirection(noPass): "non la password"} {
+		if !strings.Contains(text, want) {
+			t.Errorf("%q non contiene %q", text, want)
+		}
+	}
+	if strings.Contains(partnerDirection(withPass), "abc") {
+		t.Error("la password non deve comparire nell’email")
+	}
+}
+
+func TestRegisteredPartnerIsRecognizedCaseInsensitively(t *testing.T) {
+	root := t.TempDir()
+	first := time.Now()
+	data, _ := json.Marshal(map[string]partner{"PA4JJ-3": {partnerDetails: partnerDetails{Call: "PA4JJ-3"}, FirstConnectedAt: &first}})
+	if err := os.WriteFile(filepath.Join(root, ".dxregia-partners.json"), data, 0600); err != nil {
+		t.Fatal(err)
+	}
+	if entry, ok := registeredPartner(root, " pa4jj-3 "); !ok || entry.FirstConnectedAt == nil {
+		t.Fatal("un nodo già registrato e collegato va riconosciuto")
+	}
+	if _, ok := registeredPartner(root, "K1ABC-1"); ok {
+		t.Fatal("un nodo nuovo non è registrato")
 	}
 }

@@ -2,6 +2,11 @@
 
 All notable changes to DXRegia (the `dxregia/` folder) are recorded here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/). The upstream engine keeps its own history in `Changes`.
 
+## 0.37.56 - 2026-12-15
+
+- Modulo «Gestisco un nodo»: appena si esce dal campo dell'indicativo il sito controlla se il nodo è già registrato (`GET /api/partner-check`, con limite di 60 controlli al minuto). Se lo è, mostra «già registrato» (e «già collegato» se è così) e disattiva «Invia». Anche all'invio un nodo già registrato non crea nessuna richiesta, non scrive al sysop e non cambia nulla; la stessa cosa vale per una richiesta doppia mentre la prima è ancora in coda, che prima poteva sovrascriverla e rendere sbagliata la password già mostrata. Messaggi in sei lingue.
+- Email al sysop per una richiesta di collegamento: nuova riga «Chi si collega a chi» (si collega lui a te / ti colleghi tu a lui / tentativi in uscita senza password) e, quando la configurazione non è partita da sola, la riga «Non automatica: …» con il motivo. La password non compare mai.
+
 ## 0.37.55 - 2026-12-15
 
 - Partner dal modulo con host pubblico ma **senza la password del loro nodo**: il nodo prova a collegarsi in uscita con al massimo 4 tentativi spaziati di 30 minuti, poi sospende da solo il collegamento in uscita e resta quello in ingresso. Prima non provava mai. Mai verso indirizzi non pubblici né senza host.

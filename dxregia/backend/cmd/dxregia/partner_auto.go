@@ -1,6 +1,7 @@
 package main
 
 import (
+	"fmt"
 	"encoding/json"
 	"io"
 	"net"
@@ -120,18 +121,26 @@ func queueAutoPartner(root string, details partnerDetails) error {
 // autoPartnerAvailable dice se la richiesta verrà configurata in automatico: funzione attiva, nodo non ancora registrato e
 // limite giornaliero non raggiunto. Serve a mostrare la password a chi compila solo quando funzionerà davvero.
 func autoPartnerAvailable(root, call string, now time.Time) bool {
+	return autoPartnerSkipReason(root, call, now) == ""
+}
+
+// autoPartnerSkipReason spiega in italiano perché una richiesta non viene configurata da sola; vuoto se verrà configurata.
+func autoPartnerSkipReason(root, call string, now time.Time) string {
 	settings := readAutoPartner(root)
 	if !settings.Enabled {
-		return false
+		return "la configurazione automatica è spenta (Richieste ricevute → casella «Configura da solo»)"
 	}
 	var partners map[string]partner
 	if data, err := os.ReadFile(filepath.Join(root, ".dxregia-partners.json")); err == nil {
 		if json.Unmarshal(data, &partners) != nil {
-			return false
+			return "l’elenco dei partner non è leggibile"
 		}
 	}
+	if !hasNodeSuffix(strings.ToUpper(strings.TrimSpace(call))) {
+		return "l’indicativo non ha il suffisso del nodo (esempio PA4JJ-3)"
+	}
 	if _, exists := partners[strings.ToUpper(strings.TrimSpace(call))]; exists {
-		return false
+		return "il nodo è già registrato tra i partner: non lo tocco"
 	}
 	today := 0
 	for _, entry := range partners {
@@ -141,7 +150,10 @@ func autoPartnerAvailable(root, call string, now time.Time) bool {
 			}
 		}
 	}
-	return today < settings.DailyLimit
+	if today >= settings.DailyLimit {
+		return fmt.Sprintf("raggiunto il limite di %d richieste automatiche in 24 ore", settings.DailyLimit)
+	}
+	return ""
 }
 
 // autoRequest è il file in coda: i dati del nodo e, se il nodo remoto la richiede, la password con cui collegarsi a lui.
