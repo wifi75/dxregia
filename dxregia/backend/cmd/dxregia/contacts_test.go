@@ -48,3 +48,20 @@ func TestRegisteredPartnerIsRecognizedCaseInsensitively(t *testing.T) {
 		t.Fatal("un nodo nuovo non è registrato")
 	}
 }
+
+func TestSettleRegisteredRequestsMarksOnlyKnownNodes(t *testing.T) {
+	root := t.TempDir()
+	data, _ := json.Marshal(map[string]partner{"N4ZKF-1": {partnerDetails: partnerDetails{Call: "N4ZKF-1"}}})
+	if err := os.WriteFile(filepath.Join(root, ".dxregia-partners.json"), data, 0600); err != nil {
+		t.Fatal(err)
+	}
+	requests := []contactRequest{
+		{contactInput: contactInput{Kind: "partner", partnerDetails: partnerDetails{Call: "n4zkf-1"}}, ID: "a"},
+		{contactInput: contactInput{Kind: "partner", partnerDetails: partnerDetails{Call: "K1NEW-2"}}, ID: "b"},
+		{contactInput: contactInput{Kind: "message", partnerDetails: partnerDetails{Call: "N4ZKF-1"}}, ID: "c"},
+	}
+	settled, changed := settleRegisteredRequests(root, requests)
+	if !changed || !settled[0].Handled || settled[1].Handled || settled[2].Handled || requests[0].Handled {
+		t.Fatalf("solo la richiesta di un nodo già partner va segnata come evasa: %+v", settled)
+	}
+}

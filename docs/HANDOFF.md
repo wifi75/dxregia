@@ -804,6 +804,7 @@ Limiti: nulla provato dal vivo (registrazione vera, email, file connect, menu de
 - 0.37.31: Spots.svelte, blocco `@media (min-width: 701px)`: larghezze con calc(% - px) (Frequenza -10, QSL -20, UTC -10) per spostare le colonne; padding extra 5,5px su th DE e th DX. Allineamento di DXCC non toccato (già uguale tra th e td).
 - 0.37.30: PUT `/api/locator-lookup` accetta `Only` (`hamqth`|`qrz`: l'altro servizio resta com'è); `/test` accetta `Provider`. UI con un Salva e verifica per riga.
 - 0.37.29: Santa.svelte: classe `placing` (transition none) per posizionarlo senza scivolare; il vecchio codice animava `left` verso il nuovo punto mentre era già visibile. Da riguardare a vista.
+- 0.37.57: se una richiesta compare in «Evase» senza che tu l'abbia toccata, è perché il suo nodo è già tra i partner: voluto, non un errore. I dati restano finché non scade la conservazione delle richieste.
 - 0.37.56: le richieste del modulo per un nodo già registrato non vengono più salvate (niente riga in «Richieste ricevute», niente email): è voluto. `/api/partner-check` è pubblico e dice solo registrato/collegato.
 - 0.37.55: se un partner dal modulo non si collega dopo i 4 tentativi, il collegamento in uscita è sospeso (`Disabled` nel file `.reconnect.json`); per riprovare, riabilitalo dal pannello partner indicando la password del suo nodo.
 - 0.37.54: una scheda partner creata dal modulo senza host mostra `non-indicato.invalid`: è il segnaposto, il nodo si collega a noi. Per chiamarlo noi, correggi host e porta in «Dati del nodo».

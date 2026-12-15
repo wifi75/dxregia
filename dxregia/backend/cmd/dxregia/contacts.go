@@ -103,6 +103,14 @@ func registerContacts(ctx context.Context, mux *http.ServeMux, root string, auth
 					if tick%2880 == 2879 { // circa una volta al giorno
 						purge()
 					}
+					// Ogni 5 minuti: le richieste di nodi che nel frattempo sono già partner si segnano da sole come evase.
+					if tick%10 == 0 {
+						lock.Lock()
+						if settled, changed := settleRegisteredRequests(root, requests); changed && saveContacts(path, settled) == nil {
+							requests = settled
+						}
+						lock.Unlock()
+					}
 					m := mailer()
 					if m == nil {
 						continue
@@ -394,4 +402,23 @@ func registeredPartner(root, call string) (partner, bool) {
 	}
 	entry, ok := partners[strings.ToUpper(strings.TrimSpace(call))]
 	return entry, ok
+}
+
+// settleRegisteredRequests segna come evase le richieste di collegamento ancora aperte il cui nodo è già tra i partner: non c'è
+// più nulla da decidere (configurato in automatico, collegato a mano o doppione di un nodo già presente).
+func settleRegisteredRequests(root string, requests []contactRequest) ([]contactRequest, bool) {
+	var partners map[string]partner
+	if data, err := os.ReadFile(filepath.Join(root, ".dxregia-partners.json")); err != nil || json.Unmarshal(data, &partners) != nil {
+		return requests, false
+	}
+	settled, changed := slices.Clone(requests), false
+	for i := range settled {
+		if settled[i].Kind != "partner" || settled[i].Handled {
+			continue
+		}
+		if _, registered := partners[strings.ToUpper(strings.TrimSpace(settled[i].Call))]; registered {
+			settled[i].Handled, changed = true, true
+		}
+	}
+	return settled, changed
 }
