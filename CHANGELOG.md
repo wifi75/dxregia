@@ -2,6 +2,11 @@
 
 All notable changes to DXRegia (the `dxregia/` folder) are recorded here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/). The upstream engine keeps its own history in `Changes`.
 
+## 0.37.60 - 2026-12-15
+
+- Scheda «Dati del nodo» (Nodi partner): i sette campi stanno su un solo rigo, con nomi più corti (Indicativo, Referente, Email, Lingua email, Host, Porta) e celle più piccole dove basta poco; sotto i 1100 px tornano a capo.
+- Modulo «Gestisco un nodo»: etichette corte «Host o indirizzo IP (facoltativo)» e «Porta Telnet (facoltativa)», con una riga che spiega che servono solo se vuoi che sia il nostro nodo a collegarsi al tuo. In sei lingue.
+
 ## 0.37.59 - 2026-12-15
 
 - Richieste ricevute: la pulizia automatica riconosce anche le richieste vecchie con l'indicativo senza SSID (`PA4JJ`) quando il «Nome del nodo» è il nodo con SSID (`PA4JJ-3`), come fa già il modulo. Prima restavano «Da evadere» pur essendo il nodo registrato e collegato.

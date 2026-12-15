@@ -3,6 +3,7 @@
 [Proposte numerate per le prossime versioni](docs/PROPOSTE.md)
 
 ## Prossimo passo
+- 0.37.60: `.fields.one-row` in `Partners.svelte`; `fHost/fPort/fHostHelp` in `translations.ts`. Provato nel browser con dati finti a 1600 px; non sul server reale.
 - 0.37.59: `settleRegisteredRequests` usa `nodeCallFromName` (richieste vecchie senza SSID). Test Go ok; non provato sul server reale.
 - 0.37.58: rail del menu con etichette testuali (`.rail-label` in `Auth.svelte`); `contactRequest.Direction` scritto alla ricezione (`partnerDirection`), mostrato in `ContactRequests.svelte` e nell'email al sysop. Provato nel browser con dati finti e con test Go; non sul server reale.
 - 0.37.57: `settleRegisteredRequests` (`contacts.go`): ogni 5 min le richieste partner aperte di nodi già registrati diventano evase. Test Go ok; non provato sul server reale.

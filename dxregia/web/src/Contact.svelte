@@ -186,6 +186,7 @@
             <label>{t('fHost')} <input bind:value={host} maxlength="253" spellcheck="false" /></label>
             <label>{t('fPort')} <input type="number" bind:value={port} min="1" max="65535" /></label>
           </div>
+          <p class="hint">{t('fHostHelp')}</p>
           <p class="hint">{t('nodeHelp')}</p>
           <label class="check"><input type="checkbox" bind:checked={nodeAsksPassword} /> {t('fRemotePassAsk')}</label>
           {#if nodeAsksPassword}

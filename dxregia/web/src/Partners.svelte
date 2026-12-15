@@ -892,21 +892,21 @@
       <article class="card">
         <h4>{selected ? 'Dati del nodo' : 'Dati del nuovo nodo'}</h4>
         <form onsubmit={save}>
-          <div class="fields">
-            <label>Indicativo del nodo (SSID incluso)
+          <div class="fields one-row">
+            <label>Indicativo
               <input bind:value={form.Call} maxlength="12" placeholder="EA7JXH-6" pattern={selected ? undefined : '\\s*[A-Za-z0-9]+[0-9][A-Za-z0-9]+-([1-9]|1[0-5])\\s*'} title="EA7JXH-6" aria-describedby="partner-call-hint" readonly={Boolean(selected?.RenameBlocked)} required />
             </label>
             <label>Nome del nodo <input bind:value={form.Name} maxlength="120" /></label>
-            <label>Nome del referente <input bind:value={form.Contact} maxlength="120" autocomplete="off" placeholder="Es. Anthony" /></label>
-            <label>Email del referente <input type="email" bind:value={form.Email} maxlength="254" /></label>
-            <label>Lingua delle email
+            <label>Referente <input bind:value={form.Contact} maxlength="120" autocomplete="off" placeholder="Es. Anthony" /></label>
+            <label>Email <input type="email" bind:value={form.Email} maxlength="254" /></label>
+            <label>Lingua email
               <select bind:value={form.Lang}>
                 <option value="">Inglese (predefinita)</option>
                 <option value="it">Italiano</option><option value="en">English</option><option value="es">Español</option>
                 <option value="de">Deutsch</option><option value="fr">Français</option><option value="pt">Português</option>
               </select>
             </label>
-            <label>Host del nodo <input bind:value={form.Host} maxlength="253" required /></label>
+            <label>Host <input bind:value={form.Host} maxlength="253" required /></label>
             <label>Porta <input type="number" bind:value={form.Port} min="1" max="65535" required /></label>
           </div>
           <p class="hint" id="partner-call-hint">Per il collegamento usa l’indicativo completo del nodo remoto, con il suffisso se presente. Il nome del nodo è un’etichetta facoltativa.</p>
@@ -1041,7 +1041,11 @@
   .check input { min-height: auto; }
   .fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap: 14px 16px; align-items: start; }
   .fields label { align-content: start; }
-  .fields input, .fields select { width: 100%; }
+  .fields input, .fields select { width: 100%; min-width: 0; }
+  /* I sette dati del nodo stanno su un solo rigo: etichette su una riga, campi allineati. Sotto i 1100 px tornano a capo. */
+  .fields.one-row { grid-template-columns: minmax(118px, .7fr) minmax(110px, .9fr) minmax(120px, 1fr) minmax(170px, 1.5fr) minmax(160px, .9fr) minmax(160px, 1.4fr) 82px; gap: 14px 12px; align-items: end; }
+  .fields.one-row label { white-space: nowrap; align-content: end; }
+  @media (max-width: 1100px) { .fields.one-row { grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); align-items: start; } .fields.one-row label { white-space: normal; } }
   label { display: grid; min-width: 0; gap: 5px; font-weight: 600; }
   .note { margin: 12px 0; }
   .observed-state { display: flex; align-items: center; flex-wrap: wrap; gap: .55rem; }
