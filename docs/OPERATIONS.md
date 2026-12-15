@@ -57,6 +57,15 @@ Nella scheda del partner scegli **Autenticazione in ingresso**. Con la password,
 
 Dopo l’invio delle istruzioni, DXRegia attende per un massimo di sette giorni una sessione attiva avviata dal partner. La conferma viene inviata al primo ingresso rilevato. Per le istruzioni con password, dopo cinque minuti può partire anche un avviso se l’ingresso non è ancora attivo. Una sessione in uscita non attiva la conferma. **Storico email partner** mostra il contenuto con le credenziali oscurate e l’esito SMTP. L’accettazione SMTP attesta la presa in carico del messaggio.
 
+### Chi chiama chi nel modulo dei nodi
+
+Chi compila «Gestisco un nodo» sceglie in modo obbligatorio tra due casi, e appena scrive l'indicativo del suo nodo le spiegazioni lo mostrano (per esempio «N2WQ-1 si collega a IU3WJQ-7»):
+
+- **Si collega lui al tuo nodo**: non indica host né porta. DXRegia prepara l'accesso in ingresso e gli manda i dati per collegarsi. Non devi fare niente.
+- **Si collega il tuo nodo a lui**: indica host e porta (e, se serve, la password del suo nodo). Il tuo nodo lo chiama da solo: subito, poi dopo 2, 10 e 30 minuti; se non risponde si ferma e la scheda lo segnala. Puoi anche premere **Connetti ora** in qualsiasi momento. Le richieste e il messaggio Telegram riportano sempre «Chi si collega a chi».
+
+Chi usa CC Cluster, AR-Cluster o un altro programma non riceve lo script DXSpider, né nella pagina di conferma né nell'email: gli si dice di usare host, porta, nominativo e password nella configurazione dei collegamenti del suo programma.
+
 ### Collegamento in uscita e prova in ingresso
 
 Per collegarti al partner, usa **Connetti ora** con la password remota se richiesta. Con **Riprova da solo se il collegamento cade**, il backend conserva le impostazioni e distanzia i tentativi di almeno due minuti. Se host o porta cambiano, la riconnessione resta sospesa finché non salvi le nuove impostazioni.
@@ -122,6 +131,10 @@ Nel portale pubblico (voce «Mappa», `/spots?view=map`) e nel pannello sysop (R
 ### Posizione dei radioamatori (HamQTH e QRZ)
 
 Configurazione › Sistema › Posizione radioamatori: nominativo e password HamQTH, utente e password QRZ.com (account gratuiti), poi «Salva e verifica» sulla riga del servizio (ognuno si salva e si verifica da solo). Un LED per servizio: verde (accettato e locator trovato), arancio (accettato ma senza locator), rosso (rifiutato o non raggiungibile). Il nodo cerca, una volta ogni 30 giorni per nominativo (3 se non trovato), il locator di chi è in telnet, prima su HamQTH poi su QRZ; la mappa pubblica mostra solo il quadrato di 4 caratteri (circa 100 km). Con l'account gratuito QRZ.com di norma non dà il locator: HamQTH sì. Privacy: verso i due servizi escono solo i nominativi cercati; le password stanno in `local_data/dxregia-locator-lookup.json` (0600), la cache in `local_data/dxregia-locators.json`, e nessuno dei due file va in Git.
+
+## Lingua delle notifiche per il sysop
+
+Le email e i messaggi Telegram che ricevi tu (nuova richiesta, partner collegato, scollegato o ripristinato, riepilogo giornaliero, nuovo utente, prova della posta) escono nella lingua scelta in **Impostazioni email → Lingua delle notifiche**: italiano (predefinito), inglese, spagnolo, tedesco, francese o portoghese. Le email ai radioamatori e ai partner che scrivono restano nella loro lingua. Un testo non ancora tradotto esce in italiano.
 
 ## Bot Telegram
 
