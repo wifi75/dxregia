@@ -3,6 +3,7 @@
 [Proposte numerate per le prossime versioni](docs/PROPOSTE.md)
 
 ## Prossimo passo
+- 0.37.61: `Node` in `/api/register/status` → `Join`/`Contact` (`fHostHelp {node}`); `notifyTelegramRequest` riscritto e `cleanMailBody` per i messaggi Telegram derivati dalle email. Test Go ok; non provati su Telegram reale. Le email al sysop restano solo in italiano (`sysopMail` usa `textsFor("it")`): da fare, vedi sotto.
 - 0.37.60: `.fields.one-row` in `Partners.svelte`; `fHost/fPort/fHostHelp` in `translations.ts`. Provato nel browser con dati finti a 1600 px; non sul server reale.
 - 0.37.59: `settleRegisteredRequests` usa `nodeCallFromName` (richieste vecchie senza SSID). Test Go ok; non provato sul server reale.
 - 0.37.58: rail del menu con etichette testuali (`.rail-label` in `Auth.svelte`); `contactRequest.Direction` scritto alla ricezione (`partnerDirection`), mostrato in `ContactRequests.svelte` e nell'email al sysop. Provato nel browser con dati finti e con test Go; non sul server reale.

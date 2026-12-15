@@ -695,27 +695,77 @@ func telegramWants(root, kind string) bool {
 
 // telegramMailText ricava il testo dell'avviso dal contenuto già preparato per l'email.
 func telegramMailText(content mailContent) string {
-	body := strings.TrimSpace(content.Text)
+	body := cleanMailBody(content.Text)
 	if len(body) > 1500 {
 		body = body[:1500] + "…"
 	}
 	return rich("<b>"+esc(strings.TrimSpace(content.Subject))+"</b>", "", esc(body))
 }
 
-func notifyTelegramRequest(root string, request contactRequest) {
-	kind := "Messaggio al sysop"
-	if request.Kind == "partner" {
-		kind = "Richiesta di collegamento tra nodi"
-	}
-	lines := []string{"<b>DXRegia · nuova richiesta</b>", "<i>" + esc(kind) + "</i>", "", "🆔 Indicativo: <b>" + esc(request.Call) + "</b>", "✉️ Referente: " + esc(request.Contact)}
-	if request.Country != "" {
-		lines = append(lines, "🌍 Paese: "+esc(request.Country))
-	}
-	if request.Kind == "partner" {
-		lines = append(lines, fmt.Sprintf("🖧 Nodo: <b>%s</b> (<code>%s:%d</code>)", esc(request.Name), esc(request.Host), request.Port))
-		if request.Software != "" {
-			lines = append(lines, "⚙️ Programma: "+esc(clusterKindName(request.Software)))
+// telegramRule riconosce le righe di sole decorazioni (=====, -----) che stanno nelle email di testo e su Telegram sono rumore.
+var telegramRule = regexp.MustCompile(`^[=\-_*~ ]{4,}$`)
+
+// cleanMailBody toglie dal testo dell'email le righe decorative, la riga «Notifica automatica» e le righe vuote doppie.
+func cleanMailBody(text string) string {
+	var out []string
+	for _, line := range strings.Split(strings.ReplaceAll(text, "\r\n", "\n"), "\n") {
+		line = strings.TrimRight(line, " \t")
+		if telegramRule.MatchString(line) || strings.HasPrefix(strings.TrimSpace(line), "Notifica automatica di DXRegia") {
+			continue
 		}
+		if line == "" && (len(out) == 0 || out[len(out)-1] == "") {
+			continue
+		}
+		out = append(out, line)
+	}
+	return strings.TrimSpace(strings.Join(out, "\n"))
+}
+
+// notifyTelegramRequest scrive su Telegram una nuova richiesta in modo che si capisca a colpo d'occhio chi è, cosa vuole
+// (chi si collega a chi) e se serve il sysop o se il sistema ha già fatto tutto.
+func notifyTelegramRequest(root string, request contactRequest) {
+	if request.Kind != "partner" {
+		lines := []string{"<b>Messaggio dal portale</b>", "", "🆔 Da: <b>" + esc(request.Call) + "</b> · " + esc(request.Contact)}
+		if request.Country != "" {
+			lines = append(lines, "🌍 Paese: "+esc(request.Country))
+		}
+		if message := strings.TrimSpace(request.Message); message != "" {
+			if len(message) > 500 {
+				message = message[:500] + "…"
+			}
+			lines = append(lines, "", "💬 "+esc(message), "", "↩️ Rispondi dall'email del sysop: la risposta arriva a chi ha scritto.")
+		}
+		telegramNotify(root, "request", rich(lines...))
+		return
+	}
+	lines := []string{"<b>Richiesta di collegamento: " + esc(request.Call) + "</b>"}
+	who := esc(request.Contact)
+	if request.Country != "" {
+		who += " · " + esc(request.Country)
+	}
+	lines = append(lines, "👤 "+who)
+	node := esc(request.Name)
+	if request.Software != "" {
+		node += " · " + esc(clusterKindName(request.Software))
+	}
+	if request.Host != noPartnerHost && request.Host != "" {
+		node += fmt.Sprintf(" · <code>%s:%d</code>", esc(request.Host), request.Port)
+	}
+	if strings.TrimSpace(node) != "" {
+		lines = append(lines, "🖧 "+node)
+	}
+	direction := request.Direction
+	if direction == "" {
+		direction = partnerDirection(request.contactInput)
+	}
+	lines = append(lines, "", "🔀 "+esc(direction))
+	switch {
+	case request.Auto:
+		lines = append(lines, "", "✅ Configurato in automatico: non devi fare niente. Ti avviso quando si collega.")
+	case request.AutoSkip != "":
+		lines = append(lines, "", "⚠️ Non automatica: "+esc(request.AutoSkip)+". Decidi tu in Rete → Richieste ricevute.")
+	default:
+		lines = append(lines, "", "⚠️ Da gestire in Rete → Richieste ricevute.")
 	}
 	if message := strings.TrimSpace(request.Message); message != "" {
 		if len(message) > 500 {

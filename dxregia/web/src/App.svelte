@@ -69,11 +69,13 @@
   const toolPage = joinPage || confirmPage || statsPage || telegramPage
   let registrationOpen = $state(false)
   let registrationConnection = $state<{ Host: string; Port: number }>()
+  let nodeName = $state('')
   if (typeof window !== 'undefined' && !window.location.pathname.startsWith('/admin') && !mobilePage) {
     fetch('/api/register/status').then(async response => {
       if (!response.ok) return
       const status = await response.json()
       registrationOpen = status.Enabled === true
+      if (typeof status.Node === 'string') nodeName = status.Node
       if (status.Host && status.Port) registrationConnection = { Host: status.Host, Port: status.Port }
     }).catch(() => {})
   }
@@ -223,7 +225,7 @@
   {#if confirmPage}
     <RegisterConfirm connection={registrationConnection} />
   {:else if joinPage}
-    <Join start={joinStart} {registrationOpen} connection={registrationConnection} />
+    <Join start={joinStart} {registrationOpen} connection={registrationConnection} node={nodeName} />
   {:else if telegramPage}
     <TelegramPage />
   {:else}

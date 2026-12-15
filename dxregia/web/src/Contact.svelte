@@ -3,7 +3,7 @@
   import { untrack } from 'svelte'
   import { t, lang, locale } from './i18n.svelte'
 
-  let { fixedKind }: { fixedKind?: 'message' | 'partner' } = $props()
+  let { fixedKind, node = '' }: { fixedKind?: 'message' | 'partner'; node?: string } = $props()
   let kind = $state<'message' | 'partner'>(untrack(() => fixedKind) ?? 'partner')
   let remotePassword = $state('')
   let nodeAsksPassword = $state(false)
@@ -186,7 +186,7 @@
             <label>{t('fHost')} <input bind:value={host} maxlength="253" spellcheck="false" /></label>
             <label>{t('fPort')} <input type="number" bind:value={port} min="1" max="65535" /></label>
           </div>
-          <p class="hint">{t('fHostHelp')}</p>
+          <p class="hint">{t('fHostHelp', { node: node || t('fOurNode') })}</p>
           <p class="hint">{t('nodeHelp')}</p>
           <label class="check"><input type="checkbox" bind:checked={nodeAsksPassword} /> {t('fRemotePassAsk')}</label>
           {#if nodeAsksPassword}

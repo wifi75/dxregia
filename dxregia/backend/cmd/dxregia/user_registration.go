@@ -347,7 +347,12 @@ func registerUsers(mux *http.ServeMux, root string, auth *sysopAuth) {
 			Enabled bool
 			Host    string `json:",omitempty"`
 			Port    int    `json:",omitempty"`
+			Node    string `json:",omitempty"` // indicativo pubblico del nodo: il modulo dei partner lo scrive nei testi
 		}{Enabled: settings.Enabled && registrationMailer(root) != nil}
+		var node nodeConfig
+		if data, err := os.ReadFile(filepath.Join(root, "local", "dxregia-node.json")); err == nil && json.Unmarshal(data, &node) == nil {
+			status.Node = node.Node
+		}
 		if status.Enabled {
 			status.Host, status.Port = advertisedConnection(root)
 		}

@@ -6,7 +6,7 @@
   import Register from './Register.svelte'
 
   // Un solo ingresso per chi vuole collegarsi: tre scelte chiare, poi il modulo giusto.
-  let { start = null, registrationOpen = true, connection }: { start?: 'ham' | 'node' | 'msg' | null; registrationOpen?: boolean; connection?: { Host: string; Port: number } } = $props()
+  let { start = null, registrationOpen = true, connection, node = '' }: { start?: 'ham' | 'node' | 'msg' | null; registrationOpen?: boolean; connection?: { Host: string; Port: number }; node?: string } = $props()
   type Choice = 'ham' | 'node' | 'msg'
   type Card = { id: Choice; title: Key; text: Key }
   let choice = $state<Choice | null>(untrack(() => (start && (start !== 'ham' || registrationOpen) ? start : null)))
@@ -37,7 +37,7 @@
 {#if choice === 'ham'}
   <Register {connection} />
 {:else if choice === 'node'}
-  <Contact fixedKind="partner" />
+  <Contact fixedKind="partner" {node} />
 {:else if choice === 'msg'}
   <Contact fixedKind="message" />
 {/if}

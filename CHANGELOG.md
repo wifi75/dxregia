@@ -2,6 +2,12 @@
 
 All notable changes to DXRegia (the `dxregia/` folder) are recorded here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/). The upstream engine keeps its own history in `Changes`.
 
+## 0.37.61 - 2026-12-15
+
+- Modulo «Gestisco un nodo»: la frase sotto host e porta usa il **nome del tuo nodo** letto in automatico (per esempio «solo se vuoi che IU3WJQ-7 si colleghi a te»), così chi installa DXRegia vede il proprio indicativo. `GET /api/register/status` espone ora anche `Node`.
+- Telegram, nuova richiesta di collegamento: messaggio riscritto. Dice chi è, il nodo con programma e indirizzo (senza il segnaposto), **chi si collega a chi**, e se la configurazione è partita da sola («non devi fare niente») oppure no, con il motivo.
+- Telegram, avvisi ricavati dalle email (nuovo partner collegato, scollegato, ripristinato, riepilogo): tolte le righe decorative `=====` e la riga «Notifica automatica», che erano rumore.
+
 ## 0.37.60 - 2026-12-15
 
 - Scheda «Dati del nodo» (Nodi partner): i sette campi stanno su un solo rigo, con nomi più corti (Indicativo, Referente, Email, Lingua email, Host, Porta) e celle più piccole dove basta poco; sotto i 1100 px tornano a capo.

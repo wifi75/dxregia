@@ -76,7 +76,7 @@ func TestRegistrationFlowEndToEnd(t *testing.T) {
 	var public map[string]any
 	err = json.NewDecoder(status.Body).Decode(&public)
 	status.Body.Close()
-	if err != nil || len(public) != 3 || public["Enabled"] != true || public["Host"] != "cluster.example.org" || public["Port"] != float64(8000) {
+	if err != nil || len(public) != 4 || public["Enabled"] != true || public["Host"] != "cluster.example.org" || public["Port"] != float64(8000) || public["Node"] != "IU3WJQ-7" {
 		t.Fatalf("unexpected public registration status: %+v, %v", public, err)
 	}
 
