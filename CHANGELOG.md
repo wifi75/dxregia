@@ -2,6 +2,10 @@
 
 All notable changes to DXRegia (the `dxregia/` folder) are recorded here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/). The upstream engine keeps its own history in `Changes`.
 
+## 0.37.59 - 2026-12-15
+
+- Richieste ricevute: la pulizia automatica riconosce anche le richieste vecchie con l'indicativo senza SSID (`PA4JJ`) quando il «Nome del nodo» è il nodo con SSID (`PA4JJ-3`), come fa già il modulo. Prima restavano «Da evadere» pur essendo il nodo registrato e collegato.
+
 ## 0.37.58 - 2026-12-15
 
 - Menu di amministrazione: sotto ogni icona della barra ora c'è il **nome scritto** (Panoramica, Cluster, Utenti, Rete, Statistiche, Sistema); la barra è un po' più larga.

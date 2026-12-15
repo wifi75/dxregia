@@ -422,7 +422,8 @@ func settleRegisteredRequests(root string, requests []contactRequest) ([]contact
 		if settled[i].Kind != "partner" || settled[i].Handled {
 			continue
 		}
-		if _, registered := partners[strings.ToUpper(strings.TrimSpace(settled[i].Call))]; registered {
+		// Le richieste vecchie hanno spesso l'indicativo senza SSID (PA4JJ) e il nodo nel nome (PA4JJ-3): stessa regola del modulo.
+		if _, registered := partners[nodeCallFromName(settled[i].Call, settled[i].Name)]; registered {
 			settled[i].Handled, changed = true, true
 		}
 	}

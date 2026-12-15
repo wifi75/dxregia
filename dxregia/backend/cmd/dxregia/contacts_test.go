@@ -65,3 +65,17 @@ func TestSettleRegisteredRequestsMarksOnlyKnownNodes(t *testing.T) {
 		t.Fatalf("solo la richiesta di un nodo già partner va segnata come evasa: %+v", settled)
 	}
 }
+
+func TestSettleRegisteredRequestsUsesTheNodeNameWhenCallHasNoSSID(t *testing.T) {
+	root := t.TempDir()
+	data, _ := json.Marshal(map[string]partner{"PA4JJ-3": {partnerDetails: partnerDetails{Call: "PA4JJ-3"}}})
+	if err := os.WriteFile(filepath.Join(root, ".dxregia-partners.json"), data, 0600); err != nil {
+		t.Fatal(err)
+	}
+	old := contactRequest{contactInput: contactInput{Kind: "partner", partnerDetails: partnerDetails{Call: "PA4JJ", Name: "pa4jj-3"}}, ID: "x"}
+	other := contactRequest{contactInput: contactInput{Kind: "partner", partnerDetails: partnerDetails{Call: "PA4JJ", Name: "Altro nodo"}}, ID: "y"}
+	settled, changed := settleRegisteredRequests(root, []contactRequest{old, other})
+	if !changed || !settled[0].Handled || settled[1].Handled {
+		t.Fatalf("solo la richiesta con il nodo nel nome va riconosciuta: %+v", settled)
+	}
+}
