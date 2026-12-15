@@ -264,6 +264,9 @@ func registerContacts(ctx context.Context, mux *http.ServeMux, root string, auth
 	return nil
 }
 
+// noPartnerHost segna un partner che non ha indicato un indirizzo: ci chiama lui, noi non lo chiamiamo.
+const noPartnerHost = "non-indicato.invalid"
+
 func (c *contactInput) valid() bool {
 	c.Lang = normalizeLang(c.Lang)
 	c.Country = strings.ToUpper(strings.TrimSpace(c.Country))
@@ -289,6 +292,14 @@ func (c *contactInput) valid() bool {
 		}
 		c.Call, c.Contact, c.Email = test.Call, test.Contact, test.Email
 		return true
+	}
+	// Host e porta sono facoltativi: senza, il partner si collega a noi e il nostro nodo non lo chiama mai. Un indirizzo segnaposto
+	// .invalid non è raggiungibile (publicPartnerHost lo scarta), così non parte nessun tentativo di connessione in uscita.
+	if strings.TrimSpace(c.Host) == "" && c.Port == 0 {
+		c.Host, c.Port = noPartnerHost, 7300
+		if c.RemotePassword != "" {
+			return false
+		}
 	}
 	c.Software = strings.ToLower(strings.TrimSpace(c.Software))
 	if c.Software == "" {

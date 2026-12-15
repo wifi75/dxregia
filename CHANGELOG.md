@@ -2,6 +2,10 @@
 
 All notable changes to DXRegia (the `dxregia/` folder) are recorded here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/). The upstream engine keeps its own history in `Changes`.
 
+## 0.37.54 - 2026-12-15
+
+- Modulo «Gestisco un nodo»: host e porta ora sono **facoltativi**. Chi li lascia vuoti si collega lui al nostro nodo (scheda con dati e script subito, come prima); chi li indica ci permette di collegarci noi a lui. Se si indica l'host serve anche la porta. Senza host il sistema usa l'indirizzo segnaposto `non-indicato.invalid`, che non viene mai chiamato. Etichette tradotte in tutte le lingue.
+
 ## 0.37.53 - 2026-12-14
 
 - Menu di amministrazione rifatto: una barra a icone con le sei famiglie (Panoramica, Cluster, Utenti, Rete, Statistiche, Sistema) e accanto il pannello della famiglia scelta, divisa in sottofamiglie. Le famiglie non si chiudono più da sole e scegliere un'icona non cambia pagina. In alto ci sono le tre pagine più usate, calcolate dall'uso (all'inizio Stato, Nodi partner, Salute dei partner). Nuova famiglia **Statistiche** con Analytics, Salute dei partner, Mappa della rete e Reverse Beacon Network; «Telegram sysop» entra in Sistema → Notifiche. Funziona anche nel cassetto da telefono.

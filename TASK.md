@@ -3,6 +3,7 @@
 [Proposte numerate per le prossime versioni](docs/PROPOSTE.md)
 
 ## Prossimo passo
+- 0.37.54: `/contatti` «Gestisco un nodo» con host/porta facoltativi (`contacts.go` `noPartnerHost`, `Contact.svelte`, stringhe `fHost/fPort/errHostPort` in 6 lingue). Provato con test Go; non provato l'invio reale del modulo.
 - 0.37.53: menu A (rail a icone + pannello con sottofamiglie) in `Auth.svelte`: `groups` con righe `-` come sottofamiglie, `railGroup`/`panelGroup`, «Più usati» da `usage` in localStorage (`dxregia-menu-usage`, 3 voci). Famiglie: Panoramica, Cluster, Utenti, Rete, Statistiche, Sistema. Provato nel browser con dati finti (desktop e telefono); non col nodo vero.
 - 0.37.52: salute dei partner. `partner_health.go` registra le transizioni (ogni 5 s, dal ciclo di `registerPartners`) in `dxregia-partner-health.jsonl`; `GET /api/partner-health` (sysop) calcola uptime 7/30 giorni, cadute, interruzione più lunga; pagina `PartnerHealth.svelte` (menu Rete). Test in `partner_health_test.go`. Non provata sul server: i dati si accumulano da ora.
 - 0.37.51: `Partners.svelte` scorre alla scheda del nodo scelto (`showDetail`) e torna all'elenco alla chiusura (`closeDetail`); svelte-check 12/19, vite build ok, non provato nel browser con login.

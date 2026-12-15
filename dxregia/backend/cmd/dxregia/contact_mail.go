@@ -52,7 +52,7 @@ func (m *contactMailer) notify(config string, prefs emailPreferences, request co
 	rows := []mailRow{{"Tipo", kind, false}, {"Indicativo", request.Call, false}, {"Referente", request.Contact, false},
 		{"Email", request.Email, false}, {"Paese", request.Country, false}, {"Lingua del portale", strings.ToUpper(normalizeLang(request.Lang)), false}}
 	if request.Kind == "partner" {
-		rows = append(rows, mailRow{"Nodo", request.Name, false}, mailRow{"Host e porta", fmt.Sprintf("%s:%d", request.Host, request.Port), false})
+		rows = append(rows, mailRow{"Nodo", request.Name, false}, mailRow{"Host e porta", hostAndPort(request.Host, request.Port), false})
 		if request.Auto {
 			rows = append(rows, mailRow{"Configurazione", "Configurazione automatica avviata in DXRegia. Non devi fare niente: ti avviso quando il partner si collega.", false})
 		}
@@ -123,4 +123,11 @@ func (m *contactMailer) send(to, message string) error {
 		return err
 	}
 	return body.Close()
+}
+
+func hostAndPort(host string, port int) string {
+	if host == noPartnerHost {
+		return "non indicati: il partner si collega a noi"
+	}
+	return fmt.Sprintf("%s:%d", host, port)
 }

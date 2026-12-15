@@ -58,6 +58,7 @@
     if (kind === 'partner') {
       call = call.trim().toUpperCase()
       if (!/^[A-Z0-9]+[0-9][A-Z0-9]+-([1-9]|1[0-5])$/.test(call)) { problem = t('errNodeCall'); return }
+      if (host.trim() && !port) { problem = t('errHostPort'); return }
     }
     pending = true
     try {
@@ -66,7 +67,7 @@
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           Kind: kind, Call: call, Contact: contact, Email: email, Country: country.toUpperCase(), Lang: lang(),
-          RemotePassword: kind === 'partner' && nodeAsksPassword ? remotePassword.trim() : '', Software: kind === 'partner' ? software : '', Name: kind === 'partner' ? name : '', Host: kind === 'partner' ? host : '', Port: kind === 'partner' ? port : 0, Message: message,
+          RemotePassword: kind === 'partner' && nodeAsksPassword ? remotePassword.trim() : '', Software: kind === 'partner' ? software : '', Name: kind === 'partner' ? name : '', Host: kind === 'partner' ? host.trim() : '', Port: kind === 'partner' && host.trim() ? (port ?? 0) : 0, Message: message,
         }),
       })
       if (!result.ok) {
@@ -163,8 +164,8 @@
           <div class="grid four">
             <label>{t('fNodeCall')} <input bind:value={call} required maxlength="12" autocapitalize="characters" spellcheck="false" placeholder="PA4JJ-3" pattern={'\\s*[A-Za-z0-9]+[0-9][A-Za-z0-9]+-([1-9]|1[0-5])\\s*'} title={t('errNodeCall')} /></label>
             <label>{t('fNodeName')} <input bind:value={name} maxlength="120" required /></label>
-            <label>{t('fHost')} <input bind:value={host} maxlength="253" required spellcheck="false" /></label>
-            <label>{t('fPort')} <input type="number" bind:value={port} min="1" max="65535" required /></label>
+            <label>{t('fHost')} <input bind:value={host} maxlength="253" spellcheck="false" /></label>
+            <label>{t('fPort')} <input type="number" bind:value={port} min="1" max="65535" /></label>
           </div>
           <p class="hint">{t('nodeHelp')}</p>
           <label class="check"><input type="checkbox" bind:checked={nodeAsksPassword} /> {t('fRemotePassAsk')}</label>
