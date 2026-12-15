@@ -896,4 +896,5 @@ export const adminRows: string[][] = [
   ['Telegram: configurazione', 'Telegram: settings', 'Telegram: configuración', 'Telegram: Einstellungen', 'Telegram : configuration', 'Telegram: configuração'],
   ['Telegram: gestione comandi', 'Telegram: command management', 'Telegram: gestión de comandos', 'Telegram: Befehlsverwaltung', 'Telegram : gestion des commandes', 'Telegram: gestão de comandos'],
   ['Famiglie del menu', 'Menu sections', 'Secciones del menú', 'Menübereiche', 'Sections du menu', 'Secções do menu'],
+  ['Chi si collega a chi:', 'Who connects to whom:', 'Quién se conecta a quién:', 'Wer sich mit wem verbindet:', 'Qui se connecte à qui :', 'Quem liga a quem:'],
 ]

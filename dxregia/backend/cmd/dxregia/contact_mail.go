@@ -53,7 +53,7 @@ func (m *contactMailer) notify(config string, prefs emailPreferences, request co
 		{"Email", request.Email, false}, {"Paese", request.Country, false}, {"Lingua del portale", strings.ToUpper(normalizeLang(request.Lang)), false}}
 	if request.Kind == "partner" {
 		rows = append(rows, mailRow{"Nodo", request.Name, false}, mailRow{"Host e porta", hostAndPort(request.Host, request.Port), false},
-			mailRow{"Chi si collega a chi", partnerDirection(request.contactInput), false})
+			mailRow{"Chi si collega a chi", cmpOr(request.Direction, partnerDirection(request.contactInput)), false})
 		if !request.Auto && request.AutoSkip != "" {
 			rows = append(rows, mailRow{"Configurazione", "Non automatica: " + request.AutoSkip + ". Decidi tu.", false})
 		}
@@ -147,4 +147,11 @@ func partnerDirection(request contactInput) string {
 	default:
 		return "Ha indicato host e porta ma non la password del suo nodo: il tuo nodo prova a chiamarlo (4 tentativi in 2 ore, se l’indirizzo è pubblico) e poi si ferma. Può collegarsi anche lui al tuo nodo."
 	}
+}
+
+func cmpOr(first, second string) string {
+	if first != "" {
+		return first
+	}
+	return second
 }

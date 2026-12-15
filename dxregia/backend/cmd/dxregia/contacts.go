@@ -37,6 +37,7 @@ type contactRequest struct {
 	MailStatus string
 	Auto       bool `json:",omitempty"`
 	AutoSkip   string `json:",omitempty"` // perché la configurazione automatica non è partita
+	Direction  string `json:",omitempty"` // chi chiama chi, in parole: la password del nodo remoto non si conserva, quindi si scrive alla ricezione
 	Handled    bool `json:",omitempty"` // il sysop l'ha evasa (segnata a mano)
 }
 
@@ -205,6 +206,11 @@ func registerContacts(ctx context.Context, mux *http.ServeMux, root string, auth
 			return
 		}
 		item := contactRequest{contactInput: input, ID: id, ReceivedAt: now, MailStatus: "SMTP non configurato"}
+		if input.Kind == "partner" {
+			asked := input
+			asked.RemotePassword = remotePassword
+			item.Direction = partnerDirection(asked)
+		}
 		reply := contactReply{}
 		if mailer() != nil {
 			item.MailStatus = "In coda"

@@ -2,6 +2,11 @@
 
 All notable changes to DXRegia (the `dxregia/` folder) are recorded here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/). The upstream engine keeps its own history in `Changes`.
 
+## 0.37.58 - 2026-12-15
+
+- Menu di amministrazione: sotto ogni icona della barra ora c'è il **nome scritto** (Panoramica, Cluster, Utenti, Rete, Statistiche, Sistema); la barra è un po' più larga.
+- Richieste ricevute: ogni nuova richiesta di collegamento riporta a parole **chi si collega a chi** (si collega lui a noi / ci colleghiamo noi a lui con la password del suo nodo / tentativi in uscita senza password). Il testo si conserva con la richiesta, perché la password del nodo remoto non si conserva; la stessa riga compare nell'email al sysop. Le richieste precedenti non ce l'hanno.
+
 ## 0.37.57 - 2026-12-15
 
 - Richieste ricevute: ogni 5 minuti le richieste di collegamento ancora «Da evadere» il cui nodo è già tra i partner (configurato in automatico, collegato a mano o doppione di un nodo già presente) passano da sole in «Evase». Restano da evadere solo quelle su cui devi davvero decidere.

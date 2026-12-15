@@ -3,6 +3,7 @@
 [Proposte numerate per le prossime versioni](docs/PROPOSTE.md)
 
 ## Prossimo passo
+- 0.37.58: rail del menu con etichette testuali (`.rail-label` in `Auth.svelte`); `contactRequest.Direction` scritto alla ricezione (`partnerDirection`), mostrato in `ContactRequests.svelte` e nell'email al sysop. Provato nel browser con dati finti e con test Go; non sul server reale.
 - 0.37.57: `settleRegisteredRequests` (`contacts.go`): ogni 5 min le richieste partner aperte di nodi già registrati diventano evase. Test Go ok; non provato sul server reale.
 - 0.37.56: controllo «già registrato» nel modulo (`registeredPartner`, `/api/partner-check`, `Contact.svelte` `checkNode`), richieste doppie in coda ignorate, email al sysop con `partnerDirection` e `AutoSkip`. Test Go e svelte-check ok; non provato sul server reale.
 - 0.37.55: `reconnectPlan.Probe/Attempts` (`partner_reconnect.go`, `partner_auto.go`): senza password del partner, 4 tentativi ogni 30 min, poi `Disabled`. Provato con test Go; non su un partner reale.

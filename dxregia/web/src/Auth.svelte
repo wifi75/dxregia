@@ -398,6 +398,7 @@
                 aria-label={group.label} aria-pressed={panelGroup.label === group.label} title={group.label}
                 style:--c={groupColor[group.label]} onclick={() => { railGroup = group.label }}>
                 <svg viewBox="0 0 24 24" aria-hidden="true">{@html icons[group.label]}</svg>
+                <span class="rail-label">{group.label}</span>
                 {#if group.label === 'Rete' && unread}<span class="rail-count">{unread}</span>{/if}
               </button>
             {/each}
@@ -613,7 +614,7 @@
   .auth-card > button { margin-top: 14px; }
   .auth-card img { display: block; margin: 10px auto; }
   .auth-card details, .auth-card > p { text-align: left; }
-  .workspace { display: grid; grid-template-columns: clamp(250px, 23vw, 310px) minmax(0, 1fr); align-items: start; gap: clamp(14px, 2vw, 28px); }
+  .workspace { display: grid; grid-template-columns: clamp(275px, 24vw, 335px) minmax(0, 1fr); align-items: start; gap: clamp(14px, 2vw, 28px); }
   .workspace-content { min-width: 0; }
   .request-alert { display: flex; align-items: center; gap: 14px; margin: 0 0 14px; padding: 14px 18px; border-radius: 14px; background: linear-gradient(90deg, #b45309, #e0a21a); color: #fff; text-decoration: none; border: 2px solid #ffd24a; box-shadow: 0 6px 20px #e0a21a66; animation: request-pulse 1.6s ease-in-out infinite; }
   .request-alert.partner { background: linear-gradient(90deg, #b91c1c, #e5484d); border-color: #ffb4b8; box-shadow: 0 6px 20px #e5484d66; }
@@ -636,9 +637,10 @@
   .drawer nav { flex: 1; }
   .drawer ul { margin: 0; padding: 0; list-style: none; }
   .side-nav { display: flex; gap: 8px; flex: 1; min-height: 0; }
-  .rail { display: flex; flex-direction: column; gap: 4px; flex: 0 0 42px; padding-right: 8px; border-right: 1px solid #ffffff1f; }
-  .rail-btn { position: relative; display: grid; place-items: center; width: 40px; height: 40px; min-height: 40px; padding: 0; border: 0; border-radius: 10px; background: none; box-shadow: none; color: #9fb6cb; cursor: pointer; }
+  .rail { display: flex; flex-direction: column; gap: 4px; flex: 0 0 76px; padding-right: 6px; border-right: 1px solid #ffffff1f; }
+  .rail-btn { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; width: 100%; height: auto; min-height: 56px; padding: 7px 2px; border: 0; border-radius: 10px; background: none; box-shadow: none; color: #9fb6cb; cursor: pointer; }
   .rail-btn svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  .rail-label { max-width: 100%; font-size: .68rem; font-weight: 700; line-height: 1.1; text-align: center; white-space: nowrap; }
   .rail-btn:hover { background: #ffffff14; color: #fff; }
   .rail-btn.on { background: color-mix(in srgb, var(--c) 28%, transparent); color: #fff; box-shadow: inset 3px 0 0 var(--c); }
   .rail-btn.here:not(.on)::after { content: ''; position: absolute; right: 6px; bottom: 6px; width: 6px; height: 6px; border-radius: 50%; background: var(--c); }
