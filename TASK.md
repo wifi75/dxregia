@@ -3,6 +3,8 @@
 [Proposte numerate per le prossime versioni](docs/PROPOSTE.md)
 
 ## Prossimo passo
+- 0.37.62 (aggiunte): modulo con scelta esplicita in/out, script nascosto per software non DXSpider, tentativi 0/2/10/30 min. Email di conferma senza script DXSpider per CC/AR/altro (fatto). **Aperto**: N2WQ-1/-2 non si collegano né in uscita né in ingresso.
+- 0.37.62: lingua delle notifiche per il sysop (`sysop_i18n.go`, `Lang` nelle preferenze email, selettore in EmailSettings); testo «Cosa fare ora» legato a host/porta. **Da indagare**: W1WRA-2 (host indicato, senza password) non si è collegato finché non è stato premuto «Connetti ora»: il tentativo automatico (Probe) non risulta partito; servono i log del server.
 - 0.37.61: `Node` in `/api/register/status` → `Join`/`Contact` (`fHostHelp {node}`); `notifyTelegramRequest` riscritto e `cleanMailBody` per i messaggi Telegram derivati dalle email. Test Go ok; non provati su Telegram reale. Le email al sysop restano solo in italiano (`sysopMail` usa `textsFor("it")`): da fare, vedi sotto.
 - 0.37.60: `.fields.one-row` in `Partners.svelte`; `fHost/fPort/fHostHelp` in `translations.ts`. Provato nel browser con dati finti a 1600 px; non sul server reale.
 - 0.37.59: `settleRegisteredRequests` usa `nodeCallFromName` (richieste vecchie senza SSID). Test Go ok; non provato sul server reale.

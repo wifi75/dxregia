@@ -722,23 +722,25 @@ func cleanMailBody(text string) string {
 }
 
 // notifyTelegramRequest scrive su Telegram una nuova richiesta in modo che si capisca a colpo d'occhio chi è, cosa vuole
-// (chi si collega a chi) e se serve il sysop o se il sistema ha già fatto tutto.
+// (chi si collega a chi) e se serve il sysop o se il sistema ha già fatto tutto. Il testo esce nella lingua del sysop.
 func notifyTelegramRequest(root string, request contactRequest) {
+	_, _ = readEmailPreferences(root) // aggiorna la lingua delle notifiche
+	tr := sysopTr
 	if request.Kind != "partner" {
-		lines := []string{"<b>Messaggio dal portale</b>", "", "🆔 Da: <b>" + esc(request.Call) + "</b> · " + esc(request.Contact)}
+		lines := []string{"<b>" + tr("Messaggio dal portale") + "</b>", "", "🆔 " + tr("Da: <b>"+esc(request.Call)+"</b> · "+esc(request.Contact))}
 		if request.Country != "" {
-			lines = append(lines, "🌍 Paese: "+esc(request.Country))
+			lines = append(lines, "🌍 "+tr("Paese: "+esc(request.Country)))
 		}
 		if message := strings.TrimSpace(request.Message); message != "" {
 			if len(message) > 500 {
 				message = message[:500] + "…"
 			}
-			lines = append(lines, "", "💬 "+esc(message), "", "↩️ Rispondi dall'email del sysop: la risposta arriva a chi ha scritto.")
+			lines = append(lines, "", "💬 "+esc(message), "", "↩️ "+tr("Rispondi dall'email del sysop: la risposta arriva a chi ha scritto."))
 		}
 		telegramNotify(root, "request", rich(lines...))
 		return
 	}
-	lines := []string{"<b>Richiesta di collegamento: " + esc(request.Call) + "</b>"}
+	lines := []string{"<b>" + tr("Richiesta di collegamento: "+esc(request.Call)) + "</b>"}
 	who := esc(request.Contact)
 	if request.Country != "" {
 		who += " · " + esc(request.Country)
@@ -746,7 +748,7 @@ func notifyTelegramRequest(root string, request contactRequest) {
 	lines = append(lines, "👤 "+who)
 	node := esc(request.Name)
 	if request.Software != "" {
-		node += " · " + esc(clusterKindName(request.Software))
+		node += " · " + esc(tr(clusterKindName(request.Software)))
 	}
 	if request.Host != noPartnerHost && request.Host != "" {
 		node += fmt.Sprintf(" · <code>%s:%d</code>", esc(request.Host), request.Port)
@@ -758,14 +760,14 @@ func notifyTelegramRequest(root string, request contactRequest) {
 	if direction == "" {
 		direction = partnerDirection(request.contactInput)
 	}
-	lines = append(lines, "", "🔀 "+esc(direction))
+	lines = append(lines, "", "🔀 "+esc(tr(direction)))
 	switch {
 	case request.Auto:
-		lines = append(lines, "", "✅ Configurato in automatico: non devi fare niente. Ti avviso quando si collega.")
+		lines = append(lines, "", "✅ "+tr("Configurato in automatico: non devi fare niente. Ti avviso quando si collega."))
 	case request.AutoSkip != "":
-		lines = append(lines, "", "⚠️ Non automatica: "+esc(request.AutoSkip)+". Decidi tu in Rete → Richieste ricevute.")
+		lines = append(lines, "", "⚠️ "+tr("Non automatica: "+esc(request.AutoSkip)+". Decidi tu in Rete → Richieste ricevute."))
 	default:
-		lines = append(lines, "", "⚠️ Da gestire in Rete → Richieste ricevute.")
+		lines = append(lines, "", "⚠️ "+tr("Da gestire in Rete → Richieste ricevute."))
 	}
 	if message := strings.TrimSpace(request.Message); message != "" {
 		if len(message) > 500 {
@@ -793,18 +795,20 @@ func clusterKindName(kind string) string {
 
 // notifyTelegramRegistration avvisa il sysop che una persona si è registrata come utente del nodo (senza email né password).
 func notifyTelegramRegistration(root string, item registration) {
+	_, _ = readEmailPreferences(root) // aggiorna la lingua delle notifiche
+	tr := sysopTr
 	languages := map[string]string{"it": "italiano", "en": "inglese", "es": "spagnolo", "de": "tedesco", "fr": "francese", "pt": "portoghese"}
 	language := languages[item.Lang]
 	if language == "" {
 		language = item.Lang
 	}
-	lines := []string{"<b>Nuovo utente registrato dal web</b>", "",
-		"Una persona si è iscritta ed ha confermato l'email: da ora può collegarsi al nodo e inviare spot. Non devi fare nulla. Non è un partner: i nodi partner arrivano come «richiesta di collegamento».", "",
-		"🆔 Indicativo: <b>" + esc(item.Call) + "</b>"}
+	lines := []string{"<b>" + tr("Nuovo utente registrato dal web") + "</b>", "",
+		tr("Una persona si è iscritta ed ha confermato l'email: da ora può collegarsi al nodo e inviare spot. Non devi fare nulla. Non è un partner: i nodi partner arrivano come «richiesta di collegamento»."), "",
+		"🆔 " + tr("Indicativo: <b>"+esc(item.Call)+"</b>")}
 	if item.Name != "" {
-		lines = append(lines, "👤 Nome: "+esc(item.Name), "📍 Località: "+esc(item.QTH)+" ("+esc(item.Locator)+")")
+		lines = append(lines, "👤 "+tr("Nome: "+esc(item.Name)), "📍 "+tr("Località: "+esc(item.QTH)+" ("+esc(item.Locator)+")"))
 	}
-	lines = append(lines, "⚙️ Programma che usa: "+esc(clusterKindName(item.Cluster)), "🌐 Lingua: "+esc(language), "", "Elenco: pannello sysop → Utenti → Utenti registrati.")
+	lines = append(lines, "⚙️ "+tr("Programma che usa: "+esc(tr(clusterKindName(item.Cluster)))), "🌐 "+tr("Lingua: "+esc(tr(language))), "", tr("Elenco: pannello sysop → Utenti → Utenti registrati."))
 	telegramNotify(root, "registration", rich(lines...))
 }
 

@@ -22,6 +22,7 @@ type partnerMail struct {
 	QueuedAt, RetryAt                          time.Time
 	Attempts                                   int
 	WatchUntil                                 time.Time
+	Software                                   string `json:",omitempty"`
 }
 
 func preparePartnerMail(root string, entry partner) (partnerMail, error) {
@@ -35,7 +36,7 @@ func preparePartnerMail(root string, entry partner) (partnerMail, error) {
 		return job, fmt.Errorf("missing public endpoint or partner email")
 	}
 	return partnerMail{Call: entry.Call, Recipient: entry.Email, LocalNode: node.Node,
-		Host: node.AdvertisedHost, Port: node.Port, Lang: entry.Lang, Contact: entry.Contact, QueuedAt: time.Now(), Status: "In attesa dell’abilitazione"}, nil
+		Host: node.AdvertisedHost, Port: node.Port, Lang: entry.Lang, Contact: entry.Contact, Software: entry.Software, QueuedAt: time.Now(), Status: "In attesa dell’abilitazione"}, nil
 }
 
 func writePartnerMail(path string, job partnerMail) error {

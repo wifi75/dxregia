@@ -162,11 +162,16 @@ type autoRequest struct {
 	partnerDetails
 	RemotePassword  string `json:",omitempty"` // password del nodo remoto, per collegarsi a lui
 	InboundPassword string `json:",omitempty"` // password per collegarsi a noi, già mostrata a chi ha compilato il modulo
+	Software        string `json:",omitempty"` // programma del nodo (dxspider, cc, ar, other)
 }
 
 var autoInboundPasswordPattern = regexp.MustCompile("^[A-Za-z0-9]{16,72}$")
 
 func queueAutoPartnerWith(root string, details partnerDetails, remotePassword, inboundPassword string) error {
+	return queueAutoPartnerFull(root, details, remotePassword, inboundPassword, "")
+}
+
+func queueAutoPartnerFull(root string, details partnerDetails, remotePassword, inboundPassword, software string) error {
 	if !details.validate() || !hasNodeSuffix(details.Call) || !peerPasswordPattern.MatchString(remotePassword) ||
 		inboundPassword != "" && !autoInboundPasswordPattern.MatchString(inboundPassword) {
 		return os.ErrInvalid
@@ -175,7 +180,7 @@ func queueAutoPartnerWith(root string, details partnerDetails, remotePassword, i
 	if err := os.MkdirAll(dir, 0700); err != nil {
 		return err
 	}
-	data, err := json.Marshal(autoRequest{partnerDetails: details, RemotePassword: remotePassword, InboundPassword: inboundPassword})
+	data, err := json.Marshal(autoRequest{partnerDetails: details, RemotePassword: remotePassword, InboundPassword: inboundPassword, Software: software})
 	if err != nil {
 		return err
 	}
@@ -218,7 +223,7 @@ func processAutoPartners(root, path string, partners map[string]partner, mailRea
 			log.Printf("Auto partner: daily limit reached, %s left for the sysop", details.Call)
 			continue
 		}
-		entry := partner{partnerDetails: details, RegisteredAt: now.UTC(), Provisioning: "In attesa di Mojo",
+		entry := partner{partnerDetails: details, Software: request.Software, RegisteredAt: now.UTC(), Provisioning: "In attesa di Mojo",
 			Notes: []partnerNote{{Text: autoPartnerNote, At: now.UTC()}}}
 		job, err := preparePartnerMail(root, entry)
 		if err != nil {

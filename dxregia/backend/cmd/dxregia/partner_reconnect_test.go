@@ -133,9 +133,13 @@ func TestProbeStopsAfterFewAttempts(t *testing.T) {
 	if !plan.due(entry, "Disconnesso", snap, now) {
 		t.Fatal("il primo tentativo deve partire")
 	}
-	plan.LastAttempt = now
-	if plan.due(entry, "Disconnesso", snap, now.Add(reconnectDelay)) || !plan.due(entry, "Disconnesso", snap, now.Add(probeDelay)) {
-		t.Fatal("i tentativi senza password sono spaziati di mezz'ora")
+	plan.LastAttempt, plan.Attempts = now, 1
+	if plan.due(entry, "Disconnesso", snap, now.Add(time.Minute)) || !plan.due(entry, "Disconnesso", snap, now.Add(probeDelay(1))) {
+		t.Fatal("il secondo tentativo parte dopo due minuti")
+	}
+	plan.Attempts = 3
+	if plan.due(entry, "Disconnesso", snap, now.Add(20*time.Minute)) || !plan.due(entry, "Disconnesso", snap, now.Add(30*time.Minute)) {
+		t.Fatal("l'ultimo tentativo parte dopo mezz'ora")
 	}
 	plan.Disabled = true
 	if plan.due(entry, "Disconnesso", snap, now.Add(24*time.Hour)) {

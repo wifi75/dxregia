@@ -44,6 +44,9 @@ type partnerStatus struct {
 	CanUnlock            bool   `json:",omitempty"`
 	BadListed            bool   `json:",omitempty"` // il nodo è in una lista di blocco: serve «Accetta questo nodo»
 	Direction            string `json:",omitempty"`
+	ProbeAttempts        int    `json:",omitempty"` // tentativi automatici di chiamata già fatti (partner con host e senza password)
+	ProbeNext            *time.Time `json:",omitempty"`
+	ProbeOver            bool   `json:",omitempty"` // tentativi finiti senza collegamento
 }
 
 type partnerNote struct {
@@ -53,6 +56,7 @@ type partnerNote struct {
 
 type partner struct {
 	partnerDetails
+	Software         string `json:",omitempty"` // programma del nodo del partner (dxspider, cc, ar, other), dal modulo
 	RegisteredAt     time.Time
 	FirstConnectedAt *time.Time
 	FirstInboundAt   *time.Time
@@ -171,6 +175,13 @@ func registerPartners(ctx context.Context, mux *http.ServeMux, root string, auth
 				status := partnerStatus{partner: entry, DXCC: snapshot.PartnerDXCC[call], OutgoingReady: partnerOutgoingReady(entry, snapshot)}
 				if until := inboundTestUntil(root, call); until.After(time.Now()) {
 					status.InboundTestUntil = &until
+				}
+				if plan, err := readReconnect(root, call); err == nil && plan.Probe && plan.Host == entry.Host {
+					status.ProbeAttempts, status.ProbeOver = plan.Attempts, plan.Disabled
+					if !plan.Disabled {
+						next := plan.LastAttempt.Add(probeDelay(plan.Attempts))
+						status.ProbeNext = &next
+					}
 				}
 				status.CanSetInboundIP = snapshot.canSetInboundIP(call)
 				status.InboundIP = partnerInboundIP(root, call)

@@ -2,6 +2,14 @@
 
 All notable changes to DXRegia (the `dxregia/` folder) are recorded here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/). The upstream engine keeps its own history in `Changes`.
 
+## 0.37.62 - 2026-12-15
+
+- **Lingua delle notifiche per il sysop**: email e messaggi Telegram destinati al sysop (nuova richiesta, partner collegato/scollegato/ripristinato, riepilogo, nuovo utente, prova della posta) escono ora nella lingua scelta in Impostazioni email → «Lingua delle notifiche» (italiano, inglese, spagnolo, tedesco, francese, portoghese; predefinito italiano). Traduzione al momento dell'invio da un dizionario con test di completezza.
+- **Modulo «Gestisco un nodo»: scelta esplicita e obbligatoria di chi chiama chi** («Mi collego io al vostro nodo» oppure «Voglio che il nodo si colleghi al mio»). Host, porta e password compaiono, obbligatori, solo nel secondo caso: il sistema non deve più indovinare dalla presenza dell'host.
+- Tentativi automatici di chiamata (partner con host e senza password): ora subito, poi dopo 2, 10 e 30 minuti (prima solo ogni 30 minuti). La lista partner espone `ProbeAttempts/ProbeNext/ProbeOver`.
+- Chi non usa DXSpider (CC Cluster, AR-Cluster, altro) non vede più lo script `connect telnet…` nella conferma del modulo, che non vale per il suo programma (segnalato da N2WQ). Anche le email ai partner con CC Cluster, AR-Cluster o altro programma non contengono più lo script DXSpider e dicono di usare host, porta, nominativo e password nella configurazione del loro programma (il programma si salva ora nella scheda del partner: `Software`).
+- Scheda del partner: se ha indicato host e porta, «Cosa fare ora» lo dice («forse si aspetta che sia tu a chiamarlo: premi Connetti ora»), invece di «aspetta che si colleghi lui».
+
 ## 0.37.61 - 2026-12-15
 
 - Modulo «Gestisco un nodo»: la frase sotto host e porta usa il **nome del tuo nodo** letto in automatico (per esempio «solo se vuoi che IU3WJQ-7 si colleghi a te»), così chi installa DXRegia vede il proprio indicativo. `GET /api/register/status` espone ora anche `Node`.

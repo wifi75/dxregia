@@ -224,7 +224,7 @@ func registerContacts(ctx context.Context, mux *http.ServeMux, root string, auth
 			}
 			if input.Kind == "partner" && item.AutoSkip == "" {
 				// La password per collegarsi a noi la crea il server e la vede subito chi compila: con la sua scheda di configurazione.
-				if password, err := randomToken(); err == nil && queueAutoPartnerWith(root, input.partnerDetails, remotePassword, password) == nil {
+				if password, err := randomToken(); err == nil && queueAutoPartnerFull(root, input.partnerDetails, remotePassword, password, input.Software) == nil {
 					item.Auto = true
 					reply = contactReplyFor(config, input.Call, password)
 				}

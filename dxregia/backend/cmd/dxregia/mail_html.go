@@ -237,6 +237,28 @@ func newMessageID(from string) string {
 	return fmt.Sprintf("<%x.%d@%s>", random, time.Now().UnixNano(), domain)
 }
 
+// usesSpiderScript: lo script «connect telnet…» e i passi con i comandi sono di DXSpider (o di un partner il cui programma non si conosce).
+func usesSpiderScript(software string) bool { return software == "" || software == "dxspider" }
+
+var otherSoftwareNotes = map[string]string{
+	"it": " Il tuo nodo non usa DXSpider: lo script con i comandi DXSpider non vale per te. Usa i dati qui sotto (host, porta, nominativo e password) nella configurazione dei collegamenti tra nodi del tuo programma, e se non sai come fare rispondi a questa email.",
+	"en": " Your node does not run DXSpider: the DXSpider command script does not apply to you. Use the details below (host, port, callsign and password) in your software's node-link configuration, and reply to this email if you need help.",
+	"es": " Tu nodo no usa DXSpider: el script con comandos DXSpider no vale para ti. Usa los datos de abajo (host, puerto, indicativo y contraseña) en la configuración de enlaces entre nodos de tu programa, y responde a este correo si necesitas ayuda.",
+	"de": " Dein Knoten nutzt kein DXSpider: das DXSpider-Befehlsskript gilt für dich nicht. Verwende die Daten unten (Host, Port, Rufzeichen und Passwort) in der Knotenverbindungs-Konfiguration deiner Software und antworte auf diese E-Mail, wenn du Hilfe brauchst.",
+	"fr": " Ton nœud n’utilise pas DXSpider : le script de commandes DXSpider ne vaut pas pour toi. Utilise les données ci-dessous (hôte, port, indicatif et mot de passe) dans la configuration des liaisons entre nœuds de ton logiciel, et réponds à cet e-mail si tu as besoin d’aide.",
+	"pt": " O seu nó não usa DXSpider: o script com comandos DXSpider não vale para si. Use os dados abaixo (host, porta, indicativo e palavra-passe) na configuração de ligações entre nós do seu programa e responda a este e-mail se precisar de ajuda.",
+}
+
+func otherSoftwareNote(lang, software string) string {
+	if usesSpiderScript(software) {
+		return ""
+	}
+	if note, ok := otherSoftwareNotes[normalizeLang(lang)]; ok {
+		return note
+	}
+	return otherSoftwareNotes["en"]
+}
+
 // ——— Messaggi specifici ———
 
 func mailValues(call, node, name, host string, port int) map[string]string {
@@ -263,8 +285,11 @@ func mailIPInstructions(job partnerMail) mailContent {
 	v := mailValues(job.Call, job.LocalNode, job.Contact, job.Host, job.Port)
 	title := fill(s.IPTitle, v)
 	script := fmt.Sprintf("timeout 15\nconnect telnet %s %d\n'login' '%s'\nclient %s telnet", job.Host, job.Port, job.Call, job.LocalNode)
+	if !usesSpiderScript(job.Software) {
+		script = ""
+	}
 	return renderMail("DXRegia · "+title, mailBlocks{
-		Preheader: title, Title: title, Hello: fill(s.Hello, v), Intro: s.IPIntro,
+		Preheader: title, Title: title, Hello: fill(s.Hello, v), Intro: s.IPIntro + otherSoftwareNote(job.Lang, job.Software),
 		DataTitle: s.DataTitle, Tone: "info", Lang: job.Lang,
 		Rows: []mailRow{{s.LNode, job.LocalNode, false}, {s.LHost, job.Host, false},
 			{s.LPort, fmt.Sprint(job.Port), false}, {s.LCall, job.Call, false}},
@@ -281,9 +306,12 @@ func mailInstructions(lang string, job partnerMail, contact string) mailContent 
 		steps = append(steps, fill(step, v))
 	}
 	script := fmt.Sprintf("timeout 15\nconnect telnet %s %d\n'login' '%s'\n'password:' '%s'\nclient %s telnet", job.Host, job.Port, job.Call, job.Password, job.LocalNode)
+	if !usesSpiderScript(job.Software) {
+		script = ""
+	}
 	subject := fill(s.InstrSubject, v)
 	return renderMail(subject, mailBlocks{
-		Preheader: fill(s.InstrTitle, v), Title: fill(s.InstrTitle, v), Hello: fill(s.Hello, v), Intro: fill(s.InstrIntro, v),
+		Preheader: fill(s.InstrTitle, v), Title: fill(s.InstrTitle, v), Hello: fill(s.Hello, v), Intro: fill(s.InstrIntro, v) + otherSoftwareNote(lang, job.Software),
 		DataTitle: s.DataTitle, Tone: "info", Lang: lang,
 		Rows: []mailRow{{s.LNode, job.LocalNode, false}, {s.LHost, job.Host, false}, {s.LPort, fmt.Sprint(job.Port), false},
 			{s.LCall, job.Call, false}, {s.LPass, job.Password, true}, {s.LProfile, s.VProf, false}},
@@ -332,7 +360,7 @@ func mailRequestReceived(lang, node string, request contactRequest) mailContent 
 	})
 }
 
-// mailForSysop genera le email destinate al sysop, sempre in italiano.
+// mailForSysop genera le email destinate al sysop, nella lingua che ha scelto.
 func mailForSysop(subject, title, intro string, rows []mailRow, note string) mailContent {
 	return sysopMail("info", subject, title, intro, rows, note)
 }
@@ -352,15 +380,23 @@ var sysopKinds = map[string]struct{ Tone, Icon, Badge string }{
 
 // sysopMail genera l'email per il sysop del tipo indicato (new, back, down, failed, waiting, request, summary, test).
 func sysopMail(kind, subject, title, intro string, rows []mailRow, note string) mailContent {
-	s := textsFor("it")
+	// I testi sono scritti in italiano e si traducono nella lingua scelta dal sysop (Server di posta → Lingua delle notifiche).
+	lang := currentSysopLang()
+	s := textsFor(lang)
+	subject = sysopTrIn(lang, subject)
 	tone, badge := "info", ""
 	if k, ok := sysopKinds[kind]; ok {
-		tone, badge = k.Tone, k.Badge
+		tone, badge = k.Tone, sysopTrIn(lang, k.Badge)
 		subject = strings.Replace(subject, "DXRegia · ", "DXRegia · "+k.Icon+" ", 1)
 	}
+	translated := make([]mailRow, len(rows))
+	for i, row := range rows {
+		translated[i] = mailRow{sysopTrIn(lang, row.Label), sysopTrIn(lang, row.Value), row.Secret}
+	}
+	title = sysopTrIn(lang, title)
 	return renderMail(subject, mailBlocks{
-		Preheader: title, Title: title, Intro: intro, DataTitle: "Dettagli", Rows: rows, After: note,
-		AfterTitle: "Messaggio", Tone: tone, Badge: badge, Lang: "it", Footer: s.Footer,
-		Auto: "Notifica automatica di DXRegia per il sysop.",
+		Preheader: title, Title: title, Intro: sysopTrIn(lang, intro), DataTitle: sysopTrIn(lang, "Dettagli"), Rows: translated, After: sysopTrIn(lang, note),
+		AfterTitle: sysopTrIn(lang, "Messaggio"), Tone: tone, Badge: badge, Lang: lang, Footer: s.Footer,
+		Auto: sysopTrIn(lang, "Notifica automatica di DXRegia per il sysop."),
 	})
 }

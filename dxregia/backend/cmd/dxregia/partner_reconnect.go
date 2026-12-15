@@ -14,8 +14,21 @@ const reconnectDelay = 2 * time.Minute
 
 // Un partner che non ha indicato la password del suo nodo si prova con pochi tentativi spaziati: se il nodo non risponde,
 // il collegamento in uscita si sospende da solo (Disabled) e resta solo quello in ingresso. Niente tentativi continui.
-const probeDelay = 30 * time.Minute
+// I tentativi sono ravvicinati all'inizio (il partner di solito aspetta proprio la chiamata) e poi si diradano: subito, dopo 2, 10 e 30 minuti.
+var probeDelays = []time.Duration{2 * time.Minute, 10 * time.Minute, 30 * time.Minute}
+
 const probeMaxAttempts = 4
+
+// probeDelay è l'attesa prima del tentativo successivo a quello già fatto (Attempts); il primo parte subito.
+func probeDelay(attempts int) time.Duration {
+	if attempts <= 0 {
+		return 0
+	}
+	if attempts > len(probeDelays) {
+		attempts = len(probeDelays)
+	}
+	return probeDelays[attempts-1]
+}
 
 type reconnectPlan struct {
 	Host          string
@@ -73,7 +86,7 @@ func (p reconnectPlan) eligible(entry partner, state string, snapshot presence) 
 func (p reconnectPlan) due(entry partner, state string, snapshot presence, now time.Time) bool {
 	delay := reconnectDelay
 	if p.Probe {
-		delay = probeDelay
+		delay = probeDelay(p.Attempts)
 	}
 	return p.eligible(entry, state, snapshot) && !now.Before(p.LastAttempt.Add(delay))
 }

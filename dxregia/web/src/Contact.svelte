@@ -22,7 +22,7 @@
   function download() {
     if (!reply) return
     const lines = [t('cardTitle'), '', t('cardNode') + ': ' + (reply.Node ?? ''), t('cardHost') + ': ' + (reply.Host ?? ''), t('cardPort') + ': ' + (reply.Port ?? ''),
-      t('cardLogin') + ': ' + (reply.Call ?? ''), t('cardPassword') + ': ' + (reply.Password ?? ''), '', t('cardScript') + ':', script, '']
+      t('cardLogin') + ': ' + (reply.Call ?? ''), t('cardPassword') + ': ' + (reply.Password ?? ''), '', ...(software === 'dxspider' ? [t('cardScript') + ':', script, ''] : [t('cardNoScript'), '']), ]
     const url = URL.createObjectURL(new Blob([lines.join('\n')], { type: 'text/plain;charset=utf-8' }))
     const link = Object.assign(document.createElement('a'), { href: url, download: 'dxregia-' + (reply.Node ?? 'nodo') + '.txt' })
     link.click()
@@ -35,6 +35,7 @@
   let name = $state('')
   let software = $state('dxspider')
   let host = $state('')
+  let mode = $state<'in' | 'out' | ''>('')
   let port = $state<number>()
   let message = $state('')
   let pending = $state(false)
@@ -74,7 +75,8 @@
     if (kind === 'partner') {
       call = call.trim().toUpperCase()
       if (!/^[A-Z0-9]+[0-9][A-Z0-9]+-([1-9]|1[0-5])$/.test(call)) { problem = t('errNodeCall'); return }
-      if (host.trim() && !port) { problem = t('errHostPort'); return }
+      if (!mode) { problem = t('errMode'); return }
+      if (mode === 'out' && (!host.trim() || !port)) { problem = t('errHostPort'); return }
     }
     pending = true
     try {
@@ -83,7 +85,7 @@
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           Kind: kind, Call: call, Contact: contact, Email: email, Country: country.toUpperCase(), Lang: lang(),
-          RemotePassword: kind === 'partner' && nodeAsksPassword ? remotePassword.trim() : '', Software: kind === 'partner' ? software : '', Name: kind === 'partner' ? name : '', Host: kind === 'partner' ? host.trim() : '', Port: kind === 'partner' && host.trim() ? (port ?? 0) : 0, Message: message,
+          RemotePassword: kind === 'partner' && mode === 'out' && nodeAsksPassword ? remotePassword.trim() : '', Software: kind === 'partner' ? software : '', Name: kind === 'partner' ? name : '', Host: kind === 'partner' && mode === 'out' ? host.trim() : '', Port: kind === 'partner' && mode === 'out' ? (port ?? 0) : 0, Message: message,
         }),
       })
       if (!result.ok) {
@@ -121,10 +123,14 @@
           <button type="button" onclick={copyPassword}>{copied ? t('cardCopied') : t('cardCopy')}</button>
           <button type="button" class="secondary" onclick={download}>{t('cardDownload')}</button>
         </div>
-        <details open>
-          <summary>{t('cardScript')}</summary>
-          <pre>{script}</pre>
-        </details>
+        {#if software === 'dxspider'}
+          <details open>
+            <summary>{t('cardScript')}</summary>
+            <pre>{script}</pre>
+          </details>
+        {:else}
+          <p class="hint">{t('cardNoScript')}</p>
+        {/if}
         <p class="hint">{t('cardNote')}</p>
       {:else}
         <h2>{t('sentTitle')}</h2>
@@ -180,19 +186,28 @@
               <option value="other">{t('fSoftwareOther')}</option>
             </select>
           </label>
-          <div class="grid four">
+          <div class="grid two">
             <label>{t('fNodeCall')} <input bind:value={call} onblur={checkNode} required maxlength="12" autocapitalize="characters" spellcheck="false" placeholder="PA4JJ-3" pattern={'\\s*[A-Za-z0-9]+[0-9][A-Za-z0-9]+-([1-9]|1[0-5])\\s*'} title={t('errNodeCall')} /></label>
             <label>{t('fNodeName')} <input bind:value={name} maxlength="120" required /></label>
-            <label>{t('fHost')} <input bind:value={host} maxlength="253" spellcheck="false" /></label>
-            <label>{t('fPort')} <input type="number" bind:value={port} min="1" max="65535" /></label>
           </div>
-          <p class="hint">{t('fHostHelp', { node: node || t('fOurNode') })}</p>
           <p class="hint">{t('nodeHelp')}</p>
-          <label class="check"><input type="checkbox" bind:checked={nodeAsksPassword} /> {t('fRemotePassAsk')}</label>
-          {#if nodeAsksPassword}
-            <label>{t('fRemotePass')} <input type="password" bind:value={remotePassword} required maxlength="72" pattern={'[A-Za-z0-9]{1,72}'} autocomplete="new-password" spellcheck="false" /></label>
+          <fieldset class="mode">
+            <legend>{t('fModeTitle')}</legend>
+            <label class="check"><input type="radio" name="mode" value="in" bind:group={mode} required /> {t('fModeIn')}</label>
+            <label class="check"><input type="radio" name="mode" value="out" bind:group={mode} /> {t('fModeOut', { node: node || t('fOurNode') })}</label>
+          </fieldset>
+          {#if mode === 'out'}
+            <p class="hint">{t('fModeOutHelp')}</p>
+            <div class="grid two">
+              <label>{t('fHost')} <input bind:value={host} required maxlength="253" spellcheck="false" /></label>
+              <label>{t('fPort')} <input type="number" bind:value={port} required min="1" max="65535" /></label>
+            </div>
+            <label class="check"><input type="checkbox" bind:checked={nodeAsksPassword} /> {t('fRemotePassAsk')}</label>
+            {#if nodeAsksPassword}
+              <label>{t('fRemotePass')} <input type="password" bind:value={remotePassword} required maxlength="72" pattern={'[A-Za-z0-9]{1,72}'} autocomplete="new-password" spellcheck="false" /></label>
+            {/if}
+            <p class="hint">{t('fRemotePassHelp')}</p>
           {/if}
-          <p class="hint">{t('fRemotePassHelp')}</p>
         </fieldset>
       {/if}
 
@@ -230,7 +245,7 @@
   fieldset { display: grid; gap: 8px; margin: 0; padding: 0; border: 0; min-width: 0; }
   legend { padding: 0; margin-bottom: 8px; font-weight: 700; color: #143a60; }
   .grid { display: grid; gap: 10px 12px; }
-  .grid.four { grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr)); }
+  .grid.two { grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr)); }
   .grid.three { grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); }
   .hint { color: #485b6d; font-size: .88rem; }
   .card { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); gap: 10px; margin: 0; }

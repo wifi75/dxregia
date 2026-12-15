@@ -19,13 +19,21 @@ type emailPreferences struct {
 	PartnerRecovered   bool
 	PartnerDownMinutes int
 	DailySummary       bool
+	Lang               string // lingua delle notifiche per il sysop (email e Telegram); vuoto = italiano
 }
 
 func emailPreferencesPath(root string) string {
 	return filepath.Join(root, "local_data", "dxregia-email-preferences.json")
 }
 
+// readEmailPreferences legge le preferenze e ne ricorda la lingua: da qui in poi email e Telegram per il sysop escono in quella lingua.
 func readEmailPreferences(root string) (emailPreferences, error) {
+	prefs, err := loadEmailPreferences(root)
+	setSysopLang(prefs.Lang)
+	return prefs, err
+}
+
+func loadEmailPreferences(root string) (emailPreferences, error) {
 	prefs := emailPreferences{PortalMessages: true, NewUsers: true, PartnerRequests: true, PartnerDownMinutes: 5}
 	data, err := os.ReadFile(emailPreferencesPath(root))
 	if os.IsNotExist(err) {
@@ -38,6 +46,9 @@ func readEmailPreferences(root string) (emailPreferences, error) {
 }
 
 func (p emailPreferences) valid() bool {
+	if p.Lang != "" && sysopLangIndex(p.Lang) == 0 && p.Lang != "it" {
+		return false
+	}
 	if p.PartnerDownMinutes < 1 || p.PartnerDownMinutes > 1440 {
 		return false
 	}
