@@ -74,6 +74,24 @@ Se il partner si collega lui a te e non serve più l’accesso in ingresso, **Di
 
 DXSpider usa una sola sessione per lo stesso indicativo. **Prova ingresso ora** sospende l’uscita per cinque minuti per permettere al partner di aprire la sessione. La modalità automatica ripete la finestra ogni 30 minuti finché l’ingresso è disconnesso, anche a portale chiuso o dopo un riavvio. In **Stato del nodo** e **Nodi partner**, l’elenco in ingresso mostra soltanto le sessioni attive avviate dai partner.
 
+## Password o utente del pannello dimenticati
+
+Non esiste un «recupera password» pubblico, di proposito: chi lo trovasse nel portale potrebbe usarlo contro di te. Il recupero si fa dal server, con l'accesso SSH.
+
+- **Utente.** È l'indicativo del sysop scelto nella configurazione guidata (maiuscole e minuscole non contano); prima della configurazione è `sysop`. Per leggerlo: `sudo grep -i sysop /var/lib/dxregia/mojo/local/dxregia-node.json`.
+- **Password nuova.** Ferma il servizio, sposta da parte il file della password e riavvia: DXRegia genera una password temporanea e al primo accesso ti chiede di scegliere quella definitiva.
+
+```sh
+sudo systemctl stop dxregia
+sudo mv /var/lib/dxregia/mojo/.dxregia-sysop /var/lib/dxregia/mojo/.dxregia-sysop.vecchia
+sudo systemctl start dxregia
+sudo cat /var/lib/dxregia/sysop-initial
+```
+
+- **Codice a due fattori perso** (e codici di recupero finiti): sposta da parte anche `/var/lib/dxregia/mojo/.dxregia-totp` nello stesso modo, prima di riavviare. Il due fattori si riattiva poi da Gestione → Password.
+
+Il file vecchio resta disponibile per qualche giorno: se ti torna in mente la password, basta rimetterlo a posto con il servizio fermo.
+
 ## Menu di amministrazione
 
 A sinistra la barra delle icone sceglie la famiglia (Panoramica, Cluster, Utenti, Rete, Statistiche, Sistema) e il pannello accanto ne elenca le voci per sottofamiglia. Scegliere un'icona mostra il pannello senza cambiare pagina; il puntino sull'icona indica dove sei. In alto «Più usati» ripropone le tre pagine che apri più spesso, calcolate nel browser (`dxregia-menu-usage`): non sono condivise tra browser e si azzerano cancellando i dati del sito.
