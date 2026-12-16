@@ -62,7 +62,7 @@ Dopo l’invio delle istruzioni, DXRegia attende per un massimo di sette giorni 
 Chi compila «Gestisco un nodo» sceglie in modo obbligatorio tra due casi, e appena scrive l'indicativo del suo nodo le spiegazioni lo mostrano (per esempio «N2WQ-1 si collega a IU3WJQ-7»):
 
 - **Si collega lui al tuo nodo**: non indica host né porta. DXRegia prepara l'accesso in ingresso e gli manda i dati per collegarsi. Non devi fare niente.
-- **Si collega il tuo nodo a lui**: indica host e porta (e, se serve, la password del suo nodo). Il tuo nodo lo chiama da solo: subito, poi dopo 2, 10 e 30 minuti; se non risponde si ferma e la scheda lo segnala. Puoi anche premere **Connetti ora** in qualsiasi momento. Le richieste e il messaggio Telegram riportano sempre «Chi si collega a chi».
+- **Si collega il tuo nodo a lui**: indica host e porta (e, se serve, la password del suo nodo). Il tuo nodo lo chiama da solo per circa due giorni (13 tentativi: subito, dopo 2, 10 e 30 minuti, 1, 2, 3 e 4 ore, poi ogni 6 ore), perché il partner configura il suo nodo solo dopo aver letto l'email; poi si ferma e la scheda lo segnala. Puoi anche premere **Connetti ora** in qualsiasi momento. Le richieste e il messaggio Telegram riportano sempre «Chi si collega a chi».
 
 Chi usa CC Cluster, AR-Cluster o un altro programma non riceve lo script DXSpider, né nella pagina di conferma né nell'email: gli si dice di usare host, porta, nominativo e password nella configurazione dei collegamenti del suo programma.
 
