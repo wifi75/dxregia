@@ -99,10 +99,10 @@ func TestTelegramUpstreamNews(t *testing.T) {
 }
 
 func TestReportNeeded(t *testing.T) {
-	if partnersNeedAttention([]partnerRow{{"IU3AAA", "Attivo"}, {"IU3BBB", "Attivo"}}) {
+	if partnersNeedAttention([]partnerRow{{Call: "IU3AAA", State: "Attivo"}, {Call: "IU3BBB", State: "Attivo"}}) {
 		t.Error("tutti attivi: non serve")
 	}
-	if !partnersNeedAttention([]partnerRow{{"IU3AAA", "Attivo"}, {"IU3BBB", "Spento"}}) {
+	if !partnersNeedAttention([]partnerRow{{Call: "IU3AAA", State: "Attivo"}, {Call: "IU3BBB", State: "Spento"}}) {
 		t.Error("un nodo non attivo: serve")
 	}
 	root := t.TempDir()

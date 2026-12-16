@@ -158,7 +158,12 @@ func telegramOnline(root string) string {
 	return rich(append([]string{head}, body...)...)
 }
 
-type partnerRow struct{ Call, State string }
+// partnerRow: Outgoing dice chi chiama chi. Con il collegamento attivo lo dice la sessione; senza sessione conta ciò che è configurato
+// (un piano di chiamata con host indicato = ti colleghi tu a lui, altrimenti si collega lui a te).
+type partnerRow struct {
+	Call, State string
+	Outgoing    bool
+}
 
 func partnerRows(root string) []partnerRow {
 	var partners map[string]partner
@@ -174,7 +179,19 @@ func partnerRows(root string) []partnerRow {
 	sort.Strings(calls)
 	rows := make([]partnerRow, 0, len(calls))
 	for _, call := range calls {
-		rows = append(rows, partnerRow{call, currentConnection(root, call, snapshot)})
+		row := partnerRow{Call: call, State: currentConnection(root, call, snapshot)}
+		known := false
+		for _, channel := range snapshot.Channels {
+			if channel.Kind == "node" && strings.EqualFold(channel.Call, call) {
+				row.Outgoing, known = channel.Outbound, true
+			}
+		}
+		if !known {
+			if plan, err := readReconnect(root, call); err == nil && plan.Host != "" && plan.Host != noPartnerHost && !plan.Disabled {
+				row.Outgoing = true
+			}
+		}
+		rows = append(rows, row)
 	}
 	return rows
 }
@@ -194,18 +211,41 @@ func telegramPartners(root string) string {
 	if len(rows) == 0 {
 		return rich(head, "", "Nessun nodo partner configurato.")
 	}
-	up := 0
-	lines := []string{}
 	directory := loadDXCC(root)
 	snapshot := readPresence(filepath.Join(root, "local_data", "dxregia-presence.json"))
+	up := 0
+	var incoming, outgoing []string
+	var incomingUp, outgoingUp int
 	for _, row := range rows {
 		mark := "🔴"
 		if row.State == "Attivo" {
 			mark, up = "🟢", up+1
 		}
-		lines = append(lines, mark+" "+partnerFlag(directory, snapshot, row.Call)+" "+padR(row.Call, 10)+padR(row.State, 18))
+		line := mark + " " + partnerFlag(directory, snapshot, row.Call) + " " + padR(row.Call, 10) + padR(row.State, 18)
+		if row.Outgoing {
+			outgoing = append(outgoing, line)
+			if row.State == "Attivo" {
+				outgoingUp++
+			}
+		} else {
+			incoming = append(incoming, line)
+			if row.State == "Attivo" {
+				incomingUp++
+			}
+		}
 	}
-	return rich(head, "", pre(lines...), fmt.Sprintf("Collegati: <b>%d</b> su %d", up, len(rows)))
+	section := func(title, hint string, lines []string, active int) []string {
+		out := []string{"", fmt.Sprintf("<b>%s</b> · %d su %d collegati", title, active, len(lines)), "<i>" + hint + "</i>"}
+		if len(lines) == 0 {
+			return append(out, "—")
+		}
+		return append(out, pre(lines...))
+	}
+	parts := []string{head}
+	parts = append(parts, section("⬇️ IN INGRESSO", "Si collegano loro al tuo nodo", incoming, incomingUp)...)
+	parts = append(parts, section("⬆️ IN USCITA", "Il tuo nodo si collega a loro", outgoing, outgoingUp)...)
+	parts = append(parts, "", fmt.Sprintf("Totale collegati: <b>%d</b> su %d", up, len(rows)))
+	return rich(parts...)
 }
 
 // partnerFlag ricava la bandiera del nodo: dal paese che il motore ha già riconosciuto per il collegamento, altrimenti dal prefisso.
@@ -216,6 +256,9 @@ func partnerFlag(directory dxccDirectory, snapshot presence, call string) string
 				return flagOf(code)
 			}
 		}
+	}
+	if iso, ok := dxccCountry[callsignDXCC(directory.root, call)]; ok {
+		return flagOf(iso)
 	}
 	base := strings.ToUpper(strings.SplitN(call, "-", 2)[0])
 	best, bestLen := 0, 0

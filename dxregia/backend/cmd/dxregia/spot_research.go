@@ -22,6 +22,7 @@ type dxccEntry struct {
 }
 
 type dxccDirectory struct {
+	root       string
 	entries    map[int]dxccEntry
 	exactCalls map[string]bool
 }
@@ -32,7 +33,7 @@ var spotCursor = regexp.MustCompile("^[0-9]{7}-[0-9]{20}$")
 var researchCall = regexp.MustCompile("^[A-Z0-9][A-Z0-9/-]{0,23}$")
 
 func loadDXCC(root string) dxccDirectory {
-	directory := dxccDirectory{entries: make(map[int]dxccEntry), exactCalls: make(map[string]bool)}
+	directory := dxccDirectory{root: root, entries: make(map[int]dxccEntry), exactCalls: make(map[string]bool)}
 	if root == "" {
 		return directory
 	}

@@ -1,6 +1,6 @@
 {
   "name": "dxregia-web",
-  "version": "0.37.65",
+  "version": "0.37.66",
   "private": true,
   "type": "module",
   "scripts": {

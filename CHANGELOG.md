@@ -2,6 +2,11 @@
 
 All notable changes to DXRegia (the `dxregia/` folder) are recorded here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/). The upstream engine keeps its own history in `Changes`.
 
+## 0.37.66 - 2026-12-16
+
+- **Telegram `/partners`**: i nodi sono ora in due blocchi con titolo proprio, «⬇️ IN INGRESSO» (si collegano loro al tuo nodo) e «⬆️ IN USCITA» (il tuo nodo si collega a loro), ognuno con il conteggio dei collegati. Con la sessione attiva decide la direzione reale; senza sessione decide la configurazione (host indicato e piano di chiamata attivo = in uscita).
+- **Bandiere mancanti in `/partners`**: per i nodi non collegati il paese si ricavava solo dal prefisso principale, che non basta per Stati Uniti (N, W, K…), Regno Unito (M, G, 2E…) e altri. Ora si usa la tabella completa dei prefissi di DXSpider (`prefix_data.pl`), con corrispondenza più lunga e nominativi speciali; aggiunte le bandiere di Inghilterra, Irlanda del Nord, Scozia e Galles (🇬🇧) che mancavano.
+
 ## 0.37.65 - 2026-12-15
 
 - Aggiornamenti: «Installata» mostra il nome della versione (per esempio v0.37.64) invece del codice del commit, anche quando GitHub non è raggiungibile; sparisce il codice anche dal menu laterale e da «Disponibile».
