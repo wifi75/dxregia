@@ -180,6 +180,9 @@ func partnerRows(root string) []partnerRow {
 	rows := make([]partnerRow, 0, len(calls))
 	for _, call := range calls {
 		row := partnerRow{Call: call, State: currentConnection(root, call, snapshot)}
+		if partners[call].Blocked {
+			row.State = blockedState
+		}
 		known := false
 		for _, channel := range snapshot.Channels {
 			if channel.Kind == "node" && strings.EqualFold(channel.Call, call) {
@@ -198,7 +201,7 @@ func partnerRows(root string) []partnerRow {
 
 func partnersNeedAttention(rows []partnerRow) bool {
 	for _, row := range rows {
-		if row.State != "Attivo" {
+		if row.State != "Attivo" && row.State != blockedState {
 			return true
 		}
 	}
@@ -220,6 +223,8 @@ func telegramPartners(root string) string {
 		mark := "🔴"
 		if row.State == "Attivo" {
 			mark, up = "🟢", up+1
+		} else if row.State == blockedState {
+			mark = "⛔"
 		}
 		line := mark + " " + partnerFlag(directory, snapshot, row.Call) + " " + padR(row.Call, 10) + padR(row.State, 18)
 		if row.Outgoing {

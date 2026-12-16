@@ -64,8 +64,8 @@ func advanceAutoUnblock(root, path string, partners map[string]partner, now time
 	dir := filepath.Join(root, "local_data", "dxregia-partners")
 	changed := false
 	for call, entry := range partners {
-		if call != entry.Call || !autoCreated(entry) {
-			continue
+		if call != entry.Call || !autoCreated(entry) || entry.Blocked {
+			continue // un nodo bloccato dal sysop non si sblocca mai da solo
 		}
 		data, _ := os.ReadFile(filepath.Join(dir, call+".result"))
 		result := strings.TrimSpace(string(data))

@@ -2,6 +2,11 @@
 
 All notable changes to DXRegia (the `dxregia/` folder) are recorded here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/). The upstream engine keeps its own history in `Changes`.
 
+## 0.37.67 - 2026-12-16
+
+- **Interruttore «Blocco» nella lista dei nodi partner** (blocco di emergenza). Verde = nodo attivo; premendolo (con conferma) diventa rosso, la riga diventa grigia e il nodo risulta «Bloccato dal sysop». Il blocco chiude subito la sessione attiva e impedisce ogni nuovo collegamento, in ingresso e in uscita (account in lockout di DXSpider). La scheda e la password restano: premendo di nuovo l'interruttore il nodo torna come prima. Un nodo bloccato non viene richiamato, sbloccato o segnalato come «caduto» dagli automatismi, e in Telegram `/partners` appare con ⛔.
+- API `POST /api/partners/{nodo}/block` con `{"Blocked": true|false}` (solo sysop autenticato); il motore legge `<NODO>.block` (`block_partners` in `presence.pm`).
+
 ## 0.37.66 - 2026-12-16
 
 - **Telegram `/partners`**: i nodi sono ora in due blocchi con titolo proprio, «⬇️ IN INGRESSO» (si collegano loro al tuo nodo) e «⬆️ IN USCITA» (il tuo nodo si collega a loro), ognuno con il conteggio dei collegati. Con la sessione attiva decide la direzione reale; senza sessione decide la configurazione (host indicato e piano di chiamata attivo = in uscita).

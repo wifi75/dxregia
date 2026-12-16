@@ -96,7 +96,7 @@ func reconnectPartners(root string, partners map[string]partner, snapshot presen
 		return
 	}
 	for call, entry := range partners {
-		if _, locked := snapshot.LockedPartners[call]; locked {
+		if _, locked := snapshot.LockedPartners[call]; locked || entry.Blocked {
 			continue
 		}
 		if !entry.partnerDetails.validate() || call != entry.Call || inboundTestUntil(root, call).After(now) {

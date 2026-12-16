@@ -160,6 +160,7 @@ sub process {
     provision_users();
     provision_partners();
     test_partner_inbound($now);
+    block_partners();
     connect_partners();
     remove_partners();
     eval { process_rbn($now); 1 } or DXDebug::dbg("DXRegia RBN: $@");
@@ -683,6 +684,41 @@ sub provision_partners {
         rename("$target.tmp", $target) or next;
         DXDebug::dbg("DXRegia partner $call $result") if DXDebug::isdbg('connect');
         unlink "$dir/$file";
+    }
+}
+
+# Blocco di emergenza dal pannello (<NODO>.block con «1» o «0»): l'account va in lockout, quindi il nodo non può più collegarsi
+# né in ingresso né in uscita, e la sessione attiva si chiude subito. Con «0» l'account torna com'era: scheda e password restano.
+sub block_partners {
+    my $dir = "$main::local_data/dxregia-partners";
+    opendir(my $dh, $dir) or return;
+    my @pending = grep { /\A[A-Z0-9]+(?:-[0-9]+)?[.]block\z/ } readdir($dh);
+    closedir($dh);
+    for my $file (@pending) {
+        my ($call) = $file =~ /\A([A-Z0-9-]+)[.]block\z/;
+        my $value = '';
+        if (open(my $request, '<:raw', "$dir/$file")) {
+            read($request, $value, 4);
+            close($request);
+        }
+        next unless unlink "$dir/$file";    # ogni richiesta si esegue una sola volta
+        next if length($call) > 12 || $call eq $main::mycall || $call eq $main::myalias;
+        next unless $value =~ /\A[01]\z/;
+        eval {
+            my $user = DXUser::get_current($call);
+            if ($user && ($user->priv || 0) <= 1) {    # mai un utente con privilegi
+                $user->lockout($value ? 1 : 0);
+                $user->put;
+            }
+            if ($value) {
+                my $channel = DXChannel::get($call);
+                $channel->disconnect if $channel;
+                my $connection = Msg->conns($call);
+                $connection->disconnect if $connection;
+            }
+            DXDebug::dbg("DXRegia partner $call " . ($value ? 'bloccato' : 'riattivato')) if DXDebug::isdbg('connect');
+            1;
+        } or DXDebug::dbg("DXRegia block $call: $@");
     }
 }
 

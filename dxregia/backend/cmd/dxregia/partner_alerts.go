@@ -91,6 +91,13 @@ func advancePartnerAlerts(root string, snapshot presence, now time.Time, prefs e
 		if call != entry.Call || !entry.partnerDetails.validate() {
 			continue
 		}
+		if entry.Blocked { // bloccato di proposito dal sysop: nessun avviso di caduta
+			if _, exists := outages[call]; exists {
+				delete(outages, call)
+				changed = true
+			}
+			continue
+		}
 		outage, exists := outages[call]
 		state := currentConnection(root, call, snapshot)
 		if state == "Attivo" {

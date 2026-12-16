@@ -72,7 +72,7 @@ func advancePartnerNotices(partners map[string]partner, notices *partnerNotices,
 		return true
 	}
 	for call, entry := range partners {
-		if call != entry.Call {
+		if call != entry.Call || entry.Blocked {
 			continue
 		}
 		if autoFailed(entry) {

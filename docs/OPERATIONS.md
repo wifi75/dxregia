@@ -96,6 +96,10 @@ Il file vecchio resta disponibile per qualche giorno: se ti torna in mente la pa
 
 A sinistra la barra delle icone sceglie la famiglia (Panoramica, Cluster, Utenti, Rete, Statistiche, Sistema) e il pannello accanto ne elenca le voci per sottofamiglia. Scegliere un'icona mostra il pannello senza cambiare pagina; il puntino sull'icona indica dove sei. In alto «Più usati» ripropone le tre pagine che apri più spesso, calcolate nel browser (`dxregia-menu-usage`): non sono condivise tra browser e si azzerano cancellando i dati del sito.
 
+## Blocco di emergenza di un nodo
+
+Nella lista **Rete → Nodi partner**, la colonna **Blocco** ha un interruttore per ogni nodo. Verde: il nodo è attivo. Premendolo (e confermando) diventa rosso, la riga diventa grigia e lo stato è «Bloccato dal sysop»: la sessione del nodo si chiude subito e non può più collegarsi, né in ingresso né in uscita. Il tuo nodo smette anche di chiamarlo e non ti arrivano avvisi di caduta. La scheda e la password restano: premendo di nuovo l'interruttore il nodo torna come prima. Su Telegram `/partners` lo mostra con ⛔.
+
 ## Salute dei partner
 
 **Rete → Salute dei partner** elenca i nodi registrati dal meno al più affidabile: stato attuale, percentuale di tempo collegato negli ultimi 7 e 30 giorni, cadute, interruzione più lunga e ultima caduta. DXRegia scrive ogni cambio di stato in `local_data/dxregia-partner-health.jsonl` e tiene 90 giorni. Il tempo con DXRegia spento non si conta; i dati partono dall'aggiornamento alla 0.37.52, quindi le percentuali sono affidabili solo dopo qualche giorno. Il file fa parte dei dati locali: non va nel repository.

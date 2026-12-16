@@ -10,7 +10,7 @@
   const creating = $derived(mode === 'new')
 
   type Details = { Call: string; Name: string; Contact: string; Email: string; Host: string; Port?: number; Lang?: string; Person?: string }
-  type Partner = Details & { DXCC?: number; RegisteredAt: string; FirstConnectedAt: string | null; FirstInboundAt?: string | null; Provisioning?: string; Connection?: string; MailStatus?: string; MailRetryAt?: string; IPMailStatus?: string; OutgoingReady?: boolean; CanResetCCInbound?: boolean; CanSetInboundIP?: boolean; InboundIP?: string; InboundTestUntil?: string; InboundAutoNext?: string; PublicMailAcceptedAt?: string; Reconnect?: string; LastConnectAttempt?: string; RetryEligibleAt?: string; CanResend?: boolean; RenameBlocked?: string; Locked?: boolean; CanUnlock?: boolean; BadListed?: boolean; Direction?: string; Notes: { Text: string; At: string }[] | null }
+  type Partner = Details & { DXCC?: number; RegisteredAt: string; FirstConnectedAt: string | null; FirstInboundAt?: string | null; Provisioning?: string; Connection?: string; MailStatus?: string; MailRetryAt?: string; IPMailStatus?: string; OutgoingReady?: boolean; CanResetCCInbound?: boolean; CanSetInboundIP?: boolean; InboundIP?: string; InboundTestUntil?: string; InboundAutoNext?: string; PublicMailAcceptedAt?: string; Reconnect?: string; LastConnectAttempt?: string; RetryEligibleAt?: string; CanResend?: boolean; RenameBlocked?: string; Locked?: boolean; CanUnlock?: boolean; BadListed?: boolean; Blocked?: boolean; Direction?: string; Notes: { Text: string; At: string }[] | null }
   const empty = (): Details => ({ Call: '', Name: '', Contact: '', Email: '', Host: '', Port: undefined, Lang: '', Person: '' })
   const date = new Intl.DateTimeFormat('it-IT', { dateStyle: 'short', timeStyle: 'short' })
   const regionNames = $derived(new Intl.DisplayNames([lang()], { type: 'region' }))
@@ -305,6 +305,31 @@
       error = 'Impossibile cambiare l’indicativo.'
     } finally {
       busy = false
+    }
+  }
+
+  // Interruttore di emergenza: blocca il nodo (sessione chiusa subito, nessun accesso in ingresso o in uscita) o lo riattiva.
+  async function toggleBlock(partner: Partner) {
+    if (enabling || busy) return
+    const blocking = !partner.Blocked
+    if (blocking && !await askConfirm(tr('Blocca nodo'), tr('Bloccare {}? Il nodo viene scollegato subito e non può più collegarsi finché non lo riattivi. La scheda e la password restano.', partner.Call), tr('Blocca nodo'), true)) return
+    enabling = true
+    error = ''
+    message = ''
+    try {
+      const response = await fetch('/api/partners/' + encodeURIComponent(partner.Call) + '/block', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ Blocked: blocking })
+      })
+      if (!response.ok) {
+        error = (await response.text()).trim()
+        return
+      }
+      partners = partners.map(item => item.Call === partner.Call ? { ...item, Blocked: blocking, Connection: blocking ? 'Bloccato dal sysop' : 'Disconnesso' } : item)
+      message = blocking ? 'Nodo ' + partner.Call + ' bloccato.' : 'Nodo ' + partner.Call + ' riattivato.'
+    } catch {
+      error = 'Impossibile cambiare il blocco del nodo.'
+    } finally {
+      enabling = false
     }
   }
 
@@ -606,16 +631,16 @@
     {:else}
       <div class="table-wrap">
         <table>
-          <thead><tr><th>Indicativo</th><th scope="col">Paese</th><th>Nome nodo</th><th>Referente</th><th scope="col">Stato</th><th>Registrato il</th></tr></thead>
+          <thead><tr><th>Indicativo</th><th scope="col">Paese</th><th>Nome nodo</th><th>Referente</th><th scope="col">Stato</th><th>Registrato il</th><th scope="col">Blocco</th></tr></thead>
           <tbody>
             {#each groups as group (group.key)}
-            <tr class="group-row" data-group={group.key}><th colspan="6" scope="colgroup">{group.label} <span class="muted">({group.items.length})</span></th></tr>
+            <tr class="group-row" data-group={group.key}><th colspan="7" scope="colgroup">{group.label} <span class="muted">({group.items.length})</span></th></tr>
             {#each group.items as partner (partner.Call)}
               {@const flag = dxccFlags[partner.DXCC ?? 0]}
               {@const country = flag ? dxccFlagName(flag, regionNames, partner.DXCC) : '—'}
               {@const waiting = !statusError && !partner.Locked && partner.Connection !== 'Attivo' && !partner.FirstConnectedAt && (partner.Provisioning === 'Abilitato in Mojo' || Boolean(partner.InboundTestUntil))}
-              {@const state = statusError ? 'Stato non aggiornato' : partner.Locked ? 'Nodo bloccato in DXSpider' : waiting ? 'In attesa che si colleghi' : connectionLabel(partner.Connection)}
-              <tr class:current={selected?.Call === partner.Call}>
+              {@const state = statusError ? 'Stato non aggiornato' : partner.Blocked ? 'Bloccato dal sysop' : partner.Locked ? 'Nodo bloccato in DXSpider' : waiting ? 'In attesa che si colleghi' : connectionLabel(partner.Connection)}
+              <tr class:current={selected?.Call === partner.Call} class:blocked={partner.Blocked}>
                 <td><button class="call" type="button" onclick={() => { open(partner); showDetail() }} disabled={busy || enabling}>{partner.Call}</button></td>
                 <td><span class="partner-country">
                   {#if flag}<img src={'/flags/' + flag + '.svg'} alt="" width="22" height="16" loading="lazy" />{/if}
@@ -625,12 +650,18 @@
                 <td>{partner.Contact || '—'}</td>
                 <td>
                   <span class="observed-state">
-                    <span class="led" data-tone={statusError ? 'neutral' : partner.Locked ? 'red' : waiting ? 'amber' : connectionTone(partner.Connection)}
+                    <span class="led" data-tone={statusError ? 'neutral' : partner.Blocked ? 'neutral' : partner.Locked ? 'red' : waiting ? 'amber' : connectionTone(partner.Connection)}
                       title={state} aria-hidden="true"></span>
                     {state}
                   </span>
                 </td>
                 <td>{date.format(new Date(partner.RegisteredAt))}</td>
+                <td>
+                  <button type="button" class="block-switch" class:off={partner.Blocked} role="switch" aria-checked={!partner.Blocked}
+                    aria-label={partner.Blocked ? tr('Nodo bloccato: riattiva') : tr('Blocca nodo')}
+                    title={partner.Blocked ? tr('Nodo bloccato: premi per riattivarlo') : tr('Blocca nodo: lo scollega e gli nega l’accesso')}
+                    disabled={busy || enabling || Boolean(statusError)} onclick={() => toggleBlock(partner)}><span></span></button>
+                </td>
               </tr>
             {/each}
             {/each}
@@ -1022,6 +1053,15 @@
   tr.group-row th { padding-top: 12px; background: #dbe8f4; font-size: .95rem; }
   tr.group-row[data-group='in'] th { background: #dff0e6; }
   tr.current td { background: #e4eef7; }
+  tr.blocked td { background: #e6e9ed; color: #7b8794; }
+  tr.blocked td .call { color: #7b8794; }
+  tr.blocked img { filter: grayscale(1); opacity: .55; }
+  .block-switch { position: relative; width: 46px; height: 26px; padding: 0; border: 0; border-radius: 13px; background: #167b50; cursor: pointer; transition: background .15s; }
+  .block-switch span { position: absolute; top: 3px; left: 23px; width: 20px; height: 20px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px #0004; transition: left .15s; }
+  .block-switch.off { background: #b32731; }
+  .block-switch.off span { left: 3px; }
+  .block-switch:disabled { opacity: .55; cursor: not-allowed; }
+  .block-switch:focus-visible { outline: 3px solid #1f6fb2; outline-offset: 2px; }
   .detail { margin-top: 18px; display: grid; gap: 14px; }
   .detail-head { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 14px; }
   .detail-head p { margin: 0; }

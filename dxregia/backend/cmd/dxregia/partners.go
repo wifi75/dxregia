@@ -56,6 +56,8 @@ type partnerNote struct {
 
 type partner struct {
 	partnerDetails
+	Blocked          bool       `json:",omitempty"` // bloccato dal sysop: l'account è in lockout e la sessione è chiusa
+	BlockedAt        *time.Time `json:",omitempty"`
 	Software         string `json:",omitempty"` // programma del nodo del partner (dxspider, cc, ar, other), dal modulo
 	RegisteredAt     time.Time
 	FirstConnectedAt *time.Time
@@ -172,6 +174,9 @@ func registerPartners(ctx context.Context, mux *http.ServeMux, root string, auth
 			view := make(map[string]partnerStatus, len(partners))
 			for call, entry := range partners {
 				entry.Connection = currentConnection(root, call, snapshot)
+				if entry.Blocked {
+					entry.Connection = blockedState
+				}
 				status := partnerStatus{partner: entry, DXCC: snapshot.PartnerDXCC[call], OutgoingReady: partnerOutgoingReady(entry, snapshot)}
 				if until := inboundTestUntil(root, call); until.After(time.Now()) {
 					status.InboundTestUntil = &until
@@ -354,6 +359,47 @@ func registerPartners(ctx context.Context, mux *http.ServeMux, root string, auth
 		}
 		w.Header().Set("Content-Type", "application/json")
 		json.NewEncoder(w).Encode(map[string]string{"password": password})
+	})
+	// Interruttore di emergenza: il sysop blocca un nodo (sessione chiusa subito, nessun nuovo accesso in ingresso né in uscita)
+	// oppure lo riattiva. La scheda e la password restano, così il nodo torna come prima.
+	mux.HandleFunc("POST /api/partners/{call}/block", func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Cache-Control", "no-store")
+		if !auth.allowed(r) {
+			http.Error(w, "Accesso sysop richiesto.", http.StatusUnauthorized)
+			return
+		}
+		var input struct{ Blocked bool }
+		if r.Header.Get("Content-Type") != "application/json" {
+			http.Error(w, "Formato non valido.", http.StatusUnsupportedMediaType)
+			return
+		}
+		decoder := json.NewDecoder(http.MaxBytesReader(w, r.Body, 256))
+		decoder.DisallowUnknownFields()
+		if decoder.Decode(&input) != nil || decoder.Decode(new(any)) != io.EOF {
+			http.Error(w, "Richiesta non valida.", http.StatusBadRequest)
+			return
+		}
+		call := r.PathValue("call")
+		lock.Lock()
+		defer lock.Unlock()
+		entry, ok := partners[call]
+		if !ok || call != entry.Call || !callsign.MatchString(call) || len(call) > 12 {
+			http.Error(w, "Nodo non trovato.", http.StatusNotFound)
+			return
+		}
+		previous := entry
+		if err := setPartnerBlocked(root, &entry, input.Blocked, time.Now()); err != nil {
+			log.Printf("Block partner %s: %v", call, err)
+			http.Error(w, "Impossibile cambiare il blocco del nodo.", http.StatusInternalServerError)
+			return
+		}
+		partners[call] = entry
+		if err := savePartners(path, partners); err != nil {
+			partners[call] = previous
+			http.Error(w, "Impossibile salvare il blocco del nodo.", http.StatusInternalServerError)
+			return
+		}
+		w.WriteHeader(http.StatusNoContent)
 	})
 	// Il sysop decide di accettare un nodo che è in una lista di blocco: lo si toglie dagli elenchi (con copia di sicurezza)
 	// e la preparazione automatica riparte da sola (sblocco, ingresso, email con le istruzioni).
