@@ -426,7 +426,7 @@ func (l *locatorStore) tick(ctx context.Context, root string, now time.Time) {
 	seen := map[string]bool{}
 	l.mu.Lock()
 	for _, channel := range snapshot.Channels {
-		if channel.Kind != "telnet" && channel.Kind != "user" {
+		if channel.Kind != "telnet" && channel.Kind != "user" && channel.Kind != "node" { // anche i nodi partner: la mappa li mette al loro locator
 			continue
 		}
 		call := baseCall(channel.Call)

@@ -192,7 +192,12 @@ func registerNetworkMap(mux *http.ServeMux, root string) {
 				if dxcc == 0 {
 					dxcc = snapshot.PartnerDXCC[channel.Call]
 				}
-				channels = append(channels, entry{Call: channel.Call, Kind: "node", State: channel.State, Outbound: channel.Outbound, DXCC: dxcc, Since: channel.Since})
+				item := entry{Call: channel.Call, Kind: "node", State: channel.State, Outbound: channel.Outbound, DXCC: dxcc, Since: channel.Since}
+				if grid, lat, lon, source, ok := locators.publicPosition(root, channel.Call); ok {
+					item.Grid, item.PosLat, item.PosLon = grid, lat, lon
+					sources[source] = true
+				}
+				channels = append(channels, item)
 			case "telnet", "user":
 				item := entry{Call: channel.Call, Kind: "telnet", DXCC: channel.DXCC, Since: channel.Since}
 				if grid, lat, lon, source, ok := locators.publicPosition(root, channel.Call); ok {

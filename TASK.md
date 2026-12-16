@@ -3,6 +3,7 @@
 [Proposte numerate per le prossime versioni](docs/PROPOSTE.md)
 
 ## Prossimo passo
+- 0.37.72: mappa della rete, nodi partner al loro locator tramite la ricerca QRZ/HamQTH. Test Go ok, svelte-check 12/19; non visto sulla mappa reale.
 - 0.37.71: «Cosa fare ora» mostra i tentativi automatici; riprendono i Probe esauriti a 4. Test Go ok, svelte-check 12/19.
 - 0.37.70: Probe esteso a ~2 giorni (13 tentativi). Causa individuata dal codice, non dai registri del server: verificare con il prossimo partner senza password.
 - 0.37.69: interruttore Blocco più piccolo.

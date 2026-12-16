@@ -51,13 +51,16 @@
       if (channel.Kind !== 'node') continue
       const dxcc = channel.DXCC || snapshot.PartnerDXCC?.[channel.Call]
       const flag = (dxcc && dxccFlags[dxcc]) || ''
-      const center = countryCenter[flagBase(flag)]
+      // Con il locator noto il nodo sta nel suo quadrato; altrimenti al centro del paese.
+      const known = channel.Grid && channel.PosLat !== undefined && channel.PosLon !== undefined
+      const center = known ? [channel.PosLon!, channel.PosLat!] as [number, number] : countryCenter[flagBase(flag)]
       if (!center) continue
-      const index = used[flag] = (used[flag] ?? -1) + 1
+      const slot = known ? 'sq:' + channel.Grid : flag
+      const index = used[slot] = (used[slot] ?? -1) + 1
       const base = point(center)
-      // Più nodi nello stesso paese si dispongono in cerchio attorno al centro.
+      // Più nodi nello stesso punto si dispongono in cerchio attorno ad esso (stretto se il punto è un quadrato noto).
       const angle = index * 2.4
-      const radius = index === 0 ? 0 : 2.4 + index * 0.5
+      const radius = index === 0 ? 0 : (known ? 0.9 : 2.4) + index * (known ? 0.3 : 0.5)
       list.push({ call: channel.Call, flag, x: base.x + Math.cos(angle) * radius, y: base.y + Math.sin(angle) * radius, up: channel.State === 'normal', out: !!channel.Outbound, dxcc })
     }
     // Prima i collegamenti in uscita (OUT), poi quelli in ingresso (IN), infine i non collegati.

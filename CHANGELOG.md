@@ -2,6 +2,10 @@
 
 All notable changes to DXRegia (the `dxregia/` folder) are recorded here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/). The upstream engine keeps its own history in `Changes`.
 
+## 0.37.72 - 2026-12-16
+
+- **Mappa della rete: i nodi partner stanno al loro locator.** Prima erano disposti in cerchio attorno al centro del paese (i nodi italiani finivano anche in mare). Ora la ricerca del locator (QRZ.com / HamQTH, se attiva in Impostazioni) cerca anche l'indicativo di base dei nodi partner e la mappa li disegna nel loro quadrato di 4 caratteri. Senza locator noto restano al centro del paese come prima.
+
 ## 0.37.71 - 2026-12-16
 
 - La scheda del partner che aspetta la tua chiamata ora lo dice chiaramente: «il tuo nodo la fa da solo: tentativo N di 13, il prossimo alle HH:MM. Non devi fare niente», invece di invitarti a premere «Connetti ora» (resta possibile). A tentativi finiti dice di premere il tasto quando il partner è pronto.
