@@ -98,12 +98,8 @@
   }
   const partnerRows = $derived([...new Set([...partnerCalls, ...nodes.map(node => node.Call)])]
     .sort((a, b) => partnerKind(a) - partnerKind(b) || a.localeCompare(b)))
-  let partnerPage = $state(1)
-  const partnersPerPage = 18
-  const partnerPageCount = $derived(Math.max(1, Math.ceil(partnerRows.length / partnersPerPage)))
-  const currentPartnerPage = $derived(Math.min(partnerPage, partnerPageCount))
-  const visiblePartners = $derived(partnerRows.slice((currentPartnerPage - 1) * partnersPerPage, currentPartnerPage * partnersPerPage))
-  $effect(() => { if (fresh && partnerPage > partnerPageCount) partnerPage = partnerPageCount })
+  // Tutti i nodi in una sola vista, senza pagine: i gruppi si dispongono in colonne.
+  const visiblePartners = $derived(partnerRows)
   const partnerTitles = ['Collegati in uscita (OUT)', 'Collegati in ingresso (IN)', 'Non collegati']
   const partnerGroups = $derived([0, 1, 2].map(kind => {
     const calls = visiblePartners.filter(call => partnerKind(call) === kind)
@@ -294,7 +290,6 @@
         {/each}
       </div>
       {/each}
-      {@render pagination('Pagine dei nodi partner', currentPartnerPage, partnerPageCount, page => partnerPage = page)}
     {:else}
       <p class="muted">Nessun nodo partner registrato.</p>
     {/if}
