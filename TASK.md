@@ -3,6 +3,7 @@
 [Proposte numerate per le prossime versioni](docs/PROPOSTE.md)
 
 ## Prossimo passo
+- 0.37.70: Probe esteso a ~2 giorni (13 tentativi). Causa individuata dal codice, non dai registri del server: verificare con il prossimo partner senza password.
 - 0.37.69: interruttore Blocco più piccolo.
 - 0.37.68: Panoramica, riquadro Nodi partner senza paginazione (`Dashboard.svelte`). svelte-check invariato 12/19.
 - 0.37.67: blocco di emergenza dei nodi partner (`partner_block.go`, `block_partners` in `presence.pm`, interruttore in `Partners.svelte`). Test Go ok e aspetto verificato nel banco di prova; **non provato sul motore reale**: da verificare che un nodo collegato venga scollegato e non rientri.

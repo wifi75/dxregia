@@ -139,7 +139,14 @@ func TestProbeStopsAfterFewAttempts(t *testing.T) {
 	}
 	plan.Attempts = 3
 	if plan.due(entry, "Disconnesso", snap, now.Add(20*time.Minute)) || !plan.due(entry, "Disconnesso", snap, now.Add(30*time.Minute)) {
-		t.Fatal("l'ultimo tentativo parte dopo mezz'ora")
+		t.Fatal("il quarto tentativo parte dopo mezz'ora")
+	}
+	var total time.Duration
+	for attempt := 1; attempt < probeMaxAttempts; attempt++ {
+		total += probeDelay(attempt)
+	}
+	if total < 36*time.Hour || total > 60*time.Hour {
+		t.Fatalf("i tentativi devono coprire circa due giorni, non %v", total)
 	}
 	plan.Disabled = true
 	if plan.due(entry, "Disconnesso", snap, now.Add(24*time.Hour)) {

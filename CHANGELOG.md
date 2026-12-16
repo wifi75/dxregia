@@ -2,6 +2,10 @@
 
 All notable changes to DXRegia (the `dxregia/` folder) are recorded here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/). The upstream engine keeps its own history in `Changes`.
 
+## 0.37.70 - 2026-12-16
+
+- **Chiamata automatica ai partner senza password: ora dura circa due giorni.** Prima il tuo nodo provava a chiamare solo per ~40 minuti dopo la richiesta, ma il partner configura il suo nodo dopo aver letto l'email, anche ore dopo: trovava la porta chiusa e poi nessuno lo richiamava più, finché non premevi «Connetti ora». Ora i tentativi sono 13 (subito, 2, 10, 30 minuti, 1, 2, 3, 4 ore, poi ogni 6 ore) e il partner si collega da solo appena è pronto.
+
 ## 0.37.69 - 2026-12-16
 
 - Interruttore «Blocco» più piccolo e discreto (28×16 px, colori più tenui).

@@ -14,10 +14,12 @@ const reconnectDelay = 2 * time.Minute
 
 // Un partner che non ha indicato la password del suo nodo si prova con pochi tentativi spaziati: se il nodo non risponde,
 // il collegamento in uscita si sospende da solo (Disabled) e resta solo quello in ingresso. Niente tentativi continui.
-// I tentativi sono ravvicinati all'inizio (il partner di solito aspetta proprio la chiamata) e poi si diradano: subito, dopo 2, 10 e 30 minuti.
-var probeDelays = []time.Duration{2 * time.Minute, 10 * time.Minute, 30 * time.Minute}
+// I tentativi sono ravvicinati all'inizio e poi si diradano, ma durano circa due giorni: il partner configura il suo nodo solo dopo aver
+// letto l'email con le istruzioni, anche ore dopo la richiesta, e la chiamata deve trovarlo pronto senza che il sysop debba premere nulla.
+var probeDelays = []time.Duration{2 * time.Minute, 10 * time.Minute, 30 * time.Minute, time.Hour, 2 * time.Hour, 3 * time.Hour, 4 * time.Hour,
+	6 * time.Hour, 6 * time.Hour, 6 * time.Hour, 6 * time.Hour, 6 * time.Hour}
 
-const probeMaxAttempts = 4
+const probeMaxAttempts = 13
 
 // probeDelay è l'attesa prima del tentativo successivo a quello già fatto (Attempts); il primo parte subito.
 func probeDelay(attempts int) time.Duration {

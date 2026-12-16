@@ -708,7 +708,7 @@
               ? { tone: 'red', text: selected.BadListed ? 'Il nodo è in una lista di blocco di DXSpider. Se vuoi accettarlo, premi «Accetta questo nodo»: poi fa tutto da solo.' : 'Il nodo è bloccato in DXSpider. Se vuoi accettarlo, premi «Sblocca questo nodo».' }
               : selected.Provisioning === 'Abilitato in Mojo'
                 ? (selected.Host && selected.Host !== 'non-indicato.invalid'
-                  ? { tone: 'amber', text: 'Il partner ha indicato host e porta: forse si aspetta che sia tu a chiamarlo. Premi «Connetti ora» nel riquadro 1 (se serve, il tuo nodo ci prova anche da solo, poche volte). Il tuo nodo è comunque pronto anche per la sua chiamata in ingresso.' }
+                  ? { tone: 'amber', text: 'Il partner ha indicato host e porta: forse si aspetta che sia tu a chiamarlo. Premi «Connetti ora» nel riquadro 1 (se serve, il tuo nodo ci prova anche da solo, per circa due giorni). Il tuo nodo è comunque pronto anche per la sua chiamata in ingresso.' }
                   : { tone: 'green', text: 'Tutto a posto: il tuo nodo è pronto e ha già mandato le istruzioni. Non ha indicato un indirizzo, quindi si collega lui a te: aspetta. Non devi fare niente.' })
                 : selected.Provisioning === 'In attesa di Mojo'
                   ? { tone: 'amber', text: 'Sto preparando l’accesso: aspetta qualche secondo.' }
