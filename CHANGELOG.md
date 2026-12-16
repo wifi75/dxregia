@@ -2,6 +2,10 @@
 
 All notable changes to DXRegia (the `dxregia/` folder) are recorded here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/). The upstream engine keeps its own history in `Changes`.
 
+## 0.37.69 - 2026-12-16
+
+- Interruttore «Blocco» più piccolo e discreto (28×16 px, colori più tenui).
+
 ## 0.37.68 - 2026-12-16
 
 - Panoramica: il riquadro «Nodi partner» mostra tutti i nodi in una sola vista, senza seconda pagina (prima ne mostrava 18 per pagina).

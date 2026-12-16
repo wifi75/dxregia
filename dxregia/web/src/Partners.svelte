@@ -1056,12 +1056,12 @@
   tr.blocked td { background: #e6e9ed; color: #7b8794; }
   tr.blocked td .call { color: #7b8794; }
   tr.blocked img { filter: grayscale(1); opacity: .55; }
-  .block-switch { position: relative; width: 46px; height: 26px; padding: 0; border: 0; border-radius: 13px; background: #167b50; cursor: pointer; transition: background .15s; }
-  .block-switch span { position: absolute; top: 3px; left: 23px; width: 20px; height: 20px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px #0004; transition: left .15s; }
-  .block-switch.off { background: #b32731; }
-  .block-switch.off span { left: 3px; }
+  .block-switch { position: relative; display: block; box-sizing: border-box; min-width: 0; min-height: 0; width: 28px; height: 16px; padding: 0; box-shadow: none; border: 0; border-radius: 8px; background: #3f9d78; cursor: pointer; transition: background .15s; }
+  .block-switch span { position: absolute; top: 2px; left: 14px; width: 12px; height: 12px; border-radius: 50%; background: #fff; transition: left .15s; }
+  .block-switch.off { background: #c0444c; }
+  .block-switch.off span { left: 2px; }
   .block-switch:disabled { opacity: .55; cursor: not-allowed; }
-  .block-switch:focus-visible { outline: 3px solid #1f6fb2; outline-offset: 2px; }
+  .block-switch:focus-visible { outline: 2px solid #1f6fb2; outline-offset: 2px; }
   .detail { margin-top: 18px; display: grid; gap: 14px; }
   .detail-head { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 14px; }
   .detail-head p { margin: 0; }

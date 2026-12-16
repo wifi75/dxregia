@@ -804,6 +804,7 @@ Limiti: nulla provato dal vivo (registrazione vera, email, file connect, menu de
 - 0.37.31: Spots.svelte, blocco `@media (min-width: 701px)`: larghezze con calc(% - px) (Frequenza -10, QSL -20, UTC -10) per spostare le colonne; padding extra 5,5px su th DE e th DX. Allineamento di DXCC non toccato (già uguale tra th e td).
 - 0.37.30: PUT `/api/locator-lookup` accetta `Only` (`hamqth`|`qrz`: l'altro servizio resta com'è); `/test` accetta `Provider`. UI con un Salva e verifica per riga.
 - 0.37.29: Santa.svelte: classe `placing` (transition none) per posizionarlo senza scivolare; il vecchio codice animava `left` verso il nuovo punto mentre era già visibile. Da riguardare a vista.
+- 0.37.69: interruttore Blocco più piccolo (solo grafica).
 - 0.37.68: Panoramica senza paginazione dei nodi partner; i gruppi OUT/IN/Non collegati restano in tre colonne.
 - 0.37.67: blocco di emergenza: `Partner.Blocked/BlockedAt`, `POST /api/partners/{call}/block`, ordine `<NODO>.block` («1»/«0») eseguito da `block_partners` (lockout + disconnect). Gli automatismi (`reconnectPartners`, `advanceAutoUnblock`, avvisi di caduta, promemoria) saltano i nodi bloccati. Da provare dal vivo su un nodo collegato.
 - 0.37.66: `telegramPartners` in due sezioni; `callsignDXCC` risolve il paese da `prefix_data.pl` (cache per data del file). Dubbio aperto: il sysop vede sempre 19 nodi in `/partners` pur con nuove richieste; il comando legge lo stesso `.dxregia-partners.json` del pannello, quindi servono i numeri del pannello per confrontare.
