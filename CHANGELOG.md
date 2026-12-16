@@ -2,6 +2,11 @@
 
 All notable changes to DXRegia (the `dxregia/` folder) are recorded here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/). The upstream engine keeps its own history in `Changes`.
 
+## 0.37.71 - 2026-12-16
+
+- La scheda del partner che aspetta la tua chiamata ora lo dice chiaramente: «il tuo nodo la fa da solo: tentativo N di 13, il prossimo alle HH:MM. Non devi fare niente», invece di invitarti a premere «Connetti ora» (resta possibile). A tentativi finiti dice di premere il tasto quando il partner è pronto.
+- I partner la cui chiamata automatica si era fermata col vecchio limite (4 tentativi in 42 minuti) e che non si sono mai collegati riprendono da soli col nuovo calendario di circa due giorni.
+
 ## 0.37.70 - 2026-12-16
 
 - **Chiamata automatica ai partner senza password: ora dura circa due giorni.** Prima il tuo nodo provava a chiamare solo per ~40 minuti dopo la richiesta, ma il partner configura il suo nodo dopo aver letto l'email, anche ore dopo: trovava la porta chiusa e poi nessuno lo richiamava più, finché non premevi «Connetti ora». Ora i tentativi sono 13 (subito, 2, 10, 30 minuti, 1, 2, 3, 4 ore, poi ogni 6 ore) e il partner si collega da solo appena è pronto.

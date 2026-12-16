@@ -153,3 +153,17 @@ func TestProbeStopsAfterFewAttempts(t *testing.T) {
 		t.Fatal("dopo l'ultimo tentativo non si riprova")
 	}
 }
+
+func TestProbeExhaustedByOldLimitResumes(t *testing.T) {
+	root := t.TempDir()
+	entry := partner{partnerDetails: partnerDetails{Call: "IK6XMI-6", Host: "n.example.org", Port: 7300}, Provisioning: "Pronto in uscita"}
+	old := reconnectPlan{Host: "n.example.org", Port: 7300, Probe: true, Attempts: 4, Disabled: true, LastAttempt: time.Now().Add(-5 * time.Hour)}
+	if err := saveReconnect(root, "IK6XMI-6", old); err != nil {
+		t.Fatal(err)
+	}
+	reconnectPartners(root, map[string]partner{"IK6XMI-6": entry}, presence{PartnerConnect: true, OutgoingReady: map[string]bool{"IK6XMI-6": true}}, time.Now())
+	plan, _ := readReconnect(root, "IK6XMI-6")
+	if plan.Disabled || plan.Attempts != 5 {
+		t.Fatalf("i tentativi dovevano riprendere: %+v", plan)
+	}
+}

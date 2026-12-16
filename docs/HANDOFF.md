@@ -804,6 +804,7 @@ Limiti: nulla provato dal vivo (registrazione vera, email, file connect, menu de
 - 0.37.31: Spots.svelte, blocco `@media (min-width: 701px)`: larghezze con calc(% - px) (Frequenza -10, QSL -20, UTC -10) per spostare le colonne; padding extra 5,5px su th DE e th DX. Allineamento di DXCC non toccato (già uguale tra th e td).
 - 0.37.30: PUT `/api/locator-lookup` accetta `Only` (`hamqth`|`qrz`: l'altro servizio resta com'è); `/test` accetta `Provider`. UI con un Salva e verifica per riga.
 - 0.37.29: Santa.svelte: classe `placing` (transition none) per posizionarlo senza scivolare; il vecchio codice animava `left` verso il nuovo punto mentre era già visibile. Da riguardare a vista.
+- 0.37.71: `reconnectPartners` riattiva i piani Probe con `Attempts==4`, `Disabled` e partner mai collegato (residuo del vecchio limite); scheda con tentativo N/13 e orario del prossimo.
 - 0.37.70: `probeDelays` 12 attese, `probeMaxAttempts=13` (~40 h). Prima 4 tentativi in 42 min: il partner non era ancora configurato e poi nessuno richiamava. Resta da capire se, oltre a questo, c'è un altro blocco (host non pubblico, DNS): se un partner non viene chiamato, guardare `.reconnect.json` e il log «indirizzo non pubblico».
 - 0.37.69: interruttore Blocco più piccolo (solo grafica).
 - 0.37.68: Panoramica senza paginazione dei nodi partner; i gruppi OUT/IN/Non collegati restano in tre colonne.

@@ -10,7 +10,7 @@
   const creating = $derived(mode === 'new')
 
   type Details = { Call: string; Name: string; Contact: string; Email: string; Host: string; Port?: number; Lang?: string; Person?: string }
-  type Partner = Details & { DXCC?: number; RegisteredAt: string; FirstConnectedAt: string | null; FirstInboundAt?: string | null; Provisioning?: string; Connection?: string; MailStatus?: string; MailRetryAt?: string; IPMailStatus?: string; OutgoingReady?: boolean; CanResetCCInbound?: boolean; CanSetInboundIP?: boolean; InboundIP?: string; InboundTestUntil?: string; InboundAutoNext?: string; PublicMailAcceptedAt?: string; Reconnect?: string; LastConnectAttempt?: string; RetryEligibleAt?: string; CanResend?: boolean; RenameBlocked?: string; Locked?: boolean; CanUnlock?: boolean; BadListed?: boolean; Blocked?: boolean; Direction?: string; Notes: { Text: string; At: string }[] | null }
+  type Partner = Details & { DXCC?: number; RegisteredAt: string; FirstConnectedAt: string | null; FirstInboundAt?: string | null; Provisioning?: string; Connection?: string; MailStatus?: string; MailRetryAt?: string; IPMailStatus?: string; OutgoingReady?: boolean; CanResetCCInbound?: boolean; CanSetInboundIP?: boolean; InboundIP?: string; InboundTestUntil?: string; InboundAutoNext?: string; PublicMailAcceptedAt?: string; Reconnect?: string; LastConnectAttempt?: string; RetryEligibleAt?: string; CanResend?: boolean; RenameBlocked?: string; Locked?: boolean; CanUnlock?: boolean; BadListed?: boolean; Blocked?: boolean; ProbeAttempts?: number; ProbeNext?: string; ProbeOver?: boolean; Direction?: string; Notes: { Text: string; At: string }[] | null }
   const empty = (): Details => ({ Call: '', Name: '', Contact: '', Email: '', Host: '', Port: undefined, Lang: '', Person: '' })
   const date = new Intl.DateTimeFormat('it-IT', { dateStyle: 'short', timeStyle: 'short' })
   const regionNames = $derived(new Intl.DisplayNames([lang()], { type: 'region' }))
@@ -708,7 +708,11 @@
               ? { tone: 'red', text: selected.BadListed ? 'Il nodo è in una lista di blocco di DXSpider. Se vuoi accettarlo, premi «Accetta questo nodo»: poi fa tutto da solo.' : 'Il nodo è bloccato in DXSpider. Se vuoi accettarlo, premi «Sblocca questo nodo».' }
               : selected.Provisioning === 'Abilitato in Mojo'
                 ? (selected.Host && selected.Host !== 'non-indicato.invalid'
-                  ? { tone: 'amber', text: 'Il partner ha indicato host e porta: forse si aspetta che sia tu a chiamarlo. Premi «Connetti ora» nel riquadro 1 (se serve, il tuo nodo ci prova anche da solo, per circa due giorni). Il tuo nodo è comunque pronto anche per la sua chiamata in ingresso.' }
+                  ? (selected.ProbeOver
+                    ? { tone: 'amber', text: tr('Il tuo nodo ha provato a chiamarlo da solo per circa due giorni, senza risposta. Quando il partner è pronto premi «Connetti ora» nel riquadro 1. Il tuo nodo è comunque pronto anche per la sua chiamata in ingresso.') }
+                    : selected.ProbeAttempts && selected.ProbeNext
+                      ? { tone: 'green', text: tr('Il partner aspetta la tua chiamata e il tuo nodo la fa da solo: tentativo {} di 13, il prossimo alle {}. Non devi fare niente, appena il suo nodo è pronto si collega. Se vuoi, puoi premere «Connetti ora».', selected.ProbeAttempts, new Date(selected.ProbeNext).toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' })) }
+                      : { tone: 'green', text: tr('Il partner aspetta la tua chiamata e il tuo nodo la fa da solo, per circa due giorni. Non devi fare niente, appena il suo nodo è pronto si collega. Se vuoi, puoi premere «Connetti ora».') })
                   : { tone: 'green', text: 'Tutto a posto: il tuo nodo è pronto e ha già mandato le istruzioni. Non ha indicato un indirizzo, quindi si collega lui a te: aspetta. Non devi fare niente.' })
                 : selected.Provisioning === 'In attesa di Mojo'
                   ? { tone: 'amber', text: 'Sto preparando l’accesso: aspetta qualche secondo.' }

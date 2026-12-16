@@ -105,6 +105,13 @@ func reconnectPartners(root string, partners map[string]partner, snapshot presen
 			continue
 		}
 		plan, err := readReconnect(root, call)
+		if err == nil && plan.Probe && plan.Disabled && plan.Attempts == 4 && entry.FirstConnectedAt == nil {
+			// Esauriti col vecchio limite di quattro tentativi in 42 minuti: il partner non era ancora pronto. Si riprende col nuovo calendario.
+			plan.Disabled = false
+			if saveReconnect(root, call, plan) != nil {
+				continue
+			}
+		}
 		if err != nil || plan.Disabled || plan.Host != entry.Host || plan.Port != entry.Port {
 			continue
 		}
