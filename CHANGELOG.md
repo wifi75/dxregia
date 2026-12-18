@@ -4,7 +4,7 @@ All notable changes to DXRegia (the `dxregia/` folder) are recorded here. The fo
 
 ## 0.37.72 - 2026-12-16
 
-- **Mappa della rete: i nodi partner stanno al loro locator.** Prima erano disposti in cerchio attorno al centro del paese (i nodi italiani finivano anche in mare). Ora la ricerca del locator (QRZ.com / HamQTH, se attiva in Impostazioni) cerca anche l'indicativo di base dei nodi partner e la mappa li disegna nel loro quadrato di 4 caratteri. Senza locator noto restano al centro del paese come prima.
+- **Mappa della rete: i nodi partner stanno al loro locator.** Prima erano disposti in cerchio attorno al centro del paese (i nodi italiani finivano anche in mare). Ora la ricerca del locator (QRZ.com / HamQTH, se attiva in Configurazione › Sistema › Posizione radioamatori) cerca anche l'indicativo di base dei nodi partner e la mappa li disegna nel loro quadrato di 4 caratteri. Senza locator noto restano al centro del paese come prima.
 
 ## 0.37.71 - 2026-12-16
 
