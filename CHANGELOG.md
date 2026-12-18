@@ -2,6 +2,13 @@
 
 All notable changes to DXRegia (the `dxregia/` folder) are recorded here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/). The upstream engine keeps its own history in `Changes`.
 
+## 0.37.73 - 2026-12-18
+
+- **Mappa pubblica più leggera.** Per ogni nodo sulla mappa il server rileggeva dal disco il file con le impostazioni della ricerca dei locator (quello con le password HamQTH e QRZ), mentre un visitatore interroga la mappa ogni 3 secondi. Ora il file si legge una volta per richiesta.
+- **I nodi partner non aspettano più in fondo alla coda.** La ricerca dei locator fa 4 ricerche ogni 20 secondi: dopo una cache svuotata i nodi potevano aspettare circa 5 minuti dietro a decine di utenti telnet e restavano al centro del paese. Ora si cercano per primi.
+- Il pannello (Configurazione › Sistema › Posizione radioamatori) dice che si cercano anche i nodi partner collegati, i cui indicativi vanno a HamQTH e QRZ, e che il locator si ricorda 30 giorni (3 se non trovato). Corretto nel 0.37.72 il percorso del menu: non è in «Impostazioni».
+- Documentazione: la mappa mette il nodo nel quadrato registrato per il suo indicativo, che può non essere dove gira il nodo; la ricerca usa l'indicativo di base per tutti (senza SSID, prefissi e suffissi).
+
 ## 0.37.72 - 2026-12-16
 
 - **Mappa della rete: i nodi partner stanno al loro locator.** Prima erano disposti in cerchio attorno al centro del paese (i nodi italiani finivano anche in mare). Ora la ricerca del locator (QRZ.com / HamQTH, se attiva in Configurazione › Sistema › Posizione radioamatori) cerca anche l'indicativo di base dei nodi partner e la mappa li disegna nel loro quadrato di 4 caratteri. Senza locator noto restano al centro del paese come prima.
