@@ -183,6 +183,7 @@ func registerNetworkMap(mux *http.ServeMux, root string) {
 	}
 	mux.HandleFunc("GET /api/network-map", func(w http.ResponseWriter, r *http.Request) {
 		snapshot := readPresence(path)
+		locatorsOn := readLocatorSettings(root).Enabled // una sola lettura del file per richiesta, non una per nodo
 		channels := []entry{}
 		sources := map[string]bool{}
 		for _, channel := range snapshot.Channels {
@@ -193,14 +194,14 @@ func registerNetworkMap(mux *http.ServeMux, root string) {
 					dxcc = snapshot.PartnerDXCC[channel.Call]
 				}
 				item := entry{Call: channel.Call, Kind: "node", State: channel.State, Outbound: channel.Outbound, DXCC: dxcc, Since: channel.Since}
-				if grid, lat, lon, source, ok := locators.publicPosition(root, channel.Call); ok {
+				if grid, lat, lon, source, ok := locators.publicPosition(root, channel.Call, locatorsOn); ok {
 					item.Grid, item.PosLat, item.PosLon = grid, lat, lon
 					sources[source] = true
 				}
 				channels = append(channels, item)
 			case "telnet", "user":
 				item := entry{Call: channel.Call, Kind: "telnet", DXCC: channel.DXCC, Since: channel.Since}
-				if grid, lat, lon, source, ok := locators.publicPosition(root, channel.Call); ok {
+				if grid, lat, lon, source, ok := locators.publicPosition(root, channel.Call, locatorsOn); ok {
 					item.Grid, item.PosLat, item.PosLon = grid, lat, lon
 					sources[source] = true
 				}

@@ -20,8 +20,8 @@ import (
 	"time"
 )
 
-// Posizione dei radioamatori collegati: per ogni nominativo il nodo chiede una sola volta il locator a HamQTH e/o QRZ
-// (con gli account del sysop, salvati solo in local_data), conserva il risultato e lo usa per la mappa.
+// Posizione dei radioamatori collegati e dei nodi partner: per ogni nominativo il nodo chiede il locator a HamQTH e/o QRZ
+// (con gli account del sysop, salvati solo in local_data), conserva il risultato 30 giorni (3 se non trovato) e lo usa per la mappa.
 // Sulla mappa pubblica esce soltanto il quadrato di 4 caratteri (circa 100 km), mai il punto esatto.
 
 var (
@@ -425,19 +425,29 @@ func (l *locatorStore) tick(ctx context.Context, root string, now time.Time) {
 	var todo []string
 	seen := map[string]bool{}
 	l.mu.Lock()
-	for _, channel := range snapshot.Channels {
-		if channel.Kind != "telnet" && channel.Kind != "user" && channel.Kind != "node" { // anche i nodi partner: la mappa li mette al loro locator
-			continue
+	// I nodi partner passano per primi: sono pochi e la mappa li mette al loro locator; gli utenti telnet,
+	// molti di più, non devono farli aspettare nella coda di 4 ricerche per giro.
+	for _, nodes := range []bool{true, false} {
+		for _, channel := range snapshot.Channels {
+			if (channel.Kind == "node") != nodes {
+				continue
+			}
+			if channel.Kind != "telnet" && channel.Kind != "user" && channel.Kind != "node" {
+				continue
+			}
+			call := baseCall(channel.Call)
+			if call == "" || seen[call] {
+				continue
+			}
+			seen[call] = true
+			if entry, ok := l.cache[call]; ok && l.fresh(entry, now) {
+				continue
+			}
+			todo = append(todo, call)
+			if len(todo) == 4 {
+				break
+			}
 		}
-		call := baseCall(channel.Call)
-		if call == "" || seen[call] {
-			continue
-		}
-		seen[call] = true
-		if entry, ok := l.cache[call]; ok && l.fresh(entry, now) {
-			continue
-		}
-		todo = append(todo, call)
 		if len(todo) == 4 {
 			break
 		}
@@ -487,16 +497,17 @@ func runLocatorLookups(ctx context.Context, root string) {
 }
 
 // publicPosition è ciò che la mappa pubblica può sapere di un radioamatore: il centro del quadrato di 4 caratteri.
-func (l *locatorStore) publicPosition(root, call string) (grid string, lat, lon float64, source string, ok bool) {
+// enabled è l'interruttore della ricerca, letto dal chiamante una volta per richiesta: qui non si tocca il disco.
+func (l *locatorStore) publicPosition(root, call string, enabled bool) (grid string, lat, lon float64, source string, ok bool) {
 	base := baseCall(call)
-	if base == "" {
+	if base == "" || !enabled {
 		return
 	}
 	l.mu.Lock()
 	defer l.mu.Unlock()
 	l.load(root)
 	entry, found := l.cache[base]
-	if !found || entry.Miss || len(entry.Grid) < 4 || !readLocatorSettings(root).Enabled || !l.fresh(entry, time.Now()) {
+	if !found || entry.Miss || len(entry.Grid) < 4 || !l.fresh(entry, time.Now()) {
 		return
 	}
 	lat, lon, ok = squareCenter(entry.Grid[:4])

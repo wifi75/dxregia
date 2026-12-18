@@ -79,7 +79,7 @@
 
 <section class="glass-panel" aria-labelledby="loc-title">
   <h2 id="loc-title">Posizione dei radioamatori collegati</h2>
-  <p class="intro">Con i tuoi account gratuiti HamQTH e/o QRZ.com il nodo cerca, una sola volta, il locator di chi si collega, così sulla mappa ognuno ha il suo fascio verso dove si trova. Sulla mappa pubblica si vede solo il quadrato di circa 100 km.</p>
+  <p class="intro">Con i tuoi account gratuiti HamQTH e/o QRZ.com il nodo cerca il locator di chi si collega in telnet e dei nodi partner collegati (i loro indicativi vanno a questi servizi), lo ricorda 30 giorni (3 se non lo trova) e così sulla mappa ognuno sta dove si trova. Sulla mappa pubblica si vede solo il quadrato di circa 100 km.</p>
   {#if error}<p role="alert">{error}</p>{/if}
   {#if message}<p role="status">{message}</p>{/if}
   <form onsubmit={(event) => event.preventDefault()}>
