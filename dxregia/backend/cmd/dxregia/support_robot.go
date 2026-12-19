@@ -286,7 +286,7 @@ func runSupportRobot(ctx context.Context, root string, probe diagnosisProbe, par
 		if diagnosis.Code == diagWrongCallsign {
 			context.Seen = diagnosis.Detail
 		}
-		content, ok := mailSupportProblem(entry.Lang, diagnosis.Code, context, now.UTC().Format("02/01/2006 15:04 UTC"))
+		content, ok := mailSupportProblem(supportLang(entry), diagnosis.Code, context, now.UTC().Format("02/01/2006 15:04 UTC"))
 		if !ok {
 			continue
 		}
@@ -319,7 +319,7 @@ func closeSupportCases(root string, partners map[string]partner, snapshot presen
 			continue
 		}
 		if now.Sub(time.Unix(sent.At, 0)) < 30*24*time.Hour && entry.Email != "" {
-			if send(call, "support-resolved", entry.Email, mailSupportResolved(entry.Lang, supportContextFor(entry, node))) != nil {
+			if send(call, "support-resolved", entry.Email, mailSupportResolved(supportLang(entry), supportContextFor(entry, node))) != nil {
 				continue
 			}
 		}

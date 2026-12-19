@@ -3,7 +3,9 @@ package main
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"io"
+	"net"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -22,7 +24,7 @@ type contactInput struct {
 	Message string
 	// Software è il programma del nodo di chi chiede il collegamento (dxspider, cc, ar, other): serve al sysop per sapere cosa configurare.
 	Software string `json:",omitempty"`
-	Country string `json:",omitempty"`
+	Country  string `json:",omitempty"`
 	// RemotePassword è la password che il nodo del richiedente chiede per collegarsi a lui. Non si salva nell'elenco delle richieste.
 	RemotePassword string `json:",omitempty"`
 }
@@ -35,22 +37,22 @@ type contactRequest struct {
 	ID         string
 	ReceivedAt time.Time
 	MailStatus string
-	Auto       bool `json:",omitempty"`
+	Auto       bool   `json:",omitempty"`
 	AutoSkip   string `json:",omitempty"` // perché la configurazione automatica non è partita
 	Direction  string `json:",omitempty"` // chi chiama chi, in parole: la password del nodo remoto non si conserva, quindi si scrive alla ricezione
-	Handled    bool `json:",omitempty"` // il sysop l'ha evasa (segnata a mano)
+	Handled    bool   `json:",omitempty"` // il sysop l'ha evasa (segnata a mano)
 }
 
 // contactReply è la risposta al modulo: se la configurazione automatica è partita contiene la scheda di collegamento.
 type contactReply struct {
-	Auto     bool
-	Existing  bool `json:",omitempty"` // il nodo è già registrato: nessuna richiesta creata
-	Connected bool `json:",omitempty"` // ... e si è già collegato almeno una volta
-	Node     string `json:",omitempty"` // nominativo del nostro nodo
-	Host     string `json:",omitempty"`
-	Port     int    `json:",omitempty"`
-	Call     string `json:",omitempty"` // accesso (login) di chi compila
-	Password string `json:",omitempty"`
+	Auto      bool
+	Existing  bool   `json:",omitempty"` // il nodo è già registrato: nessuna richiesta creata
+	Connected bool   `json:",omitempty"` // ... e si è già collegato almeno una volta
+	Node      string `json:",omitempty"` // nominativo del nostro nodo
+	Host      string `json:",omitempty"`
+	Port      int    `json:",omitempty"`
+	Call      string `json:",omitempty"` // accesso (login) di chi compila
+	Password  string `json:",omitempty"`
 }
 
 func contactReplyFor(configPath, call, password string) contactReply {
@@ -154,6 +156,10 @@ func registerContacts(ctx context.Context, mux *http.ServeMux, root string, auth
 		decoder.DisallowUnknownFields()
 		if decoder.Decode(&input) != nil || decoder.Decode(new(any)) != io.EOF || !input.valid() {
 			http.Error(w, "Controlla indicativo, email, messaggio e, per il peering, host e porta.", http.StatusBadRequest)
+			return
+		}
+		if !emailDomainExists(r.Context(), input.Email) {
+			http.Error(w, "email-domain", http.StatusBadRequest)
 			return
 		}
 		if input.Kind == "partner" {
@@ -428,4 +434,33 @@ func settleRegisteredRequests(root string, requests []contactRequest) ([]contact
 		}
 	}
 	return settled, changed
+}
+
+// emailDomainCheck dice se il dominio di un indirizzo email esiste (ha server di posta o almeno un indirizzo). Si sostituisce nei test.
+var emailDomainCheck = func(ctx context.Context, domain string) (exists bool, known bool) {
+	ctx, cancel := context.WithTimeout(ctx, 4*time.Second)
+	defer cancel()
+	if mx, err := net.DefaultResolver.LookupMX(ctx, domain); err == nil && len(mx) > 0 {
+		return true, true
+	}
+	_, err := net.DefaultResolver.LookupHost(ctx, domain)
+	if err == nil {
+		return true, true
+	}
+	var dnsErr *net.DNSError
+	if errors.As(err, &dnsErr) && dnsErr.IsNotFound {
+		return false, true
+	}
+	return false, false
+}
+
+// emailDomainExists respinge solo un dominio che certamente non esiste (per esempio gmial.com scritto male nel modulo): se il DNS non
+// risponde per un guasto nostro, l'email passa, perché non si deve bloccare una registrazione per un problema che non è di chi la fa.
+func emailDomainExists(ctx context.Context, address string) bool {
+	at := strings.LastIndex(address, "@")
+	if at < 0 {
+		return false
+	}
+	exists, known := emailDomainCheck(ctx, strings.TrimSuffix(address[at+1:], "."))
+	return exists || !known
 }
