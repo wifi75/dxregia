@@ -131,6 +131,7 @@ func registerPartners(ctx context.Context, mux *http.ServeMux, root string, auth
 					recordPartnerHealth(root, snapshot, healthPartners(root), time.Now())
 					processPartnerNotices(root, time.Now().UTC())
 					processDailySummary(root, snapshot, time.Now().UTC())
+					processSupportRobot(ctx, root, healthPartners(root), snapshot, time.Now())
 				}
 			}
 		}()

@@ -3,6 +3,19 @@
   import MailSettings from './MailSettings.svelte'
 
   type Preferences = { Recipient: string; PortalMessages: boolean; NewUsers: boolean; PartnerRequests: boolean; PartnerDown: boolean; PartnerRecovered: boolean; PartnerDownMinutes: number; DailySummary: boolean; Lang: string }
+  type Robot = { Enabled: boolean; Hour: number; LastRun: string; Findings: Record<string, { Code: string; At: number }> | null }
+  const causes: Record<string, string> = {
+    'no-host': 'Non ha indicato l’host: deve chiamarci lui',
+    dns: 'Il nome dell’host non si risolve',
+    private: 'Indirizzo privato, non raggiungibile da fuori',
+    'cdn-proxy': 'Dietro un proxy Cloudflare che non inoltra il telnet',
+    'port-refused': 'Porta chiusa',
+    'port-timeout': 'Nessuna risposta: firewall o porta non aperta',
+    'no-login-prompt': 'Porta aperta ma nessun nodo risponde al login',
+    reachable: 'Il nodo risponde: controlla password e indicativo',
+  }
+  let robot = $state<Robot>()
+  let robotMessage = $state('')
   let active = $state<'email' | 'smtp'>('email')
   let preferences = $state<Preferences>()
   let sysopEmail = $state('')
@@ -21,6 +34,8 @@
       preferences = settings
       sysopEmail = SysopEmail
       smtpReady = SMTPReady
+      const robotResponse = await fetch('/api/support-robot', { cache: 'no-store', signal: AbortSignal.timeout(8000) })
+      if (robotResponse.ok) robot = await robotResponse.json()
     } catch {
       error = 'Impossibile leggere le preferenze email.'
     } finally {
@@ -44,6 +59,27 @@
       message = 'Preferenze email salvate.'
     } catch {
       error = 'Impossibile salvare le preferenze email.'
+    } finally {
+      busy = false
+    }
+  }
+
+  async function saveRobot(event: SubmitEvent) {
+    event.preventDefault()
+    if (!robot || busy) return
+    busy = true
+    robotMessage = error = ''
+    try {
+      const response = await fetch('/api/support-robot', {
+        method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ Enabled: robot.Enabled, Hour: Number(robot.Hour) }), signal: AbortSignal.timeout(8000),
+      })
+      if (!response.ok) {
+        error = (await response.text()).trim()
+        return
+      }
+      robotMessage = 'Assistenza partner salvata.'
+    } catch {
+      error = 'Impossibile salvare l’assistenza partner.'
     } finally {
       busy = false
     }
@@ -102,6 +138,30 @@
         </fieldset>
         <button disabled={busy}>Salva preferenze email</button>
       </form>
+      {#if robot}
+        <form class="robot" onsubmit={saveRobot}>
+          <fieldset disabled={busy}>
+            <legend>Assistenza automatica ai partner</legend>
+            <p class="hint">Una volta al giorno controlla i partner scollegati che il tuo nodo deve chiamare e ne individua la causa. È spenta finché non la attivi.</p>
+            <label class="choice"><input type="checkbox" bind:checked={robot.Enabled} /> Attiva il controllo giornaliero dei partner scollegati</label>
+            <label class="minutes">Ora del controllo (UTC)
+              <select bind:value={robot.Hour}>
+                {#each Array.from({ length: 24 }, (_, hour) => hour) as hour}<option value={hour}>{String(hour).padStart(2, '0')}:00</option>{/each}
+              </select>
+            </label>
+            {#if robot.LastRun}<p class="hint">Ultimo controllo: {robot.LastRun}</p>{/if}
+            {#if robot.Findings && Object.keys(robot.Findings).length}
+              <ul class="findings">
+                {#each Object.entries(robot.Findings).sort(([a], [b]) => a.localeCompare(b)) as [call, finding]}
+                  <li><strong>{call}</strong> — {causes[finding.Code] ?? finding.Code}</li>
+                {/each}
+              </ul>
+            {/if}
+          </fieldset>
+          <button disabled={busy}>Salva assistenza partner</button>
+          {#if robotMessage}<p role="status">{robotMessage}</p>{/if}
+        </form>
+      {/if}
     {:else if busy}
       <p role="status">Caricamento…</p>
     {:else}
@@ -124,5 +184,7 @@
   .minutes input { width: 6rem; }
   .hint { margin: 0; color: #4a6174; font-size: .86rem; }
   fieldset .hint { margin-top: .55rem; }
+  .robot { margin-top: 1.25rem; }
+  .findings { margin: .55rem 0 0; padding-left: 1.1rem; }
   [role='alert'], .notice { color: #a02527; }
 </style>
