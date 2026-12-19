@@ -110,6 +110,21 @@ func supportMailDue(entry partner, health partnerHealth, sent supportSent, hasSe
 	return true
 }
 
+// supportHealth è computeHealth con una correzione: ogni riavvio del servizio (anche un aggiornamento) azzera «da quando è giù»,
+// e il robot non scriverebbe mai. Per l'email conta da quando il partner non si collega davvero: l'ultima volta che l'abbiamo visto
+// collegato o, se non si è mai collegato, da quando è registrato.
+func supportHealth(entry partner, events []healthEvent, call string, now time.Time) partnerHealth {
+	health := computeHealth(events, call, now)
+	if health.Known && !health.Up {
+		if last := lastConnectedAt(events, call); last > 0 {
+			health.Since = last
+		} else if !entry.RegisteredAt.IsZero() {
+			health.Since = entry.RegisteredAt.Unix()
+		}
+	}
+	return health
+}
+
 // supportSender manda un messaggio a un indirizzo e lo archivia nello storico delle email ai partner.
 type supportSender func(call, kind, to string, content mailContent) error
 
@@ -257,7 +272,7 @@ func runSupportRobot(ctx context.Context, root string, probe diagnosisProbe, par
 			continue
 		}
 		sent, hasSent := state.Sent[call]
-		if !supportMailDue(entry, computeHealth(events, call, now), sent, hasSent, diagnosis.Code, now) {
+		if !supportMailDue(entry, supportHealth(entry, events, call, now), sent, hasSent, diagnosis.Code, now) {
 			continue
 		}
 		context := supportContextFor(entry, node)
