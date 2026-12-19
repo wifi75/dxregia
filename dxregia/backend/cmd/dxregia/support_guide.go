@@ -22,7 +22,7 @@ type supportGuide struct {
 
 func buildSupportGuide(lang string, node nodeConfig) supportGuide {
 	values := supportContext{Call: "CALL", Node: node.Node, Name: "", Host: "HOST", Port: 0, OurHost: node.AdvertisedHost, OurPort: node.Port}.values()
-	values["port"] = "PORT"
+	values["port"], values["seen"] = "PORT", "MYCALL"
 	if node.AdvertisedHost == "" {
 		values["ourhost"], values["ourport"] = "HOST", "PORT"
 	}
