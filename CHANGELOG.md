@@ -2,6 +2,10 @@
 
 All notable changes to DXRegia (the `dxregia/` folder) are recorded here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/). The upstream engine keeps its own history in `Changes`.
 
+## 0.38.3 - 2026-12-19
+
+- **Più controlli al giorno per il robot di supporto.** In Rete › Assistenza automatica si possono aggiungere («Aggiungi un controllo») e togliere («Togli») orari: da 1 a 8 al giorno, ognuno con la sua ora UTC. Più controlli scoprono prima i problemi, non mandano più email: valgono sempre le regole (lo stesso problema una volta in 7 giorni, uno diverso dopo 1 giorno). Se il nodo era spento a più orari, al riavvio fa un giro solo. Il vecchio file con un solo orario si legge e si converte da solo. «Ultimo controllo» mostra anche l'ora.
+
 ## 0.38.2 - 2026-12-20
 
 - **La gestione del robot di supporto ha una pagina tutta sua:** pannello sysop › **Rete › Assistenza › Assistenza automatica**. Lì ci sono l'interruttore, l'ora del controllo, l'ultimo giro e la causa trovata per ogni partner; non è più in fondo alla pagina Server di posta. Corretta la frase «è spenta finché non la attivi»: è attiva di base. La pagina mostra anche **l'elenco dei problemi che il robot riconosce con il testo vero dell'email**, nelle sei lingue (scelta della lingua in alto), e quello dell'email «risolto».
