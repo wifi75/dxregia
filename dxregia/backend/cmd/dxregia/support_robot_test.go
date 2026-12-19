@@ -15,7 +15,7 @@ import (
 
 func TestSupportRobotRunsOncePerDayAtTheChosenHour(t *testing.T) {
 	at := func(h, m int) time.Time { return time.Date(2026, 12, 19, h, m, 0, 0, time.UTC) }
-	on := supportRobotSettings{Enabled: true, Hour: 9}
+	on := supportRobotSettings{Enabled: true, Hours: []int{9}}
 	today := supportRobotState{LastRun: "2026-12-19"}
 	yesterday := supportRobotState{LastRun: "2026-12-18"}
 	for _, c := range []struct {
@@ -30,8 +30,8 @@ func TestSupportRobotRunsOncePerDayAtTheChosenHour(t *testing.T) {
 		{"dopo l'ora scelta se il nodo era spento", on, yesterday, at(15, 30), true},
 		{"già fatto oggi", on, today, at(15, 30), false},
 		{"mai fatto", on, supportRobotState{}, at(9, 1), true},
-		{"spento", supportRobotSettings{Hour: 9}, yesterday, at(12, 0), false},
-		{"ora scelta diversa", supportRobotSettings{Enabled: true, Hour: 18}, yesterday, at(12, 0), false},
+		{"spento", supportRobotSettings{Hours: []int{9}}, yesterday, at(12, 0), false},
+		{"ora scelta diversa", supportRobotSettings{Enabled: true, Hours: []int{18}}, yesterday, at(12, 0), false},
 	} {
 		if got := c.s.due(c.state, c.now); got != c.want {
 			t.Errorf("%s: %v, atteso %v", c.name, got, c.want)
@@ -98,7 +98,7 @@ func TestSupportRobotWaitsWhenOurOwnNetworkIsDown(t *testing.T) {
 
 func TestSupportRobotSettingsAreOptionalAndValidated(t *testing.T) {
 	root := t.TempDir()
-	if s := readSupportRobotSettings(root); !s.Enabled || s.Hour != 9 {
+	if s := readSupportRobotSettings(root); !s.Enabled || len(s.Hours) != 1 || s.Hours[0] != 9 {
 		t.Fatalf("di base acceso alle 9 UTC: %+v", s)
 	}
 	auth := &sysopAuth{session: sessionHash("token"), expires: time.Now().Add(time.Hour), factorOK: true}
@@ -119,7 +119,7 @@ func TestSupportRobotSettingsAreOptionalAndValidated(t *testing.T) {
 	if call(http.MethodPut, `{"Enabled":true,"Hour":18}`, false).Code != http.StatusUnauthorized || call(http.MethodGet, "", false).Code != http.StatusUnauthorized {
 		t.Fatal("impostazioni accessibili senza accesso sysop")
 	}
-	for _, bad := range []string{`{"Enabled":true,"Hour":24}`, `{"Enabled":true,"Hour":-1}`, `{"Enabled":true,"Hour":9,"Extra":1}`, `not json`} {
+	for _, bad := range []string{`{"Enabled":true,"Hour":24}`, `{"Enabled":true,"Hour":-1}`, `{"Enabled":true,"Hours":[]}`, `{"Enabled":true,"Hours":[1,2,3,4,5,6,7,8,9]}`, `{"Enabled":true,"Hours":[9,25]}`, `{"Enabled":true,"Hour":9,"Extra":1}`, `not json`} {
 		if call(http.MethodPut, bad, true).Code != http.StatusBadRequest {
 			t.Fatalf("accettato: %s", bad)
 		}
@@ -131,10 +131,10 @@ func TestSupportRobotSettingsAreOptionalAndValidated(t *testing.T) {
 		t.Fatal("spegnerlo dal pannello deve restare spento")
 	}
 	call(http.MethodPut, `{"Enabled":true,"Hour":18}`, true)
-	if s := readSupportRobotSettings(root); !s.Enabled || s.Hour != 18 {
+	if s := readSupportRobotSettings(root); !s.Enabled || len(s.Hours) != 1 || s.Hours[0] != 18 {
 		t.Fatalf("salvato: %+v", s)
 	}
-	if got := call(http.MethodGet, "", true); got.Code != http.StatusOK || !strings.Contains(got.Body.String(), `"Hour":18`) {
+	if got := call(http.MethodGet, "", true); got.Code != http.StatusOK || !strings.Contains(got.Body.String(), `"Hours":[18]`) {
 		t.Fatalf("lettura: %d %s", got.Code, got.Body.String())
 	}
 }
@@ -298,5 +298,66 @@ func TestConnectNowRefusesAPartnerWithoutAnAddress(t *testing.T) {
 	}
 	if code := connect("N2KI"); code != http.StatusAccepted {
 		t.Fatalf("un partner con indirizzo si chiama: %d", code)
+	}
+}
+
+func TestSupportRobotRunsAtEveryChosenHourOfTheDay(t *testing.T) {
+	at := func(h, m int) time.Time { return time.Date(2026, 12, 19, h, m, 0, 0, time.UTC) }
+	three := supportRobotSettings{Enabled: true, Hours: []int{6, 13, 21}}
+	served := func(hours ...int) supportRobotState {
+		return supportRobotState{LastRun: "2026-12-19", Day: "2026-12-19", Done: hours}
+	}
+	for _, c := range []struct {
+		name  string
+		state supportRobotState
+		now   time.Time
+		want  bool
+	}{
+		{"primo orario", supportRobotState{LastRun: "2026-12-18", Day: "2026-12-18", Done: []int{6, 13, 21}}, at(6, 0), true},
+		{"primo orario già servito", served(6), at(12, 59), false},
+		{"secondo orario", served(6), at(13, 0), true},
+		{"secondo orario già servito", served(6, 13), at(20, 0), false},
+		{"terzo orario", served(6, 13), at(21, 5), true},
+		{"tutti serviti", served(6, 13, 21), at(23, 59), false},
+		{"nodo spento tutto il giorno: un giro solo", supportRobotState{LastRun: "2026-12-18"}, at(22, 0), true},
+	} {
+		if got := three.due(c.state, c.now); got != c.want {
+			t.Errorf("%s: %v, atteso %v", c.name, got, c.want)
+		}
+	}
+}
+
+func TestSupportRobotRunMarksEveryPassedHourAsServed(t *testing.T) {
+	now := time.Date(2026, 12, 19, 14, 0, 0, 0, time.UTC)
+	root, partners, probe := supportScenario(t, now)
+	if err := writePrivateJSON(supportRobotSettingsPath(root), supportRobotSettings{Enabled: true, Hours: []int{21, 6, 13, 6}}); err != nil {
+		t.Fatal(err)
+	}
+	if got := readSupportRobotSettings(root).Hours; len(got) != 3 || got[0] != 6 || got[1] != 13 || got[2] != 21 {
+		t.Fatalf("orari ordinati e senza doppioni: %v", got)
+	}
+	runSupportRobot(context.Background(), root, probe, partners, presence{PartnerConnect: true}, now, nil)
+	state := readSupportRobotState(root)
+	if state.Day != "2026-12-19" || len(state.Done) != 2 || state.Done[0] != 6 || state.Done[1] != 13 {
+		t.Fatalf("stato: %+v", state)
+	}
+	if readSupportRobotSettings(root).due(state, now.Add(time.Hour)) {
+		t.Fatal("alle 15 non c'è altro da fare finché non arrivano le 21")
+	}
+	if !readSupportRobotSettings(root).due(state, time.Date(2026, 12, 19, 21, 0, 0, 0, time.UTC)) {
+		t.Fatal("alle 21 deve partire il terzo giro")
+	}
+}
+
+func TestSupportRobotReadsTheOldSingleHourFile(t *testing.T) {
+	root := t.TempDir()
+	if err := os.MkdirAll(filepath.Dir(supportRobotSettingsPath(root)), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(supportRobotSettingsPath(root), []byte(`{"Enabled":true,"Hour":18}`), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if s := readSupportRobotSettings(root); !s.Enabled || len(s.Hours) != 1 || s.Hours[0] != 18 || s.Hour != nil {
+		t.Fatalf("il vecchio formato si converte: %+v", s)
 	}
 }
