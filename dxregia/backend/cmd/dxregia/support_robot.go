@@ -182,7 +182,8 @@ func (s supportRobotSettings) due(state supportRobotState, now time.Time) bool {
 
 // ourNetworkWorks evita di dare la colpa ai partner quando è il nostro nodo a non avere rete.
 func ourNetworkWorks(ctx context.Context, probe diagnosisProbe) bool {
-	for _, address := range []string{"1.1.1.1:443", "9.9.9.9:443", "8.8.8.8:443"} {
+	// Molti server bloccano la 443 verso gli indirizzi dei DNS pubblici ma lasciano passare la 53 o la 80: basta che una prova riesca.
+	for _, address := range []string{"1.1.1.1:443", "9.9.9.9:443", "8.8.8.8:443", "1.1.1.1:53", "9.9.9.9:53", "8.8.8.8:53", "1.1.1.1:80"} {
 		if conn, err := probe.dial(ctx, address); err == nil {
 			conn.Close()
 			return true
