@@ -2,15 +2,19 @@
 
 All notable changes to DXRegia (the `dxregia/` folder) are recorded here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/). The upstream engine keeps its own history in `Changes`.
 
+## 0.38.2 - 2026-12-20
+
+- **La gestione del robot di supporto ha una pagina tutta sua:** pannello sysop › **Rete › Assistenza › Assistenza automatica**. Lì ci sono l'interruttore, l'ora del controllo, l'ultimo giro e la causa trovata per ogni partner; non è più in fondo alla pagina Server di posta. Corretta la frase «è spenta finché non la attivi»: è attiva di base.
+
 ## 0.38.1 - 2026-12-19
 
-- **L'assistenza automatica ai partner è un robot: parte da sola.** Dopo l'aggiornamento è già attiva (controllo ogni giorno alle 9:00 UTC) e non serve accenderla; chi non la vuole la spegne da Impostazioni › Email, dove sceglie anche l'ora. Il primo giro scrive ai partner scollegati per colpa della loro configurazione (password, nominativo, porta, DNS, proxy Cloudflare), leggendo i log e con prove dal nostro nodo; non scrive se il problema non è loro.
+- **L'assistenza automatica ai partner è un robot: parte da sola.** Dopo l'aggiornamento è già attiva (controllo ogni giorno alle 9:00 UTC) e non serve accenderla; chi non la vuole la spegne da Rete › Assistenza automatica, dove sceglie anche l'ora. Il primo giro scrive ai partner scollegati per colpa della loro configurazione (password, nominativo, porta, DNS, proxy Cloudflare), leggendo i log e con prove dal nostro nodo; non scrive se il problema non è loro.
 - **Tolta la pagina pubblica `/supporto`** (e la voce di menu) introdotta nella 0.38.0: la funzione resta solo nel pannello. Le email restano.
 - **Dopo un aggiornamento dal pannello la pagina si ricarica da sola** quando l'aggiornamento è finito, senza Ctrl+F5.
 
 ## 0.38.0 - 2026-12-19
 
-- **Assistenza automatica ai partner (facoltativa).** In **Impostazioni › Email › Assistenza automatica ai partner** si accende un controllo giornaliero a un'ora scelta (UTC; spento di base). Per ogni partner che il nostro nodo deve chiamare e che è giù da almeno 6 ore, il robot cerca la causa e gli scrive la soluzione nella sua lingua (italiano, inglese, spagnolo, tedesco, francese, portoghese). Una copia dell'email arriva a te e finisce nello storico.
+- **Assistenza automatica ai partner (facoltativa).** In **Rete › Assistenza automatica (dalla 0.38.2; prima era nella pagina Server di posta)** si accende un controllo giornaliero a un'ora scelta (UTC; spento di base). Per ogni partner che il nostro nodo deve chiamare e che è giù da almeno 6 ore, il robot cerca la causa e gli scrive la soluzione nella sua lingua (italiano, inglese, spagnolo, tedesco, francese, portoghese). Una copia dell'email arriva a te e finisce nello storico.
 - **Cause riconosciute (10).** Con prove attive dal nostro nodo: nessun host indicato, nome che non si risolve, indirizzo privato, proxy Cloudflare che non inoltra il telnet, porta chiusa, nessuna risposta, porta che non risponde come un DX Cluster. Dai log del motore (ultime 72 ore, solo se il partner non si è più collegato dopo l'errore): password rifiutata, password non inviata, nominativo diverso da quello registrato (almeno 3 tentativi). Le righe «Connected» del motore non contano: non provano un collegamento vero.
 - **Non insiste.** Lo stesso problema una volta ogni 7 giorni, uno diverso dopo 1 giorno; niente ai partner appena registrati (24 ore), senza email, o se la nostra rete non risponde. Quando il partner torna collegato parte l'email «risolto».
 - **Pagina pubblica `/supporto`** nelle sei lingue, dallo stesso catalogo delle email (`GET /api/support-guide?lang=xx`): nessun dato dei partner, solo segnaposto.
