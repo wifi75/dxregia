@@ -22,6 +22,7 @@
   import Telegram from './Telegram.svelte'
   import Effects from './Effects.svelte'
   import PartnerMailHistory from './PartnerMailHistory.svelte'
+  import SupportRobot from './SupportRobot.svelte'
   import PartnerHealth from './PartnerHealth.svelte'
   import NodeMessage from './NodeMessage.svelte'
   import NodeStartup from './NodeStartup.svelte'
@@ -49,7 +50,7 @@
     { label: 'Panoramica', items: [['stato', 'Stato e sessioni'], ['log-dxspider', 'Log DXSpider'], ['guida', 'Guida alla configurazione']] },
     { label: 'Cluster', items: [['-', 'Nodo'], ['configurazione', 'Configurazione'], ['accesso-web', 'Accesso web'], ['console', 'Console Telnet'], ['opzioni-telnet', 'Opzioni Telnet'], ['-', 'Automazione'], ['messaggio', 'Messaggio e pianificazione'], ['avvio', 'Script di avvio'], ['-', 'Filtri e blocchi'], ['hop', 'Hop e filtri'], ['liste', 'Liste di blocco']] },
     { label: 'Utenti', items: [['-', 'Sul nodo'], ['accessi', 'Accessi al nodo'], ['-', 'Dal portale'], ['utenti', 'Utenti registrati'], ['-', 'Telegram degli utenti'], ['telegram-utenti', 'Collegamento e utenti'], ['telegram-ucomandi', 'Comandi degli utenti']] },
-    { label: 'Rete', items: [['-', 'Partner'], ['partner', 'Nodi partner'], ['nuovo-partner', 'Aggiungi nodo partner'], ['-', 'Comunicazioni'], ['richieste', 'Richieste ricevute'], ['email-partner', 'Storico email partner']] },
+    { label: 'Rete', items: [['-', 'Partner'], ['partner', 'Nodi partner'], ['nuovo-partner', 'Aggiungi nodo partner'], ['-', 'Comunicazioni'], ['richieste', 'Richieste ricevute'], ['email-partner', 'Storico email partner'], ['-', 'Assistenza'], ['assistenza', 'Assistenza automatica']] },
     { label: 'Statistiche', items: [['-', 'Traffico'], ['analytics', 'Analytics'], ['-', 'Partner'], ['salute-partner', 'Salute dei partner'], ['-', 'Rete'], ['mappa', 'Mappa della rete'], ['rbn', 'Reverse Beacon Network']] },
     { label: 'Sistema', items: [['-', 'Manutenzione'], ['backup', 'Backup'], ['aggiornamenti', 'Aggiornamenti'], ['-', 'Notifiche'], ['posta', 'Server di posta'], ['telegram-config', 'Telegram: configurazione'], ['telegram-comandi', 'Telegram: gestione comandi'], ['-', 'Sicurezza e aspetto'], ['sicurezza', 'Sicurezza'], ['password', 'Password'], ['effetti', 'Effetti grafici'], ['locator', 'Posizione radioamatori']] },
   ] as const
@@ -483,6 +484,8 @@
           <PartnerHealth />
         {:else if page === 'email-partner'}
           <PartnerMailHistory />
+        {:else if page === 'assistenza'}
+          <SupportRobot />
         {:else if page === 'mappa'}
           <NetworkMap {nodeCall} />
         {:else if page === 'richieste'}
