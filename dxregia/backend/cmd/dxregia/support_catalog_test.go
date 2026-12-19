@@ -60,3 +60,20 @@ func TestSupportCatalogCoversEveryDiagnosisThatNeedsAnAction(t *testing.T) {
 		t.Fatalf("ripiego sbagliato: %+v", text)
 	}
 }
+
+func TestSupportCatalogStepsWorkOnTheWebPageToo(t *testing.T) {
+	// I passi si leggono sia nell'email sia sulla pagina pubblica: non devono rimandare a «questa email».
+	for _, lang := range mailLanguages {
+		for _, code := range supportProblems {
+			text, _ := supportTextFor(lang, code)
+			for _, step := range text.Steps {
+				lower := strings.ToLower(step)
+				for _, banned := range []string{"questa email", "this email", "este correo", "este e-mail", "diese e-mail", "cet e-mail"} {
+					if strings.Contains(lower, banned) {
+						t.Errorf("%s/%s: il passo rimanda all'email: %q", lang, code, step)
+					}
+				}
+			}
+		}
+	}
+}

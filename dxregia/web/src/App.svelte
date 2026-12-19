@@ -46,6 +46,7 @@
   import EffectsLayer from './EffectsLayer.svelte'
   import { loadEffects } from './fx.svelte'
   import Mobile from './Mobile.svelte'
+  import SupportPage from './SupportPage.svelte'
   import { trackPortalPresence } from './portalPresence'
   import type { SpotView } from './spotTools'
   const joinPage = ['/collegati', '/contatti', '/registrazione'].includes(window.location.pathname)
@@ -53,6 +54,7 @@
   const confirmPage = window.location.pathname === '/registrazione/conferma'
   const statsPage = window.location.pathname === '/statistiche'
   const telegramPage = window.location.pathname === '/telegram'
+  const supportPage = window.location.pathname === '/supporto'
   const mobilePage = window.location.pathname === '/mobile'
   function viewFromURL(): SpotView {
     const view = new URLSearchParams(location.search).get('view')
@@ -66,7 +68,7 @@
     history.pushState(null, '', next === 'feed' ? '/spots' : '/spots?view=' + next)
     spotView = next
   }
-  const toolPage = joinPage || confirmPage || statsPage || telegramPage
+  const toolPage = joinPage || confirmPage || statsPage || telegramPage || supportPage
   let registrationOpen = $state(false)
   let registrationConnection = $state<{ Host: string; Port: number }>()
   let nodeName = $state('')
@@ -118,7 +120,7 @@
   $effect(() => { adminTranslator?.setLanguage(lang()) })
 
   $effect(() => {
-    document.title = 'DXRegia – ' + (!publicPortal ? translate('Amministrazione', lang() as never) : joinPage ? t('joinTitle') : confirmPage ? t('confTitle') : statsPage ? t('navStats') : telegramPage ? t('tgTitle') : portalTitle)
+    document.title = 'DXRegia – ' + (!publicPortal ? translate('Amministrazione', lang() as never) : joinPage ? t('joinTitle') : confirmPage ? t('confTitle') : statsPage ? t('navStats') : telegramPage ? t('tgTitle') : supportPage ? t('supportTitle') : portalTitle)
   })
 </script>
 
@@ -139,6 +141,7 @@
     {/if}
     {#if publicPortal}<a class="stats-link extra" href="/statistiche" aria-current={statsPage ? 'page' : undefined}>{t('navStats')}</a>{/if}
     {#if publicPortal}<a href="/telegram" aria-current={telegramPage ? 'page' : undefined}>Telegram</a>{/if}
+    {#if publicPortal}<a class="extra" href="/supporto" aria-current={supportPage ? 'page' : undefined}>{t('navSupport')}</a>{/if}
     <a href="/collegati" aria-current={joinPage || confirmPage ? 'page' : undefined}>{publicPortal ? t('navJoin') : 'Contatti'}</a>
   </nav>
 {/snippet}
@@ -228,6 +231,8 @@
     <Join start={joinStart} {registrationOpen} connection={registrationConnection} node={nodeName} />
   {:else if telegramPage}
     <TelegramPage />
+  {:else if supportPage}
+    <SupportPage />
   {:else}
     <ClusterStats />
   {/if}
