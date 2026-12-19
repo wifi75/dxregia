@@ -2,6 +2,10 @@
 
 All notable changes to DXRegia (the `dxregia/` folder) are recorded here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/). The upstream engine keeps its own history in `Changes`.
 
+## 0.38.4 - 2026-12-19
+
+- **Il robot di supporto non si ferma più quando il firewall blocca i controlli di rete.** Prima di scrivere ai partner il robot verifica che il nostro server abbia internet; lo faceva solo con la porta 443 verso tre DNS pubblici, che alcuni server (il nostro compreso) bloccano. Il robot si credeva senza rete, non faceva il giro e non mandava email. Ora basta una prova riuscita tra più porte (443, 53, 80).
+
 ## 0.38.3 - 2026-12-19
 
 - **Più controlli al giorno per il robot di supporto.** In Rete › Assistenza automatica si possono aggiungere («Aggiungi un controllo») e togliere («Togli») orari: da 1 a 8 al giorno, ognuno con la sua ora UTC. Più controlli scoprono prima i problemi, non mandano più email: valgono sempre le regole (lo stesso problema una volta in 7 giorni, uno diverso dopo 1 giorno). Se il nodo era spento a più orari, al riavvio fa un giro solo. Il vecchio file con un solo orario si legge e si converte da solo. «Ultimo controllo» mostra anche l'ora.

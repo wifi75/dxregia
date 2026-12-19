@@ -361,3 +361,22 @@ func TestSupportRobotReadsTheOldSingleHourFile(t *testing.T) {
 		t.Fatalf("il vecchio formato si converte: %+v", s)
 	}
 }
+
+// Il server reale blocca la 443 verso i DNS pubblici ma lascia passare la 53: il robot non deve credersi senza rete.
+func TestOurNetworkWorksWhenOnlyPort53IsOpen(t *testing.T) {
+	dial := func(address string) (net.Conn, error) {
+		if address == "9.9.9.9:53" {
+			client, server := net.Pipe()
+			server.Close()
+			return client, nil
+		}
+		return nil, &net.OpError{Op: "dial", Err: syscall.ECONNREFUSED}
+	}
+	if !ourNetworkWorks(context.Background(), probeWith(nil, dial)) {
+		t.Fatal("con la 53 aperta la rete funziona")
+	}
+	blocked := func(string) (net.Conn, error) { return nil, &net.OpError{Op: "dial", Err: syscall.ECONNREFUSED} }
+	if ourNetworkWorks(context.Background(), probeWith(nil, blocked)) {
+		t.Fatal("con tutto chiuso la rete non funziona")
+	}
+}
