@@ -193,14 +193,23 @@ func TestSupportRobotMailsThePartnerOnceAndDoesNotRepeat(t *testing.T) {
 		t.Fatalf("lo stesso problema non si ripete prima di due giorni: %d email", len(sent))
 	}
 	run(now.Add(3 * 24 * time.Hour))
-	if len(sent) != 2 {
-		t.Fatalf("dopo tre giorni, se persiste, serve un richiamo: %d email", len(sent))
+	if len(sent) != 3 || sent[1].kind != "support" || sent[2].kind != "support-sysop" {
+		t.Fatalf("dopo tre giorni, se persiste, serve un richiamo al partner e una nota al sysop: %+v", sent)
+	}
+	if sent[2].to == sent[1].to {
+		t.Fatal("la nota va al sysop, non al partner")
 	}
 	if !strings.HasPrefix(sent[1].subject, "Erinnerung · ") || !strings.Contains(sent[1].text, "bereits geschrieben") {
 		t.Fatalf("il richiamo deve dire che il problema persiste, nella lingua del partner: %q", sent[1].subject)
 	}
 	if strings.HasPrefix(sent[0].subject, "Erinnerung") {
 		t.Fatal("la prima email non è un richiamo")
+	}
+	// un solo richiamo, poi basta: il robot non scrive più a quel partner per quel problema, nemmeno dopo settimane
+	run(now.Add(5 * 24 * time.Hour))
+	run(now.Add(30 * 24 * time.Hour))
+	if len(sent) != 3 {
+		t.Fatalf("dopo il richiamo il robot non scrive più: %d invii", len(sent))
 	}
 }
 

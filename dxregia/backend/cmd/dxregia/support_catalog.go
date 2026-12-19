@@ -351,3 +351,16 @@ func mailSupportResolved(lang string, c supportContext) mailContent {
 		Tone: "ok", Lang: lang, Footer: s.Footer, Auto: fill(s.AutoNote, v),
 	})
 }
+
+// mailSupportSysopNote avvisa il sysop (in italiano) che il robot ha finito i tentativi con un partner.
+func mailSupportSysopNote(call, code string) mailContent {
+	cause := code
+	if text, ok := supportTextFor("it", code); ok {
+		cause = fill(text.Title, map[string]string{"call": call})
+	}
+	return renderMail("Il robot ha smesso di scrivere a "+call, mailBlocks{
+		Preheader: "Il problema di " + call + " c'è ancora", Title: "Il problema di " + call + " c'è ancora",
+		Hello: "Ciao,", Intro: "Ho scritto a " + call + " due volte (l'email e un richiamo) e il problema c'è ancora: " + cause + ". Non gli scrivo più per questo problema. Decidi tu: contattalo in un altro modo oppure toglilo dai partner. Se si ricollega, lo vedrai da solo.",
+		Tone: "warn", Badge: "ROBOT DI SUPPORTO", Lang: "it",
+	})
+}

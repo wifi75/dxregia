@@ -66,9 +66,10 @@ type supportFinding struct {
 
 // supportSent ricorda l'ultima email di problema mandata a un partner, per non ripeterla e per chiudere il giro quando torna in linea.
 type supportSent struct {
-	Code     string
-	At       int64
-	Resolved bool `json:",omitempty"`
+	Code      string
+	At        int64
+	Reminders int  `json:",omitempty"` // richiami già mandati per questo stesso problema
+	Resolved  bool `json:",omitempty"`
 }
 
 type supportRobotState struct {
@@ -83,6 +84,7 @@ type supportRobotState struct {
 const (
 	supportMinDown      = 6 * time.Hour      // un blocco di rete di chi funzionava prima può essere passeggero: si aspetta prima di scrivere
 	supportOtherProblem = time.Hour          // se la causa cambia il robot riscrive subito (al controllo successivo), senza spam
+	supportMaxReminders = 1                  // dopo la prima email, un solo richiamo: poi il robot smette e avvisa il sysop
 	supportSameProblem  = 2 * 24 * time.Hour // se dopo due giorni lo stesso problema persiste, un richiamo (non prima: non si ripete la stessa email)
 )
 
@@ -108,6 +110,9 @@ func supportMailDue(entry partner, health partnerHealth, sent supportSent, hasSe
 		return false
 	}
 	if hasSent {
+		if sent.Code == code && sent.Reminders >= supportMaxReminders {
+			return false
+		}
 		age := now.Sub(time.Unix(sent.At, 0))
 		if age < supportOtherProblem || (sent.Code == code && age < supportSameProblem) {
 			return false
@@ -294,7 +299,14 @@ func runSupportRobot(ctx context.Context, root string, probe diagnosisProbe, par
 			log.Printf("Support robot: email a %s non inviata: %v", call, err)
 			continue
 		}
-		state.Sent[call] = supportSent{Code: diagnosis.Code, At: now.Unix()}
+		reminders := 0
+		if context.Again {
+			reminders = sent.Reminders + 1
+		}
+		state.Sent[call] = supportSent{Code: diagnosis.Code, At: now.Unix(), Reminders: reminders}
+		if reminders >= supportMaxReminders {
+			tellSysopRobotStopped(root, node, call, diagnosis.Code, send)
+		}
 	}
 	err := os.MkdirAll(filepath.Dir(supportRobotStatePath(root)), 0700)
 	if err == nil {
@@ -305,6 +317,20 @@ func runSupportRobot(ctx context.Context, root string, probe diagnosisProbe, par
 		return false
 	}
 	return true
+}
+
+// tellSysopRobotStopped avvisa il sysop che il robot ha scritto due volte (email e richiamo) e non scriverà più per questo problema:
+// da qui in poi decide lui se contattare il partner in un altro modo o toglierlo.
+func tellSysopRobotStopped(root string, node nodeConfig, call, code string, send supportSender) {
+	prefs, err := readEmailPreferences(root)
+	if err != nil {
+		return
+	}
+	to := prefs.destination(node.Email)
+	if to == "" {
+		return
+	}
+	_ = send(call, "support-sysop", to, mailSupportSysopNote(call, code))
 }
 
 // closeSupportCases manda l'email «risolto» ai partner che avevamo avvisato e che ora sono collegati. Si controlla a ogni giro
