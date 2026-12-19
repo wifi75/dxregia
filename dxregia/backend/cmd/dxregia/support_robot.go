@@ -172,12 +172,18 @@ func runSupportRobot(ctx context.Context, root string, probe diagnosisProbe, par
 	}
 	node, haveNode := supportOwnNode(root)
 	events := readHealthEvents(root)
-	for _, call := range supportCandidates(partners, snapshot) {
+	candidates := supportCandidates(partners, snapshot)
+	logs := scanSupportLogs(root, partners, now)
+	for _, call := range candidates {
 		if ctx.Err() != nil {
 			return false
 		}
 		entry := partners[call]
 		diagnosis := diagnosePartner(ctx, probe, entry.Host, entry.Port)
+		// Se i log mostrano che il partner arriva fino a noi e sbaglia password o nominativo, la causa è quella: è più precisa della prova di rete.
+		if fromLog := diagnoseFromLogs(logs[call], lastConnectedAt(events, call)); fromLog.Code != "" {
+			diagnosis = fromLog
+		}
 		state.Findings[call] = supportFinding{Code: diagnosis.Code, Detail: diagnosis.Detail, At: now.Unix()}
 		if send == nil || !haveNode || (diagnosis.Code == diagNoHost && node.AdvertisedHost == "") {
 			continue
@@ -186,7 +192,11 @@ func runSupportRobot(ctx context.Context, root string, probe diagnosisProbe, par
 		if !supportMailDue(entry, computeHealth(events, call, now), sent, hasSent, diagnosis.Code, now) {
 			continue
 		}
-		content, ok := mailSupportProblem(entry.Lang, diagnosis.Code, supportContextFor(entry, node), now.UTC().Format("02/01/2006 15:04 UTC"))
+		context := supportContextFor(entry, node)
+		if diagnosis.Code == diagWrongCallsign {
+			context.Seen = diagnosis.Detail
+		}
+		content, ok := mailSupportProblem(entry.Lang, diagnosis.Code, context, now.UTC().Format("02/01/2006 15:04 UTC"))
 		if !ok {
 			continue
 		}

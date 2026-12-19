@@ -19,7 +19,12 @@ type supportCommon struct {
 }
 
 // supportProblems è l'ordine in cui il catalogo si mostra nella pagina di supporto.
-var supportProblems = []string{diagNoHost, diagDNS, diagPrivate, diagCDN, diagRefused, diagTimeout, diagNoPrompt}
+var supportProblems = []string{diagPasswordRejected, diagPasswordTimeout, diagWrongCallsign, diagNoHost, diagDNS, diagPrivate, diagCDN, diagRefused, diagTimeout, diagNoPrompt}
+
+// callsUs dice se i dati utili al partner sono quelli del nostro nodo (a cui deve collegarsi) invece del suo indirizzo.
+func callsUs(code string) bool {
+	return code == diagNoHost || code == diagPasswordRejected || code == diagPasswordTimeout || code == diagWrongCallsign
+}
 
 func supportTextFor(lang, code string) (supportText, bool) {
 	texts, ok := supportTexts[normalizeLang(lang)]
@@ -289,11 +294,12 @@ type supportContext struct {
 	Port                   int
 	OurHost                string
 	OurPort                int
+	Seen                   string // il nominativo con cui il partner si è presentato, se diverso da quello registrato
 }
 
 func (c supportContext) values() map[string]string {
 	v := mailValues(c.Call, c.Node, c.Name, c.Host, c.Port)
-	v["ourhost"], v["ourport"] = c.OurHost, fmt.Sprint(c.OurPort)
+	v["ourhost"], v["ourport"], v["seen"] = c.OurHost, fmt.Sprint(c.OurPort), c.Seen
 	return v
 }
 
@@ -309,8 +315,11 @@ func mailSupportProblem(lang, code string, c supportContext, checkedAt string) (
 		steps = append(steps, fill(step, v))
 	}
 	rows := []mailRow{{s.LCall, c.Call, false}}
-	if code == diagNoHost {
-		rows = append(rows, mailRow{s.LNode, c.Node, false}, mailRow{s.LHost, c.OurHost, false}, mailRow{s.LPort, fmt.Sprint(c.OurPort), false})
+	if callsUs(code) {
+		rows = append(rows, mailRow{s.LNode, c.Node, false})
+		if c.OurHost != "" {
+			rows = append(rows, mailRow{s.LHost, c.OurHost, false}, mailRow{s.LPort, fmt.Sprint(c.OurPort), false})
+		}
 	} else {
 		rows = append(rows, mailRow{s.LHost, c.Host, false}, mailRow{s.LPort, fmt.Sprint(c.Port), false})
 	}

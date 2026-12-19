@@ -12,6 +12,9 @@
     'port-refused': 'Porta chiusa',
     'port-timeout': 'Nessuna risposta: firewall o porta non aperta',
     'no-login-prompt': 'Porta aperta ma nessun nodo risponde al login',
+    'password-rejected': 'Arriva fino a noi ma la password viene rifiutata',
+    'password-missing': 'Si collega ma non invia la password',
+    'wrong-callsign': 'Si presenta con un nominativo diverso da quello registrato',
     reachable: 'Il nodo risponde: controlla password e indicativo',
   }
   let robot = $state<Robot>()

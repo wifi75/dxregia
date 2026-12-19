@@ -39,9 +39,14 @@ func TestSupportGuideIsPublicTranslatedAndHasNoPartnerData(t *testing.T) {
 			}
 		}
 		// L'indirizzo del nostro nodo è quello già pubblico; i valori del partner restano segnaposto.
-		first := guide.Problems[0]
-		if first.Code != diagNoHost || !strings.Contains(strings.Join(first.Steps, " "), "dxregia.example.org") {
-			t.Errorf("%s: manca l'indirizzo del nostro nodo: %+v", lang, first)
+		var noHost supportGuideItem
+		for _, problem := range guide.Problems {
+			if problem.Code == diagNoHost {
+				noHost = problem
+			}
+		}
+		if !strings.Contains(strings.Join(noHost.Steps, " "), "dxregia.example.org") {
+			t.Errorf("%s: manca l'indirizzo del nostro nodo: %+v", lang, noHost)
 		}
 	}
 	if guide := get("zh"); guide.Lang != "en" {

@@ -6,7 +6,7 @@ import (
 )
 
 func TestSupportCatalogIsCompleteInEveryLanguage(t *testing.T) {
-	c := supportContext{Call: "IZ0AWG-6", Node: "IU3WJQ-7", Name: "Mario", Host: "dxc.example.org", Port: 7300, OurHost: "dxregia.example.org", OurPort: 7373}
+	c := supportContext{Call: "IZ0AWG-6", Node: "IU3WJQ-7", Name: "Mario", Host: "dxc.example.org", Port: 7300, OurHost: "dxregia.example.org", OurPort: 7373, Seen: "IZ0AWG"}
 	for _, lang := range mailLanguages {
 		common := supportCommonFor(lang)
 		if common.StepsTitle == "" || common.TestedAt == "" || common.ResolvedSubject == "" || common.ResolvedTitle == "" || common.ResolvedText == "" {
@@ -26,12 +26,12 @@ func TestSupportCatalogIsCompleteInEveryLanguage(t *testing.T) {
 					t.Errorf("%s/%s: segnaposto non sostituito in %q", lang, code, part[:min(len(part), 80)])
 				}
 			}
-			if !strings.Contains(mail.Text, "IZ0AWG-6") || strings.Contains(strings.ToLower(mail.Text), "password:") && code != diagNoHost {
+			if !strings.Contains(mail.Text, "IZ0AWG-6") || strings.Contains(strings.ToLower(mail.Text), "password:") && code != diagNoHost && code != diagPasswordTimeout {
 				t.Errorf("%s/%s: contenuto inatteso", lang, code)
 			}
 			// L'indirizzo che serve a chi deve chiamarci è il nostro; per gli altri è il loro.
 			want := "dxc.example.org"
-			if code == diagNoHost {
+			if callsUs(code) {
 				want = "dxregia.example.org"
 			}
 			if !strings.Contains(mail.Text, want) {
@@ -46,7 +46,7 @@ func TestSupportCatalogIsCompleteInEveryLanguage(t *testing.T) {
 }
 
 func TestSupportCatalogCoversEveryDiagnosisThatNeedsAnAction(t *testing.T) {
-	for _, code := range []string{diagNoHost, diagDNS, diagPrivate, diagCDN, diagRefused, diagTimeout, diagNoPrompt} {
+	for _, code := range []string{diagNoHost, diagDNS, diagPrivate, diagCDN, diagRefused, diagTimeout, diagNoPrompt, diagPasswordRejected, diagPasswordTimeout, diagWrongCallsign} {
 		if _, ok := supportTextFor("it", code); !ok {
 			t.Errorf("manca %s", code)
 		}
