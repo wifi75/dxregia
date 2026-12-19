@@ -189,13 +189,18 @@ func TestSupportRobotMailsThePartnerOnceAndDoesNotRepeat(t *testing.T) {
 		t.Fatalf("email non nella lingua del partner o senza il suo nome: %q", sent[0].subject)
 	}
 	run(now.Add(24 * time.Hour))
-	run(now.Add(6 * 24 * time.Hour))
 	if len(sent) != 1 {
-		t.Fatalf("lo stesso problema non si ripete prima di sette giorni: %d email", len(sent))
+		t.Fatalf("lo stesso problema non si ripete prima di due giorni: %d email", len(sent))
 	}
-	run(now.Add(8 * 24 * time.Hour))
+	run(now.Add(3 * 24 * time.Hour))
 	if len(sent) != 2 {
-		t.Fatalf("dopo otto giorni, se è ancora così, si ricorda: %d email", len(sent))
+		t.Fatalf("dopo tre giorni, se persiste, serve un richiamo: %d email", len(sent))
+	}
+	if !strings.HasPrefix(sent[1].subject, "Erinnerung · ") || !strings.Contains(sent[1].text, "bereits geschrieben") {
+		t.Fatalf("il richiamo deve dire che il problema persiste, nella lingua del partner: %q", sent[1].subject)
+	}
+	if strings.HasPrefix(sent[0].subject, "Erinnerung") {
+		t.Fatal("la prima email non è un richiamo")
 	}
 }
 
@@ -212,14 +217,6 @@ func TestSupportRobotStaysQuietWhenNothingCanBeSaid(t *testing.T) {
 		"senza indirizzo email": func(_ string, p map[string]partner) {
 			e := p["IZ0AWG-6"]
 			e.Email = ""
-			p["IZ0AWG-6"] = e
-		},
-		"caduto da poco": func(root string, _ map[string]partner) {
-			appendHealthEvents(root, healthEvent{Call: "IZ0AWG-6", At: now.Add(-time.Hour).Unix(), Kind: 1}, healthEvent{Call: "IZ0AWG-6", At: now.Add(-30 * time.Minute).Unix(), Kind: 0})
-		},
-		"registrato da poche ore e mai collegato": func(_ string, p map[string]partner) {
-			e := p["IZ0AWG-6"]
-			e.FirstConnectedAt, e.RegisteredAt = nil, now.Add(-3*time.Hour)
 			p["IZ0AWG-6"] = e
 		},
 		"bloccato dal sysop": func(_ string, p map[string]partner) {
@@ -393,5 +390,30 @@ func TestSupportHealthCountsFromLastConnectionNotFromRestart(t *testing.T) {
 	health := supportHealth(partner{}, events, "N2KI", now)
 	if now.Unix()-health.Since < int64(supportMinDown/time.Second) {
 		t.Fatalf("giù da 60 ore, contato da %d secondi", now.Unix()-health.Since)
+	}
+}
+
+func TestSupportMailGoesOutAtOnceForMistakesButWaitsForPossibleOutages(t *testing.T) {
+	now := time.Date(2026, 12, 19, 12, 0, 0, 0, time.UTC)
+	fresh := partner{partnerDetails: partnerDetails{Call: "N2KI", Email: "n2ki@example.org", Lang: "en"}, RegisteredAt: now.Add(-10 * time.Minute)}
+	down := partnerHealth{Known: true, Since: now.Add(-time.Minute).Unix()}
+	for _, code := range []string{diagPasswordRejected, diagWrongCallsign, diagNoHost, diagPrivate, diagDNS, diagCDN} {
+		if !supportMailDue(fresh, down, supportSent{}, false, code, now) {
+			t.Fatalf("%s: l'errore si dice subito, anche a chi si è appena registrato", code)
+		}
+	}
+	before := now.Add(-time.Hour)
+	used := fresh
+	used.FirstConnectedAt = &before
+	if supportMailDue(used, down, supportSent{}, false, diagTimeout, now) {
+		t.Fatal("chi funzionava fino a un minuto fa potrebbe avere un guasto passeggero: si aspetta")
+	}
+	// se la causa cambia, il robot riscrive dopo un'ora; la stessa causa non si ripete prima di una settimana
+	sent := supportSent{Code: diagPasswordRejected, At: now.Add(-2 * time.Hour).Unix()}
+	if !supportMailDue(fresh, down, sent, true, diagWrongCallsign, now) {
+		t.Fatal("causa cambiata: serve una nuova email")
+	}
+	if supportMailDue(fresh, down, sent, true, diagPasswordRejected, now) {
+		t.Fatal("stessa causa: non si ripete subito")
 	}
 }

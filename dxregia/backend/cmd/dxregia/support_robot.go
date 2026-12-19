@@ -81,11 +81,15 @@ type supportRobotState struct {
 }
 
 const (
-	supportMinDown      = 6 * time.Hour      // una caduta più breve non merita un'email
-	supportNewPartner   = 24 * time.Hour     // chi si è appena registrato ha il tempo di configurare il suo nodo
-	supportOtherProblem = 24 * time.Hour     // un problema diverso dal precedente si può dire dopo un giorno
-	supportSameProblem  = 7 * 24 * time.Hour // lo stesso problema non si ripete prima di una settimana
+	supportMinDown      = 6 * time.Hour      // un blocco di rete di chi funzionava prima può essere passeggero: si aspetta prima di scrivere
+	supportOtherProblem = time.Hour          // se la causa cambia il robot riscrive subito (al controllo successivo), senza spam
+	supportSameProblem  = 2 * 24 * time.Hour // se dopo due giorni lo stesso problema persiste, un richiamo (non prima: non si ripete la stessa email)
 )
+
+// supportTransient: le cause di rete che possono essere un guasto passeggero (porta chiusa, nessuna risposta, nodo che non parla).
+func supportTransient(code string) bool {
+	return code == diagRefused || code == diagTimeout || code == diagNoPrompt
+}
 
 // supportMailDue decide se a questo partner, per questo problema, si scrive oggi. Tutte le regole stanno qui, in un posto solo.
 func supportMailDue(entry partner, health partnerHealth, sent supportSent, hasSent bool, code string, now time.Time) bool {
@@ -95,10 +99,12 @@ func supportMailDue(entry partner, health partnerHealth, sent supportSent, hasSe
 	if _, ok := supportTextFor("it", code); !ok {
 		return false
 	}
-	if entry.FirstConnectedAt == nil && now.Sub(entry.RegisteredAt) < supportNewPartner {
+	if health.Known && health.Up {
 		return false
 	}
-	if health.Known && (health.Up || now.Unix()-health.Since < int64(supportMinDown/time.Second)) {
+	// Un errore di configurazione o di password si vede subito e non passa da solo: l'email parte al primo controllo, anche per chi
+	// si è appena registrato. Aspettano solo i blocchi di rete di chi si era già collegato, che potrebbero essere un guasto passeggero.
+	if entry.FirstConnectedAt != nil && supportTransient(code) && health.Known && now.Unix()-health.Since < int64(supportMinDown/time.Second) {
 		return false
 	}
 	if hasSent {
@@ -276,6 +282,7 @@ func runSupportRobot(ctx context.Context, root string, probe diagnosisProbe, par
 			continue
 		}
 		context := supportContextFor(entry, node)
+		context.Again = hasSent && sent.Code == diagnosis.Code
 		if diagnosis.Code == diagWrongCallsign {
 			context.Seen = diagnosis.Detail
 		}

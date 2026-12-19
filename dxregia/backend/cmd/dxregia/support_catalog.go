@@ -16,6 +16,7 @@ type supportText struct {
 type supportCommon struct {
 	StepsTitle, TestedAt                         string
 	ResolvedSubject, ResolvedTitle, ResolvedText string
+	AgainSubject, AgainText                      string // richiamo: il problema già segnalato persiste
 }
 
 // supportProblems è l'ordine in cui il catalogo si mostra nella pagina di supporto.
@@ -45,22 +46,28 @@ func supportCommonFor(lang string) supportCommon {
 var supportCommons = map[string]supportCommon{
 	"it": {StepsTitle: "Cosa fare", TestedAt: "Controllo eseguito il",
 		ResolvedSubject: "DXRegia · {call} è di nuovo collegato", ResolvedTitle: "Collegamento ripristinato",
-		ResolvedText: "Il tuo nodo {call} è di nuovo collegato a {node}: il problema è risolto. Grazie per averlo sistemato!"},
+		ResolvedText: "Il tuo nodo {call} è di nuovo collegato a {node}: il problema è risolto. Grazie per averlo sistemato!",
+		AgainSubject: "Promemoria · ", AgainText: "Ti avevamo già scritto per questo problema e, dai nostri controlli, è ancora presente: probabilmente la correzione non è stata completata o il problema si è ripresentato. Ecco di nuovo cosa controllare. "},
 	"en": {StepsTitle: "What to do", TestedAt: "Checked on",
 		ResolvedSubject: "DXRegia · {call} is connected again", ResolvedTitle: "Connection restored",
-		ResolvedText: "Your node {call} is connected to {node} again: the problem is solved. Thanks for fixing it!"},
+		ResolvedText: "Your node {call} is connected to {node} again: the problem is solved. Thanks for fixing it!",
+		AgainSubject: "Reminder · ", AgainText: "We already wrote to you about this problem and our checks show it is still there: the fix was probably not completed, or the problem came back. Here is what to check again. "},
 	"es": {StepsTitle: "Qué hacer", TestedAt: "Revisión realizada el",
 		ResolvedSubject: "DXRegia · {call} vuelve a estar conectado", ResolvedTitle: "Conexión restablecida",
-		ResolvedText: "Tu nodo {call} vuelve a estar conectado a {node}: el problema está resuelto. ¡Gracias por arreglarlo!"},
+		ResolvedText: "Tu nodo {call} vuelve a estar conectado a {node}: el problema está resuelto. ¡Gracias por arreglarlo!",
+		AgainSubject: "Recordatorio · ", AgainText: "Ya te escribimos por este problema y nuestras comprobaciones muestran que sigue presente: probablemente la corrección no se completó o el problema ha vuelto. Esto es lo que debes revisar de nuevo. "},
 	"de": {StepsTitle: "Was zu tun ist", TestedAt: "Geprüft am",
 		ResolvedSubject: "DXRegia · {call} ist wieder verbunden", ResolvedTitle: "Verbindung wiederhergestellt",
-		ResolvedText: "Dein Knoten {call} ist wieder mit {node} verbunden: das Problem ist behoben. Danke fürs Beheben!"},
+		ResolvedText: "Dein Knoten {call} ist wieder mit {node} verbunden: das Problem ist behoben. Danke fürs Beheben!",
+		AgainSubject: "Erinnerung · ", AgainText: "Wir haben dir wegen dieses Problems bereits geschrieben, und unsere Prüfungen zeigen, dass es weiterhin besteht: Die Korrektur wurde wohl nicht abgeschlossen oder das Problem ist zurück. Das ist noch einmal zu prüfen. "},
 	"fr": {StepsTitle: "Que faire", TestedAt: "Vérification effectuée le",
 		ResolvedSubject: "DXRegia · {call} est de nouveau connecté", ResolvedTitle: "Connexion rétablie",
-		ResolvedText: "Ton nœud {call} est de nouveau connecté à {node} : le problème est résolu. Merci de l’avoir réglé !"},
+		ResolvedText: "Ton nœud {call} est de nouveau connecté à {node} : le problème est résolu. Merci de l’avoir réglé !",
+		AgainSubject: "Rappel · ", AgainText: "Nous t’avons déjà écrit à propos de ce problème et nos vérifications montrent qu’il persiste : la correction n’a probablement pas été terminée ou le problème est revenu. Voici de nouveau ce qu’il faut vérifier. "},
 	"pt": {StepsTitle: "O que fazer", TestedAt: "Verificação feita em",
 		ResolvedSubject: "DXRegia · {call} está novamente ligado", ResolvedTitle: "Ligação restabelecida",
-		ResolvedText: "O teu nó {call} está novamente ligado a {node}: o problema ficou resolvido. Obrigado por o corrigires!"},
+		ResolvedText: "O teu nó {call} está novamente ligado a {node}: o problema ficou resolvido. Obrigado por o corrigires!",
+		AgainSubject: "Lembrete · ", AgainText: "Já te escrevemos sobre este problema e as nossas verificações mostram que continua presente: a correção provavelmente não foi concluída ou o problema voltou. Eis de novo o que verificar. "},
 }
 
 var supportTexts = map[string]map[string]supportText{
@@ -294,6 +301,7 @@ type supportContext struct {
 	Port                   int
 	OurHost                string
 	OurPort                int
+	Again                  bool   // seconda segnalazione dello stesso problema: l'email dice che persiste
 	Seen                   string // il nominativo con cui il partner si è presentato, se diverso da quello registrato
 }
 
@@ -324,8 +332,12 @@ func mailSupportProblem(lang, code string, c supportContext, checkedAt string) (
 		rows = append(rows, mailRow{s.LHost, c.Host, false}, mailRow{s.LPort, fmt.Sprint(c.Port), false})
 	}
 	rows = append(rows, mailRow{common.TestedAt, checkedAt, false})
-	return renderMail(fill(text.Subject, v), mailBlocks{
-		Preheader: fill(text.Title, v), Title: fill(text.Title, v), Hello: fill(s.Hello, v), Intro: fill(text.Intro, v),
+	subject, intro := fill(text.Subject, v), fill(text.Intro, v)
+	if c.Again {
+		subject, intro = common.AgainSubject+subject, common.AgainText+intro
+	}
+	return renderMail(subject, mailBlocks{
+		Preheader: fill(text.Title, v), Title: fill(text.Title, v), Hello: fill(s.Hello, v), Intro: intro,
 		DataTitle: s.DataTitle, Rows: rows, Tone: "warn", Lang: lang,
 		StepsTitle: common.StepsTitle, Steps: steps, Footer: s.Footer, Auto: fill(s.AutoNote, v),
 	}), true
