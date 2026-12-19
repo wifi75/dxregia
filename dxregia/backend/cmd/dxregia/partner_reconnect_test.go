@@ -167,3 +167,70 @@ func TestProbeExhaustedByOldLimitResumes(t *testing.T) {
 		t.Fatalf("i tentativi dovevano riprendere: %+v", plan)
 	}
 }
+
+func TestManualConnectArmsAutomaticReconnectOnlyWhenItSucceeds(t *testing.T) {
+	root := t.TempDir()
+	now := time.Now().UTC()
+	entry := partner{partnerDetails: partnerDetails{Call: "I3ITX-6", Host: "n.example.org", Port: 8000}, Provisioning: "Abilitato in Mojo"}
+	partners := map[string]partner{entry.Call: entry}
+	// Piano sospeso dal vecchio limite di tentativi: è il caso trovato sul server.
+	old := reconnectPlan{Host: entry.Host, Port: entry.Port, Probe: true, Attempts: 4, Disabled: true, LastAttempt: now.Add(-48 * time.Hour)}
+	if err := saveReconnect(root, entry.Call, old); err != nil {
+		t.Fatal(err)
+	}
+	connected := presence{PartnerConnect: true, Channels: []presenceChannel{{Call: entry.Call, Kind: "node", State: "normal", Outbound: true}}}
+	down := presence{PartnerConnect: true, OutgoingReady: map[string]bool{entry.Call: true}}
+
+	if err := armReconnectOnConnect(root, entry, "pw1", now); err != nil {
+		t.Fatal(err)
+	}
+	plan, _ := readReconnect(root, entry.Call)
+	if !plan.Disabled || plan.Password != "pw1" || plan.ArmUntil.IsZero() {
+		t.Fatalf("subito dopo il clic il piano resta spento ma pronto: %+v", plan)
+	}
+	// Il clic non basta: finché il nodo non è collegato davvero, non si richiama niente.
+	reconnectPartners(root, partners, down, now.Add(time.Minute))
+	if plan, _ = readReconnect(root, entry.Call); !plan.Disabled || plan.ArmUntil.IsZero() {
+		t.Fatalf("senza collegamento il piano non si accende: %+v", plan)
+	}
+	// Un nodo che risulta collegato in ingresso non è il risultato della nostra chiamata.
+	inbound := presence{PartnerConnect: true, Channels: []presenceChannel{{Call: entry.Call, Kind: "node", State: "normal"}}}
+	reconnectPartners(root, partners, inbound, now.Add(2*time.Minute))
+	if plan, _ = readReconnect(root, entry.Call); !plan.Disabled {
+		t.Fatalf("un ingresso non accende la chiamata automatica: %+v", plan)
+	}
+	// La chiamata riesce: il piano si accende.
+	reconnectPartners(root, partners, connected, now.Add(3*time.Minute))
+	plan, _ = readReconnect(root, entry.Call)
+	if plan.Disabled || !plan.ArmUntil.IsZero() || plan.Password != "pw1" {
+		t.Fatalf("collegato in uscita: il piano doveva accendersi: %+v", plan)
+	}
+	// Un piano già acceso non viene riscritto da un secondo clic.
+	plan.LastAttempt = now.Add(-time.Hour)
+	if err := saveReconnect(root, entry.Call, plan); err != nil {
+		t.Fatal(err)
+	}
+	if err := armReconnectOnConnect(root, entry, "altra", now); err != nil {
+		t.Fatal(err)
+	}
+	if again, _ := readReconnect(root, entry.Call); again.Password != "pw1" || again.Disabled {
+		t.Fatalf("un piano acceso non si tocca: %+v", again)
+	}
+}
+
+func TestManualConnectThatFailsLeavesAutomaticReconnectOff(t *testing.T) {
+	root := t.TempDir()
+	now := time.Now().UTC()
+	entry := partner{partnerDetails: partnerDetails{Call: "IZ0AWG-6", Host: "n.example.org", Port: 7300}, Provisioning: "Abilitato in Mojo"}
+	if err := armReconnectOnConnect(root, entry, "", now); err != nil {
+		t.Fatal(err)
+	}
+	// Passata la finestra, un collegamento qualunque non è più il risultato di quel clic.
+	late := now.Add(armWindow + time.Minute)
+	connected := presence{PartnerConnect: true, Channels: []presenceChannel{{Call: entry.Call, Kind: "node", State: "normal", Outbound: true}}}
+	reconnectPartners(root, map[string]partner{entry.Call: entry}, connected, late)
+	plan, _ := readReconnect(root, entry.Call)
+	if !plan.Disabled || !plan.ArmUntil.IsZero() {
+		t.Fatalf("scaduta la finestra il piano resta spento e senza scadenza: %+v", plan)
+	}
+}

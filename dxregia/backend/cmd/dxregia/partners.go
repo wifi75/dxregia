@@ -934,6 +934,11 @@ func registerPartners(ctx context.Context, mux *http.ServeMux, root string, auth
 				return
 			}
 		}
+		if r.URL.Query().Get("retry") != "true" {
+			if err := armReconnectOnConnect(root, entry, password, time.Now()); err != nil {
+				log.Printf("Prepare automatic reconnect for %s: %v", call, err)
+			}
+		}
 		switch currentConnection(root, call, snapshot) {
 		case "Attivo", "In coda", "Collegamento in corso":
 			w.WriteHeader(http.StatusAccepted)

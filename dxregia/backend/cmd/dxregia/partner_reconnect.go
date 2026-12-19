@@ -41,6 +41,35 @@ type reconnectPlan struct {
 	Disabled      bool `json:",omitempty"`
 	Probe         bool `json:",omitempty"`
 	Attempts      int  `json:",omitempty"`
+	// ArmUntil: dopo «Connetti ora» il piano resta spento, ma se entro questa scadenza il nodo risulta davvero collegato
+	// in uscita (lo abbiamo chiamato noi) si accende da solo e, se la sessione cade, il nodo viene richiamato.
+	ArmUntil time.Time `json:",omitempty"`
+}
+
+// armWindow è il tempo che «Connetti ora» ha per riuscire: oltre, un collegamento non è più il suo risultato.
+const armWindow = 30 * time.Minute
+
+// armReconnectOnConnect prepara l'accensione della chiamata automatica dopo una chiamata a mano. Un piano già acceso
+// non si tocca; altrimenti se ne scrive uno spento con la password usata, che si accende solo se la connessione riesce.
+func armReconnectOnConnect(root string, entry partner, password string, now time.Time) error {
+	plan, err := readReconnect(root, entry.Call)
+	if err == nil && !plan.Disabled && plan.Host == entry.Host && plan.Port == entry.Port {
+		return nil
+	}
+	armed := reconnectPlan{Host: entry.Host, Port: entry.Port, Password: password, Disabled: true, ArmUntil: now.Add(armWindow)}
+	if err == nil {
+		armed.LastAttempt, armed.AutoProvision = plan.LastAttempt, plan.AutoProvision
+	}
+	return saveReconnect(root, entry.Call, armed)
+}
+
+func connectedOutbound(snapshot presence, call string) bool {
+	for _, channel := range snapshot.Channels {
+		if channel.Kind == "node" && channel.Call == call && channel.State == "normal" && channel.Outbound {
+			return true
+		}
+	}
+	return false
 }
 
 func reconnectPath(root, call string) string {
@@ -105,6 +134,18 @@ func reconnectPartners(root string, partners map[string]partner, snapshot presen
 			continue
 		}
 		plan, err := readReconnect(root, call)
+		if err == nil && plan.Disabled && !plan.ArmUntil.IsZero() {
+			// «Connetti ora» è riuscito: da qui in poi, se il collegamento cade, il nodo si richiama da solo.
+			// Scaduta la finestra senza collegamento, il piano resta spento.
+			expired := !now.Before(plan.ArmUntil)
+			if expired || connectedOutbound(snapshot, call) {
+				plan.ArmUntil = time.Time{}
+				plan.Disabled = expired
+				if saveReconnect(root, call, plan) != nil {
+					continue
+				}
+			}
+		}
 		if err == nil && plan.Probe && plan.Disabled && plan.Attempts == 4 && entry.FirstConnectedAt == nil {
 			// Esauriti col vecchio limite di quattro tentativi in 42 minuti: il partner non era ancora pronto. Si riprende col nuovo calendario.
 			plan.Disabled = false
