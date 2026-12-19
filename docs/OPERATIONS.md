@@ -154,6 +154,15 @@ Nel portale pubblico (voce «Mappa», `/spots?view=map`) e nel pannello sysop (R
 
 Configurazione › Sistema › Posizione radioamatori: nominativo e password HamQTH, utente e password QRZ.com (account gratuiti), poi «Salva e verifica» sulla riga del servizio (ognuno si salva e si verifica da solo). Un LED per servizio: verde (accettato e locator trovato), arancio (accettato ma senza locator), rosso (rifiutato o non raggiungibile). Il nodo cerca, una volta ogni 30 giorni per nominativo (3 se non trovato), il locator di chi è in telnet e dei nodi partner collegati (per tutti si cerca l'indicativo di base, senza SSID né prefissi o suffissi: IU3ABC-2 e IU3ABC/P diventano IU3ABC), prima su HamQTH poi su QRZ; la mappa pubblica mostra solo il quadrato di 4 caratteri (circa 100 km). Con l'account gratuito QRZ.com di norma non dà il locator: HamQTH sì. Privacy: verso i due servizi escono solo i nominativi cercati; le password stanno in `local_data/dxregia-locator-lookup.json` (0600), la cache in `local_data/dxregia-locators.json`, e nessuno dei due file va in Git.
 
+## Assistenza automatica ai partner
+
+**Impostazioni › Email › Assistenza automatica ai partner.** Spenta di base. Accesa, una volta al giorno all'ora scelta (UTC) controlla i partner che il nostro nodo deve chiamare e che sono giù da almeno 6 ore, trova la causa e scrive al partner la soluzione nella sua lingua (campo lingua dell'anagrafica; l'email del partner è obbligatoria). Ogni invio finisce nello storico e una copia arriva al sysop. Quando il partner si ricollega parte l'email «risolto».
+
+- **Quando tace:** partner registrato da meno di 24 ore o mai collegato senza che sia passato un giorno, senza email, già avvisato per lo stesso problema negli ultimi 7 giorni (uno diverso dopo 1 giorno), o la nostra rete non risponde (prova su 1.1.1.1, 9.9.9.9, 8.8.8.8).
+- **Come decide:** prima una prova attiva (nome, indirizzo, porta, prompt di login); se i log del motore mostrano che il partner arriva fino a noi e sbaglia password o nominativo, vale il log (solo errori successivi all'ultimo collegamento, ultime 72 ore).
+- **Pagina pubblica `/supporto`:** stesse voci delle email, senza dati dei partner.
+- **Se un partner non riceve nulla:** guarda l'elenco nel pannello (ultimo controllo e causa per partner): «Il nodo risponde» senza altro vuol dire che la rete va bene e i log non mostrano errori di accesso.
+
 ## Lingua delle notifiche per il sysop
 
 Le email e i messaggi Telegram che ricevi tu (nuova richiesta, partner collegato, scollegato o ripristinato, riepilogo giornaliero, nuovo utente, prova della posta) escono nella lingua scelta in **Impostazioni email → Lingua delle notifiche**: italiano (predefinito), inglese, spagnolo, tedesco, francese o portoghese. Le email ai radioamatori e ai partner che scrivono restano nella loro lingua. Un testo non ancora tradotto esce in italiano.

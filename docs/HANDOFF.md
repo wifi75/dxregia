@@ -2,6 +2,8 @@
 
 ## Ripresa del lavoro
 
+- 0.38.0 (2026-12-19): assistenza automatica ai partner. Il robot (`processSupportRobot`, ciclo da 5 s in `partners.go`) fa il controllo una volta al giorno all'ora scelta; stato in `local_data/dxregia-support-robot.json` e `-state.json`. Diagnosi di rete in `partner_diagnosis.go`, lettura dei log del motore in `support_logs.go` (`local_data/debug/AAAA/GGG.dat`, righe «DXRegia session … incoming CALL IP fase»), testi in 6 lingue in `support_catalog.go` e `support_catalog_logs.go`. Un solo catalogo per email e pagina `/supporto`. Per aggiungere un problema: codice in `supportProblems`, testi in tutte le lingue (il test del catalogo li pretende), etichetta in `EmailSettings.svelte` e `adminTranslations.ts`.
+
 - Le schermate in `docs/screenshots/` mostrano `/spots` e `/admin` dalla build web locale su Edge. Per aggiornare le immagini dei README, usare un’istanza di prova con dati dimostrativi.
 - Repository condiviso: https://github.com/wifi75/dxregia, ramo main. Su un altro computer partire dal ramo main del repository e leggere TASK.md, questo file e AGENTS.md.
 - Punto raggiunto (2026-11-23, versione 0.15.4): pannello completo con i dieci punti del piano (TASK.md), motore DXSpider Mojo build 931 in `engine/`, collaudo GitHub verde su Linux (nativo e Docker, amd64 e arm64), server di produzione in aggiornamento dal pannello. Il motore sopravvive al riavvio del solo pannello e l'hook `local/Local.pm` si aggiorna da un marcatore (docs/DECISIONS.md).
