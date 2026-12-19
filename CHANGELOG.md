@@ -2,6 +2,11 @@
 
 All notable changes to DXRegia (the `dxregia/` folder) are recorded here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/). The upstream engine keeps its own history in `Changes`.
 
+## 0.38.7 - 2026-12-19
+
+- **Il modulo di registrazione controlla che l'email esista.** Oltre alla forma, il server verifica che il dominio abbia dei server di posta: un indirizzo scritto male (per esempio `gmial.com`) si ferma con un messaggio chiaro nelle sei lingue. Se il controllo non può rispondere per un guasto del DNS, la richiesta passa.
+- **Il robot di supporto sceglie la lingua anche quando sulla scheda è vuota:** dal prefisso del nominativo (I → italiano, EA/LU… → spagnolo, DL/OE → tedesco, F → francese, CT/PY → portoghese), altrimenti inglese. Per la Svizzera (HB) scrive sempre in inglese.
+
 ## 0.38.6 - 2026-12-19
 
 - **La prima email parte subito.** Un errore di password, di nominativo o di configurazione si segnala al primo controllo, anche a chi si è appena registrato (prima si aspettavano 24 ore). Solo i blocchi di rete di chi funzionava prima aspettano 6 ore, perché possono essere guasti passeggeri.

@@ -90,7 +90,8 @@
         }),
       })
       if (!result.ok) {
-        problem = result.status === 404 ? t('errUnavailable') : (await result.text()).trim()
+        const text = (await result.text()).trim()
+        problem = result.status === 404 ? t('errUnavailable') : text === 'email-domain' ? t('errEmailDomain') : text
         return
       }
       reply = await result.json().catch(() => undefined)
