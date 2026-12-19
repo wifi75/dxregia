@@ -747,6 +747,8 @@
                     <button class="unlock-node" type="button" disabled={enabling || busy} onclick={() => enable(true, false, true)}>Sblocca questo nodo</button>
                   {/if}
                   <span class="hint">DXSpider ha un blocco locale per questo indicativo. Può essere stato impostato dal sysop o applicato quando DXSpider ha scoperto il nodo in rete.</span>
+                {:else if selected.Connection !== 'Attivo' && (!selected.Host || selected.Host === 'non-indicato.invalid')}
+                  <span class="hint">Questo partner non ha indicato un indirizzo: non puoi chiamarlo, deve collegarsi lui al tuo nodo.</span>
                 {:else if selected.Connection !== 'Attivo' && outgoingReady}
                   <button disabled={enabling || busy || inboundTestWaiting || selected.Connection === "In coda" || selected.Connection === "Collegamento in corso"}>Connetti ora</button>
                 {:else if selected.Connection !== 'Attivo'}

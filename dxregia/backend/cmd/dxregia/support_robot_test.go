@@ -5,6 +5,8 @@ import (
 	"net"
 	"net/http"
 	"net/http/httptest"
+	"os"
+	"path/filepath"
 	"strings"
 	"syscall"
 	"testing"
@@ -66,7 +68,7 @@ func TestSupportRobotDiagnosesOnlyPartnersNobodyIsLookingAfter(t *testing.T) {
 	}
 	now := time.Date(2026, 12, 19, 9, 5, 0, 0, time.UTC)
 
-	if !runSupportRobot(context.Background(), root, probeWith(hosts, refused), partners, snapshot, now) {
+	if !runSupportRobot(context.Background(), root, probeWith(hosts, refused), partners, snapshot, now, nil) {
 		t.Fatal("il giro doveva riuscire")
 	}
 	state := readSupportRobotState(root)
@@ -83,13 +85,13 @@ func TestSupportRobotWaitsWhenOurOwnNetworkIsDown(t *testing.T) {
 	partners := map[string]partner{"IZ0AWG-6": {partnerDetails: partnerDetails{Call: "IZ0AWG-6", Host: "ok.example.org", Port: 7300}, Provisioning: "Abilitato in Mojo"}}
 	down := func(string) (net.Conn, error) { return nil, &net.OpError{Op: "dial", Err: timeoutError{}} }
 	probe := probeWith(map[string][]string{"ok.example.org": {"93.184.216.34"}}, down)
-	if runSupportRobot(context.Background(), root, probe, partners, presence{PartnerConnect: true}, time.Now()) {
+	if runSupportRobot(context.Background(), root, probe, partners, presence{PartnerConnect: true}, time.Now(), nil) {
 		t.Fatal("senza rete nostra il giro non si dà per fatto")
 	}
 	if state := readSupportRobotState(root); state.LastRun != "" {
 		t.Fatalf("niente stato salvato: %+v", state)
 	}
-	if runSupportRobot(context.Background(), root, probe, partners, presence{}, time.Now()) {
+	if runSupportRobot(context.Background(), root, probe, partners, presence{}, time.Now(), nil) {
 		t.Fatal("senza lo stato del motore non si controlla niente")
 	}
 }
@@ -130,5 +132,165 @@ func TestSupportRobotSettingsAreOptionalAndValidated(t *testing.T) {
 	}
 	if got := call(http.MethodGet, "", true); got.Code != http.StatusOK || !strings.Contains(got.Body.String(), `"Hour":18`) {
 		t.Fatalf("lettura: %d %s", got.Code, got.Body.String())
+	}
+}
+
+// supportScenario prepara un nodo con la sua configurazione e un partner caduto da dieci ore, che il nodo deve chiamare.
+func supportScenario(t *testing.T, now time.Time) (root string, partners map[string]partner, probe diagnosisProbe) {
+	t.Helper()
+	root = t.TempDir()
+	if err := os.MkdirAll(filepath.Join(root, "local"), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	config := `{"node":"IU3WJQ-7","sysop":"IU3WJQ","locator":"JN55","port":7373,"advertisedHost":"dxregia.example.org","email":"sysop@example.org"}`
+	if err := os.WriteFile(filepath.Join(root, "local", "dxregia-node.json"), []byte(config), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	first := now.Add(-3 * 24 * time.Hour)
+	partners = map[string]partner{"IZ0AWG-6": {
+		partnerDetails: partnerDetails{Call: "IZ0AWG-6", Host: "cf.example.org", Port: 7300, Email: "iz0awg@example.org", Lang: "de", Contact: "Mario"},
+		Provisioning:   "Abilitato in Mojo", RegisteredAt: now.Add(-5 * 24 * time.Hour), FirstConnectedAt: &first,
+	}}
+	appendHealthEvents(root, healthEvent{Call: "IZ0AWG-6", At: now.Add(-20 * time.Hour).Unix(), Kind: 1, Out: true}, healthEvent{Call: "IZ0AWG-6", At: now.Add(-10 * time.Hour).Unix(), Kind: 0})
+	dial := func(address string) (net.Conn, error) {
+		if strings.HasPrefix(address, "1.1.1.1:") {
+			client, server := net.Pipe()
+			server.Close()
+			return client, nil
+		}
+		return nil, &net.OpError{Op: "dial", Err: syscall.ECONNREFUSED}
+	}
+	return root, partners, probeWith(map[string][]string{"cf.example.org": {"104.21.76.102"}}, dial)
+}
+
+func TestSupportRobotMailsThePartnerOnceAndDoesNotRepeat(t *testing.T) {
+	now := time.Date(2026, 12, 19, 9, 5, 0, 0, time.UTC)
+	root, partners, probe := supportScenario(t, now)
+	type mail struct{ call, kind, to, subject, text string }
+	var sent []mail
+	send := func(call, kind, to string, c mailContent) error {
+		sent = append(sent, mail{call, kind, to, c.Subject, c.Text})
+		return nil
+	}
+	snapshot := presence{PartnerConnect: true}
+	run := func(at time.Time) { runSupportRobot(context.Background(), root, probe, partners, snapshot, at, send) }
+
+	run(now)
+	if len(sent) != 1 || sent[0].to != "iz0awg@example.org" || sent[0].kind != "support" {
+		t.Fatalf("doveva partire una email al partner: %+v", sent)
+	}
+	if !strings.Contains(sent[0].subject, "Proxy") || !strings.Contains(sent[0].text, "Mario") || !strings.Contains(sent[0].text, "Hallo") {
+		t.Fatalf("email non nella lingua del partner o senza il suo nome: %q", sent[0].subject)
+	}
+	run(now.Add(24 * time.Hour))
+	run(now.Add(6 * 24 * time.Hour))
+	if len(sent) != 1 {
+		t.Fatalf("lo stesso problema non si ripete prima di sette giorni: %d email", len(sent))
+	}
+	run(now.Add(8 * 24 * time.Hour))
+	if len(sent) != 2 {
+		t.Fatalf("dopo otto giorni, se è ancora così, si ricorda: %d email", len(sent))
+	}
+}
+
+func TestSupportRobotStaysQuietWhenNothingCanBeSaid(t *testing.T) {
+	now := time.Date(2026, 12, 19, 9, 5, 0, 0, time.UTC)
+	count := func(mutate func(root string, partners map[string]partner)) int {
+		root, partners, probe := supportScenario(t, now)
+		mutate(root, partners)
+		n := 0
+		runSupportRobot(context.Background(), root, probe, partners, presence{PartnerConnect: true}, now, func(string, string, string, mailContent) error { n++; return nil })
+		return n
+	}
+	for name, mutate := range map[string]func(string, map[string]partner){
+		"senza indirizzo email": func(_ string, p map[string]partner) {
+			e := p["IZ0AWG-6"]
+			e.Email = ""
+			p["IZ0AWG-6"] = e
+		},
+		"caduto da poco": func(root string, _ map[string]partner) {
+			appendHealthEvents(root, healthEvent{Call: "IZ0AWG-6", At: now.Add(-time.Hour).Unix(), Kind: 1}, healthEvent{Call: "IZ0AWG-6", At: now.Add(-30 * time.Minute).Unix(), Kind: 0})
+		},
+		"registrato da poche ore e mai collegato": func(_ string, p map[string]partner) {
+			e := p["IZ0AWG-6"]
+			e.FirstConnectedAt, e.RegisteredAt = nil, now.Add(-3*time.Hour)
+			p["IZ0AWG-6"] = e
+		},
+		"bloccato dal sysop": func(_ string, p map[string]partner) {
+			e := p["IZ0AWG-6"]
+			e.Blocked = true
+			p["IZ0AWG-6"] = e
+		},
+		"configurazione del nodo mancante": func(root string, _ map[string]partner) { os.Remove(filepath.Join(root, "local", "dxregia-node.json")) },
+	} {
+		if n := count(mutate); n != 0 {
+			t.Errorf("%s: sono partite %d email", name, n)
+		}
+	}
+	if n := count(func(string, map[string]partner) {}); n != 1 {
+		t.Fatalf("caso base: %d email", n)
+	}
+}
+
+func TestSupportRobotSaysResolvedWhenThePartnerIsBack(t *testing.T) {
+	now := time.Date(2026, 12, 19, 9, 5, 0, 0, time.UTC)
+	root, partners, probe := supportScenario(t, now)
+	var kinds []string
+	send := func(call, kind, to string, c mailContent) error {
+		kinds = append(kinds, kind)
+		if kind == "support-resolved" && (!strings.Contains(c.Subject, "wieder verbunden") || to != "iz0awg@example.org") {
+			t.Errorf("email di risoluzione sbagliata: %q a %s", c.Subject, to)
+		}
+		return nil
+	}
+	runSupportRobot(context.Background(), root, probe, partners, presence{PartnerConnect: true}, now, send)
+	back := presence{PartnerConnect: true, Channels: []presenceChannel{{Call: "IZ0AWG-6", Kind: "node", State: "normal", Outbound: true}}}
+	closeSupportCases(root, partners, presence{PartnerConnect: true}, now.Add(time.Minute), send) // ancora giù: niente
+	closeSupportCases(root, partners, back, now.Add(2*time.Hour), send)
+	closeSupportCases(root, partners, back, now.Add(3*time.Hour), send) // una volta sola
+	if strings.Join(kinds, ",") != "support,support-resolved" {
+		t.Fatalf("email inviate: %v", kinds)
+	}
+}
+
+func TestConnectNowRefusesAPartnerWithoutAnAddress(t *testing.T) {
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	root := t.TempDir()
+	if err := os.Mkdir(filepath.Join(root, "local_data"), 0700); err != nil {
+		t.Fatal(err)
+	}
+	partners := map[string]partner{
+		"R1BLH-2": {partnerDetails: partnerDetails{Call: "R1BLH-2", Host: noPartnerHost, Port: 7300}, Provisioning: "Pronto in uscita"},
+		"N2KI":    {partnerDetails: partnerDetails{Call: "N2KI", Host: "dxc.example.org", Port: 7300}, Provisioning: "Pronto in uscita"},
+	}
+	if err := savePartners(filepath.Join(root, ".dxregia-partners.json"), partners); err != nil {
+		t.Fatal(err)
+	}
+	snapshot := presence{At: time.Now().Unix(), PartnerConnect: true, OutgoingReady: map[string]bool{"R1BLH-2": true, "N2KI": true}}
+	if err := writePrivateJSON(filepath.Join(root, "local_data", "dxregia-presence.json"), snapshot); err != nil {
+		t.Fatal(err)
+	}
+	auth := &sysopAuth{session: sessionHash("test"), expires: time.Now().Add(time.Hour), factorOK: true}
+	mux := http.NewServeMux()
+	if err := registerPartners(ctx, mux, root, auth); err != nil {
+		t.Fatal(err)
+	}
+	connect := func(call string) int {
+		req := httptest.NewRequest(http.MethodPost, "/api/partners/"+call+"/connect", strings.NewReader(`""`))
+		req.Header.Set("Content-Type", "application/json")
+		req.AddCookie(&http.Cookie{Name: sysopCookie, Value: "test"})
+		rec := httptest.NewRecorder()
+		mux.ServeHTTP(rec, req)
+		return rec.Code
+	}
+	if code := connect("R1BLH-2"); code != http.StatusConflict {
+		t.Fatalf("senza indirizzo non si chiama: %d", code)
+	}
+	if _, err := os.Stat(filepath.Join(root, "local_data", "dxregia-partners", "R1BLH-2.connect")); err == nil {
+		t.Fatal("è stata accodata una chiamata a un indirizzo che non esiste")
+	}
+	if code := connect("N2KI"); code != http.StatusAccepted {
+		t.Fatalf("un partner con indirizzo si chiama: %d", code)
 	}
 }

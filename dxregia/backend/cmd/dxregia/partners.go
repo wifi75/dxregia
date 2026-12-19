@@ -920,6 +920,10 @@ func registerPartners(ctx context.Context, mux *http.ServeMux, root string, auth
 			http.Error(w, "Nodo bloccato in DXSpider.", http.StatusConflict)
 			return
 		}
+		if entry.Host == noPartnerHost || strings.TrimSpace(entry.Host) == "" {
+			http.Error(w, "Il partner non ha indicato un indirizzo: non si può chiamare, deve collegarsi lui.", http.StatusConflict)
+			return
+		}
 		if inboundTestUntil(root, call).After(time.Now()) {
 			http.Error(w, "Il collegamento in uscita è sospeso durante la prova in ingresso.", http.StatusConflict)
 			return
