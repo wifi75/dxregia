@@ -380,3 +380,18 @@ func TestOurNetworkWorksWhenOnlyPort53IsOpen(t *testing.T) {
 		t.Fatal("con tutto chiuso la rete non funziona")
 	}
 }
+
+// Un riavvio del servizio azzera «da quando è giù»: il robot deve contare dall'ultima volta che il partner era collegato.
+func TestSupportHealthCountsFromLastConnectionNotFromRestart(t *testing.T) {
+	now := time.Date(2026, 12, 19, 12, 0, 0, 0, time.UTC)
+	events := []healthEvent{
+		{Call: "N2KI", At: now.Add(-60 * time.Hour).Unix(), Kind: healthUp},
+		{Call: "N2KI", At: now.Add(-59 * time.Hour).Unix(), Kind: healthDown},
+		{At: now.Add(-1 * time.Minute).Unix(), Kind: healthResumed},
+		{Call: "N2KI", At: now.Add(-30 * time.Second).Unix(), Kind: healthDown},
+	}
+	health := supportHealth(partner{}, events, "N2KI", now)
+	if now.Unix()-health.Since < int64(supportMinDown/time.Second) {
+		t.Fatalf("giù da 60 ore, contato da %d secondi", now.Unix()-health.Since)
+	}
+}

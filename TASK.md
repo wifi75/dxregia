@@ -3,6 +3,7 @@
 [Proposte numerate per le prossime versioni](docs/PROPOSTE.md)
 
 ## Prossimo passo
+- 0.38.5: il giro di 0.38.4 partì ma non scrisse a nessuno perché «giù da» ripartiva a ogni riavvio del servizio; ora conta dall'ultimo collegamento (`supportHealth`). Da verificare le email reali a IZ0AWG-6 (it) e R1BLH-2 (en).
 - 0.38.4: il primo giro reale (11:00 UTC) NON è partito: il controllo «abbiamo internet?» usava solo la 443 verso 1.1.1.1/9.9.9.9/8.8.8.8, bloccata dal firewall del server; ora prova anche 53 e 80. Dopo l'aggiornamento verificare che il giro parta (file dxregia-support-robot-state.json) e quali email manda.
 - 0.38.3: controlli multipli del robot di supporto (`supportRobotSettings.Hours`, `supportRobotState.Done`). Test Go ok, build ok; pagina non vista a schermo. Primo giro reale impostato dal sysop alle 11:00 UTC del 2026-12-19: da verificare cosa ha controllato e a chi ha scritto. Idea concordata: ogni tanto analizzare i log insieme per scoprire nuovi problemi da aggiungere al catalogo (e relative email).
 - 0.38.2: pagina del robot di supporto separata (Rete › Assistenza automatica, `SupportRobot.svelte`), tolta dalla pagina Server di posta. go test e build ok; **mai vista a schermo**: controllare dove compare la voce nel menu Rete e che le traduzioni delle voci «Assistenza» e «Assistenza automatica» si vedano.

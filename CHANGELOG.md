@@ -2,6 +2,10 @@
 
 All notable changes to DXRegia (the `dxregia/` folder) are recorded here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/). The upstream engine keeps its own history in `Changes`.
 
+## 0.38.5 - 2026-12-19
+
+- **Il robot di supporto scrive anche dopo un riavvio.** Per decidere se un partner è giù da almeno 6 ore contava dall'ultimo riavvio del servizio, che azzera il contatore: dopo ogni aggiornamento nessun partner risultava giù da abbastanza e il robot non mandava email. Ora conta dall'ultima volta che il partner era collegato (o dalla registrazione, se non si è mai collegato).
+
 ## 0.38.4 - 2026-12-19
 
 - **Il robot di supporto non si ferma più quando il firewall blocca i controlli di rete.** Prima di scrivere ai partner il robot verifica che il nostro server abbia internet; lo faceva solo con la porta 443 verso tre DNS pubblici, che alcuni server (il nostro compreso) bloccano. Il robot si credeva senza rete, non faceva il giro e non mandava email. Ora basta una prova riuscita tra più porte (443, 53, 80).
