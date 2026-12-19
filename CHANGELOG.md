@@ -2,6 +2,10 @@
 
 All notable changes to DXRegia (the `dxregia/` folder) are recorded here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/). The upstream engine keeps its own history in `Changes`.
 
+## 0.38.8 - 2026-12-19
+
+- **Un solo richiamo, poi il robot smette.** Per lo stesso problema il robot manda l'email e, dopo 2 giorni se persiste, un solo richiamo. Poi non scrive più a quel partner per quel problema, nemmeno dopo settimane, e manda **una nota al sysop** («ho scritto due volte, decidi tu: contattalo o toglilo dai partner»). Se la causa cambia, il conteggio riparte. Prima i richiami continuavano ogni 2 giorni senza limite.
+
 ## 0.38.7 - 2026-12-19
 
 - **Il modulo di registrazione controlla che l'email esista.** Oltre alla forma, il server verifica che il dominio abbia dei server di posta: un indirizzo scritto male (per esempio `gmial.com`) si ferma con un messaggio chiaro nelle sei lingue. Se il controllo non può rispondere per un guasto del DNS, la richiesta passa.
