@@ -156,7 +156,7 @@ Configurazione › Sistema › Posizione radioamatori: nominativo e password Ham
 
 ## Assistenza automatica ai partner
 
-**Impostazioni › Email › Assistenza automatica ai partner.** Accesa di base (si spegne dallo stesso punto). Una volta al giorno all'ora scelta (UTC) controlla i partner che il nostro nodo deve chiamare e che sono giù da almeno 6 ore, trova la causa e scrive al partner la soluzione nella sua lingua (campo lingua dell'anagrafica; l'email del partner è obbligatoria). Ogni invio finisce nello storico e una copia arriva al sysop. Quando il partner si ricollega parte l'email «risolto».
+**Rete › Assistenza › Assistenza automatica** (nel pannello sysop). Accesa di base (si spegne dallo stesso punto). Una volta al giorno all'ora scelta (UTC) controlla i partner che il nostro nodo deve chiamare e che sono giù da almeno 6 ore, trova la causa e scrive al partner la soluzione nella sua lingua (campo lingua dell'anagrafica; l'email del partner è obbligatoria). Ogni invio finisce nello storico e una copia arriva al sysop. Quando il partner si ricollega parte l'email «risolto».
 
 - **Quando tace:** partner registrato da meno di 24 ore o mai collegato senza che sia passato un giorno, senza email, già avvisato per lo stesso problema negli ultimi 7 giorni (uno diverso dopo 1 giorno), o la nostra rete non risponde (prova su 1.1.1.1, 9.9.9.9, 8.8.8.8).
 - **Come decide:** prima una prova attiva (nome, indirizzo, porta, prompt di login); se i log del motore mostrano che il partner arriva fino a noi e sbaglia password o nominativo, vale il log (solo errori successivi all'ultimo collegamento, ultime 72 ore).

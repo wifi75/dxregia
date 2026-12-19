@@ -3,6 +3,7 @@
 [Proposte numerate per le prossime versioni](docs/PROPOSTE.md)
 
 ## Prossimo passo
+- 0.38.2: pagina del robot di supporto separata (Rete › Assistenza automatica, `SupportRobot.svelte`), tolta dalla pagina Server di posta. go test e build ok; **mai vista a schermo**: controllare dove compare la voce nel menu Rete e che le traduzioni delle voci «Assistenza» e «Assistenza automatica» si vedano.
 - 0.38.1: il robot di supporto è acceso di base (si spegne dal pannello); tolta la pagina pubblica `/supporto`; dopo l'aggiornamento dal pannello la pagina si ricarica da sola (`Updates.svelte`, non provato su un aggiornamento vero). Il primo giro del robot scrive ai partner veri: controllare nello storico email chi ha ricevuto cosa.
 - 0.38.0: assistenza automatica ai partner (`support_robot.go`, `support_catalog*.go`, `support_logs.go`, `partner_diagnosis.go`), pagina `/supporto`, richiamo automatico dopo «Connetti ora» riuscito. go vet e go test ok, build web ok; **mai vista in un browser** e nessuna email vera inviata. Da fare dopo l'aggiornamento: accendere il robot da Impostazioni › Email e controllare nel «Registro» la prima esecuzione (attesi IZ0AWG-6 «proxy Cloudflare», R1BLH-2 «password rifiutata»). Il link a `/supporto` non è nelle email (l'indirizzo del portale non è noto al robot).
 - 0.37.73: mappa pubblica senza riletture del file dei locator a ogni nodo, nodi partner in testa alla coda di ricerca, testo del pannello corretto, due test Go nuovi. go vet e go test ok, build web ok; non visto dal vivo con HamQTH/QRZ veri.
