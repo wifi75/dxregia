@@ -2,6 +2,12 @@
 
 All notable changes to DXRegia (the `dxregia/` folder) are recorded here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/). The upstream engine keeps its own history in `Changes`.
 
+## 0.38.1 - 2026-12-19
+
+- **L'assistenza automatica ai partner è un robot: parte da sola.** Dopo l'aggiornamento è già attiva (controllo ogni giorno alle 9:00 UTC) e non serve accenderla; chi non la vuole la spegne da Impostazioni › Email, dove sceglie anche l'ora. Il primo giro scrive ai partner scollegati per colpa della loro configurazione (password, nominativo, porta, DNS, proxy Cloudflare), leggendo i log e con prove dal nostro nodo; non scrive se il problema non è loro.
+- **Tolta la pagina pubblica `/supporto`** (e la voce di menu) introdotta nella 0.38.0: la funzione resta solo nel pannello. Le email restano.
+- **Dopo un aggiornamento dal pannello la pagina si ricarica da sola** quando l'aggiornamento è finito, senza Ctrl+F5.
+
 ## 0.38.0 - 2026-12-19
 
 - **Assistenza automatica ai partner (facoltativa).** In **Impostazioni › Email › Assistenza automatica ai partner** si accende un controllo giornaliero a un'ora scelta (UTC; spento di base). Per ogni partner che il nostro nodo deve chiamare e che è giù da almeno 6 ore, il robot cerca la causa e gli scrive la soluzione nella sua lingua (italiano, inglese, spagnolo, tedesco, francese, portoghese). Una copia dell'email arriva a te e finisce nello storico.
