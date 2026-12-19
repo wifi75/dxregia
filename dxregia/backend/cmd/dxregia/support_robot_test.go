@@ -136,6 +136,8 @@ func TestSupportRobotSettingsAreOptionalAndValidated(t *testing.T) {
 }
 
 // supportScenario prepara un nodo con la sua configurazione e un partner caduto da dieci ore, che il nodo deve chiamare.
+func supportNow() time.Time { return time.Date(2026, 12, 19, 9, 5, 0, 0, time.UTC) }
+
 func supportScenario(t *testing.T, now time.Time) (root string, partners map[string]partner, probe diagnosisProbe) {
 	t.Helper()
 	root = t.TempDir()

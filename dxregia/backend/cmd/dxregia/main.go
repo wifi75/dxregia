@@ -150,6 +150,7 @@ func main() {
 	registerPartnerMailHistory(mux, *setupRoot, auth)
 	registerEmailPreferences(mux, *setupRoot, auth)
 	registerSupportRobot(mux, *setupRoot, auth)
+	registerSupportGuide(mux, *setupRoot)
 	registerTelegram(service, mux, *setupRoot, auth)
 	registerEffects(mux, *setupRoot, auth)
 	registerUsers(mux, *setupRoot, auth)
@@ -221,6 +222,11 @@ func main() {
 		_, _ = w.Write(publicIndex(page, *setupRoot))
 	})
 	mux.HandleFunc("GET /telegram", func(w http.ResponseWriter, r *http.Request) {
+		traffic.view(r)
+		w.Header().Set("Cache-Control", "no-cache")
+		http.ServeFile(w, r, filepath.Join(*web, "index.html"))
+	})
+	mux.HandleFunc("GET /supporto", func(w http.ResponseWriter, r *http.Request) {
 		traffic.view(r)
 		w.Header().Set("Cache-Control", "no-cache")
 		http.ServeFile(w, r, filepath.Join(*web, "index.html"))
