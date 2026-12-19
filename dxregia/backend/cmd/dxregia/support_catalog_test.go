@@ -1,8 +1,12 @@
 package main
 
 import (
+	"encoding/json"
+	"net/http"
+	"net/http/httptest"
 	"strings"
 	"testing"
+	"time"
 )
 
 func TestSupportCatalogIsCompleteInEveryLanguage(t *testing.T) {
@@ -73,6 +77,36 @@ func TestSupportCatalogStepsWorkOnTheWebPageToo(t *testing.T) {
 						t.Errorf("%s/%s: il passo rimanda all'email: %q", lang, code, step)
 					}
 				}
+			}
+		}
+	}
+}
+
+func TestSupportCatalogViewIsForTheSysopOnlyAndComplete(t *testing.T) {
+	auth := &sysopAuth{session: sessionHash("token"), expires: time.Now().Add(time.Hour), factorOK: true}
+	mux := http.NewServeMux()
+	registerSupportRobot(mux, t.TempDir(), auth)
+	get := func(path string, allowed bool) *httptest.ResponseRecorder {
+		r := httptest.NewRequest("GET", path, nil)
+		if allowed {
+			r.AddCookie(&http.Cookie{Name: sysopCookie, Value: "token"})
+		}
+		w := httptest.NewRecorder()
+		mux.ServeHTTP(w, r)
+		return w
+	}
+	if w := get("/api/support-robot/catalog?lang=it", false); w.Code != http.StatusUnauthorized {
+		t.Fatalf("senza accesso sysop: %d", w.Code)
+	}
+	for _, lang := range mailLanguages {
+		w := get("/api/support-robot/catalog?lang="+lang, true)
+		var view supportCatalogView
+		if w.Code != http.StatusOK || json.Unmarshal(w.Body.Bytes(), &view) != nil || view.Lang != lang || len(view.Problems) != len(supportProblems) || len(view.Languages) != len(mailLanguages) {
+			t.Fatalf("%s: %d %s", lang, w.Code, w.Body.String())
+		}
+		for _, p := range view.Problems {
+			if p.Subject == "" || p.Intro == "" || len(p.Steps) != 3 {
+				t.Errorf("%s/%s: voce incompleta %+v", lang, p.Code, p)
 			}
 		}
 	}
