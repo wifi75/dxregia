@@ -3,6 +3,7 @@
 [Proposte numerate per le prossime versioni](docs/PROPOSTE.md)
 
 ## Prossimo passo
+- 0.38.0: assistenza automatica ai partner (`support_robot.go`, `support_catalog*.go`, `support_logs.go`, `partner_diagnosis.go`), pagina `/supporto`, richiamo automatico dopo «Connetti ora» riuscito. go vet e go test ok, build web ok; **mai vista in un browser** e nessuna email vera inviata. Da fare dopo l'aggiornamento: accendere il robot da Impostazioni › Email e controllare nel «Registro» la prima esecuzione (attesi IZ0AWG-6 «proxy Cloudflare», R1BLH-2 «password rifiutata»). Il link a `/supporto` non è nelle email (l'indirizzo del portale non è noto al robot).
 - 0.37.73: mappa pubblica senza riletture del file dei locator a ogni nodo, nodi partner in testa alla coda di ricerca, testo del pannello corretto, due test Go nuovi. go vet e go test ok, build web ok; non visto dal vivo con HamQTH/QRZ veri.
 - 0.37.72: mappa della rete, nodi partner al loro locator tramite la ricerca QRZ/HamQTH. Test Go ok, svelte-check 12/19; non visto sulla mappa reale.
 - 0.37.71: «Cosa fare ora» mostra i tentativi automatici; riprendono i Probe esauriti a 4. Test Go ok, svelte-check 12/19.

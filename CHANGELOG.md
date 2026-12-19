@@ -2,6 +2,15 @@
 
 All notable changes to DXRegia (the `dxregia/` folder) are recorded here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/). The upstream engine keeps its own history in `Changes`.
 
+## 0.38.0 - 2026-12-19
+
+- **Assistenza automatica ai partner (facoltativa).** In **Impostazioni › Email › Assistenza automatica ai partner** si accende un controllo giornaliero a un'ora scelta (UTC; spento di base). Per ogni partner che il nostro nodo deve chiamare e che è giù da almeno 6 ore, il robot cerca la causa e gli scrive la soluzione nella sua lingua (italiano, inglese, spagnolo, tedesco, francese, portoghese). Una copia dell'email arriva a te e finisce nello storico.
+- **Cause riconosciute (10).** Con prove attive dal nostro nodo: nessun host indicato, nome che non si risolve, indirizzo privato, proxy Cloudflare che non inoltra il telnet, porta chiusa, nessuna risposta, porta che non risponde come un DX Cluster. Dai log del motore (ultime 72 ore, solo se il partner non si è più collegato dopo l'errore): password rifiutata, password non inviata, nominativo diverso da quello registrato (almeno 3 tentativi). Le righe «Connected» del motore non contano: non provano un collegamento vero.
+- **Non insiste.** Lo stesso problema una volta ogni 7 giorni, uno diverso dopo 1 giorno; niente ai partner appena registrati (24 ore), senza email, o se la nostra rete non risponde. Quando il partner torna collegato parte l'email «risolto».
+- **Pagina pubblica `/supporto`** nelle sei lingue, dallo stesso catalogo delle email (`GET /api/support-guide?lang=xx`): nessun dato dei partner, solo segnaposto.
+- **«Connetti ora» e richiamo automatico.** Se il collegamento a mano riesce davvero, si attiva da solo «Riprova da solo se il collegamento cade» (finestra di 30 minuti; se non riesce resta com'è). Per un partner senza host il pulsante non c'è più e il server lo rifiuta (deve chiamarci lui).
+- Il pannello mostra la causa trovata per ogni partner e «Ultimo controllo» è tradotto.
+
 ## 0.37.73 - 2026-12-18
 
 - **Mappa pubblica più leggera.** Per ogni nodo sulla mappa il server rileggeva dal disco il file con le impostazioni della ricerca dei locator (quello con le password HamQTH e QRZ), mentre un visitatore interroga la mappa ogni 3 secondi. Ora il file si legge una volta per richiesta.
