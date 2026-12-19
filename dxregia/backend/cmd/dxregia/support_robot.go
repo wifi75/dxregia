@@ -3,24 +3,60 @@ package main
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"io"
 	"log"
 	"net/http"
 	"os"
 	"path/filepath"
+	"slices"
+	"sort"
 	"sync"
 	"time"
 )
 
-// Robot di supporto ai partner: una volta al giorno, all'ora scelta dal sysop, controlla i partner scollegati che noi
-// dovremmo chiamare e ne diagnostica la causa (partner_diagnosis.go). È facoltativo e spento di base, perché scrive a persone esterne.
+// Robot di supporto ai partner: ogni giorno, agli orari scelti dal sysop (da 1 a 8), controlla i partner scollegati che noi
+// dovremmo chiamare e ne diagnostica la causa (partner_diagnosis.go). È acceso di base e il sysop lo spegne dal pannello: scrive a persone esterne, ma con le regole di supportMailDue (mai due volte lo stesso problema in una settimana).
+
+// supportMaxChecks è il numero massimo di controlli al giorno: oltre non serve (le email restano limitate dalle regole di supportMailDue).
+const supportMaxChecks = 8
 
 type supportRobotSettings struct {
 	Enabled bool
-	Hour    int // ora UTC, 0-23 (come backup e riepilogo giornaliero)
+	Hours   []int // orari UTC dei controlli giornalieri, 0-23, ordinati e senza doppioni (come backup e riepilogo giornaliero)
+	Hour    *int  `json:",omitempty"` // vecchio formato con un solo orario: si legge e si converte in Hours, non si scrive più
 }
 
-func (s supportRobotSettings) valid() bool { return s.Hour >= 0 && s.Hour <= 23 }
+// normalized converte il vecchio campo Hour, toglie i doppioni e ordina gli orari.
+func (s supportRobotSettings) normalized() supportRobotSettings {
+	if len(s.Hours) == 0 && s.Hour != nil {
+		s.Hours = []int{*s.Hour}
+	}
+	s.Hour = nil
+	seen := map[int]bool{}
+	hours := make([]int, 0, len(s.Hours))
+	for _, hour := range s.Hours {
+		if !seen[hour] {
+			seen[hour] = true
+			hours = append(hours, hour)
+		}
+	}
+	sort.Ints(hours)
+	s.Hours = hours
+	return s
+}
+
+func (s supportRobotSettings) valid() bool {
+	if len(s.Hours) < 1 || len(s.Hours) > supportMaxChecks {
+		return false
+	}
+	for _, hour := range s.Hours {
+		if hour < 0 || hour > 23 {
+			return false
+		}
+	}
+	return true
+}
 
 type supportFinding struct {
 	Code   string
@@ -36,9 +72,12 @@ type supportSent struct {
 }
 
 type supportRobotState struct {
-	LastRun  string // data UTC dell'ultimo giro completato
-	Findings map[string]supportFinding
-	Sent     map[string]supportSent `json:",omitempty"`
+	LastRun   string // data UTC dell'ultimo giro completato
+	LastRunAt string `json:",omitempty"` // data e ora UTC dell'ultimo giro, per il pannello
+	Day       string `json:",omitempty"` // giorno UTC a cui si riferisce Done
+	Done      []int  `json:",omitempty"` // orari di oggi già serviti da un giro
+	Findings  map[string]supportFinding
+	Sent      map[string]supportSent `json:",omitempty"`
 }
 
 const (
@@ -95,12 +134,15 @@ func supportRobotStatePath(root string) string {
 }
 
 func readSupportRobotSettings(root string) supportRobotSettings {
-	settings := supportRobotSettings{Enabled: true, Hour: 9} // acceso di base: il sysop lo spegne dal pannello. // le 9:00 UTC sono le 10:00 in Italia d'inverno
+	settings := supportRobotSettings{Enabled: true, Hours: []int{9}} // acceso di base: il sysop lo spegne dal pannello. Le 9:00 UTC sono le 10:00 in Italia d'inverno
 	if data, err := os.ReadFile(supportRobotSettingsPath(root)); err == nil {
-		_ = json.Unmarshal(data, &settings)
+		var saved supportRobotSettings
+		if json.Unmarshal(data, &saved) == nil {
+			settings = saved.normalized()
+		}
 	}
 	if !settings.valid() {
-		settings.Hour = 9
+		settings.Hours = []int{9}
 	}
 	return settings
 }
@@ -113,11 +155,29 @@ func readSupportRobotState(root string) supportRobotState {
 	return state
 }
 
-// due: il robot è acceso, l'ora scelta è passata e oggi (UTC) non ha ancora fatto il giro. Se il nodo era spento all'ora
-// scelta, il giro si fa appena riparte, una volta sola.
+// servedToday dice se l'orario hour di oggi ha già avuto il suo giro. Lo stato scritto dalle versioni con un solo orario (senza Day)
+// vale per tutti gli orari già passati quel giorno.
+func (state supportRobotState) servedToday(today string, hour int) bool {
+	if state.Day == "" {
+		return state.LastRun == today
+	}
+	return state.Day == today && slices.Contains(state.Done, hour)
+}
+
+// due: il robot è acceso e c'è un orario scelto già passato che oggi (UTC) non ha ancora avuto il suo giro. Se il nodo era spento
+// a quell'ora, il giro si fa appena riparte, una volta sola per tutti gli orari passati nel frattempo.
 func (s supportRobotSettings) due(state supportRobotState, now time.Time) bool {
 	now = now.UTC()
-	return s.Enabled && now.Hour() >= s.Hour && state.LastRun != now.Format("2006-01-02")
+	if !s.Enabled {
+		return false
+	}
+	today := now.Format("2006-01-02")
+	for _, hour := range s.Hours {
+		if now.Hour() >= hour && !state.servedToday(today, hour) {
+			return true
+		}
+	}
+	return false
 }
 
 // ourNetworkWorks evita di dare la colpa ai partner quando è il nostro nodo a non avere rete.
@@ -166,7 +226,14 @@ func runSupportRobot(ctx context.Context, root string, probe diagnosisProbe, par
 		return false
 	}
 	previous := readSupportRobotState(root)
-	state := supportRobotState{LastRun: now.UTC().Format("2006-01-02"), Findings: map[string]supportFinding{}, Sent: previous.Sent}
+	today := now.UTC().Format("2006-01-02")
+	var done []int
+	for _, hour := range readSupportRobotSettings(root).Hours {
+		if now.UTC().Hour() >= hour {
+			done = append(done, hour)
+		}
+	}
+	state := supportRobotState{LastRun: today, LastRunAt: now.UTC().Format("02/01/2006 15:04 UTC"), Day: today, Done: done, Findings: map[string]supportFinding{}, Sent: previous.Sent}
 	if state.Sent == nil {
 		state.Sent = map[string]supportSent{}
 	}
@@ -305,11 +372,16 @@ func registerSupportRobot(mux *http.ServeMux, root string, auth *sysopAuth) {
 		}
 		if r.Method == http.MethodGet {
 			w.Header().Set("Content-Type", "application/json")
+			state := readSupportRobotState(root)
+			lastRun := state.LastRunAt
+			if lastRun == "" {
+				lastRun = state.LastRun
+			}
 			json.NewEncoder(w).Encode(struct {
 				supportRobotSettings
 				LastRun  string
 				Findings map[string]supportFinding
-			}{readSupportRobotSettings(root), readSupportRobotState(root).LastRun, readSupportRobotState(root).Findings})
+			}{readSupportRobotSettings(root), lastRun, state.Findings})
 			return
 		}
 		if r.Header.Get("Content-Type") != "application/json" {
@@ -319,8 +391,12 @@ func registerSupportRobot(mux *http.ServeMux, root string, auth *sysopAuth) {
 		var settings supportRobotSettings
 		decoder := json.NewDecoder(http.MaxBytesReader(w, r.Body, 256))
 		decoder.DisallowUnknownFields()
-		if decoder.Decode(&settings) != nil || decoder.Decode(new(any)) != io.EOF || !settings.valid() {
-			http.Error(w, "Scegli un'ora da 0 a 23 (UTC).", http.StatusBadRequest)
+		if decoder.Decode(&settings) != nil || decoder.Decode(new(any)) != io.EOF {
+			http.Error(w, "Richiesta non valida.", http.StatusBadRequest)
+			return
+		}
+		if settings = settings.normalized(); !settings.valid() {
+			http.Error(w, fmt.Sprintf("Scegli da 1 a %d controlli, ognuno con un'ora da 0 a 23 (UTC).", supportMaxChecks), http.StatusBadRequest)
 			return
 		}
 		if err := os.MkdirAll(filepath.Dir(supportRobotSettingsPath(root)), 0700); err != nil || writePrivateJSON(supportRobotSettingsPath(root), settings) != nil {

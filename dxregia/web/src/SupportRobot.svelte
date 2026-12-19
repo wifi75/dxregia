@@ -1,7 +1,7 @@
 <script lang="ts">
   import { onMount } from 'svelte'
 
-  type Robot = { Enabled: boolean; Hour: number; LastRun: string; Findings: Record<string, { Code: string; At: number }> | null }
+  type Robot = { Enabled: boolean; Hours: number[]; LastRun: string; Findings: Record<string, { Code: string; At: number }> | null }
   const causes: Record<string, string> = {
     'no-host': 'Non ha indicato l’host: deve chiamarci lui',
     dns: 'Il nome dell’host non si risolve',
@@ -44,6 +44,18 @@
     }
   }
 
+  const maxChecks = 8
+  function addCheck() {
+    if (!robot || robot.Hours.length >= maxChecks) return
+    const taken = new Set(robot.Hours.map(Number))
+    const free = Array.from({ length: 24 }, (_, hour) => hour).find(hour => hour > Math.max(...taken) && !taken.has(hour)) ?? Array.from({ length: 24 }, (_, hour) => hour).find(hour => !taken.has(hour)) ?? 0
+    robot.Hours = [...robot.Hours, free]
+  }
+  function removeCheck(index: number) {
+    if (!robot || robot.Hours.length <= 1) return
+    robot.Hours = robot.Hours.filter((_, position) => position !== index)
+  }
+
   async function save(event: SubmitEvent) {
     event.preventDefault()
     if (!robot || busy) return
@@ -51,13 +63,14 @@
     message = error = ''
     try {
       const response = await fetch('/api/support-robot', {
-        method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ Enabled: robot.Enabled, Hour: Number(robot.Hour) }), signal: AbortSignal.timeout(8000),
+        method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ Enabled: robot.Enabled, Hours: robot.Hours.map(Number) }), signal: AbortSignal.timeout(8000),
       })
       if (!response.ok) {
         error = (await response.text()).trim()
         return
       }
       message = 'Assistenza partner salvata.'
+      await load()
     } catch {
       error = 'Impossibile salvare l’assistenza partner.'
     } finally {
@@ -72,16 +85,23 @@
   <h1 id="support-robot">Assistenza automatica ai partner</h1>
   {#if error}<p role="alert">{error}</p>{/if}
   {#if robot}
-    <p class="hint">Una volta al giorno il robot controlla i partner scollegati che il tuo nodo deve chiamare, legge i log e fa le prove dal nodo, e quando il problema è nella configurazione del partner gli scrive la soluzione nella sua lingua. Non scrive se il problema non è suo, e non ripete lo stesso messaggio. Le email le trovi in Rete › Storico email partner. È attiva di base.</p>
+    <p class="hint">Ogni giorno, agli orari che scegli, il robot controlla i partner scollegati che il tuo nodo deve chiamare, legge i log e fa le prove dal nodo, e quando il problema è nella configurazione del partner gli scrive la soluzione nella sua lingua. Non scrive se il problema non è suo, e non ripete lo stesso messaggio: più controlli al giorno servono a scoprire prima i problemi, non a mandare più email. Le email le trovi in Rete › Storico email partner. È attiva di base.</p>
     <form onsubmit={save}>
       <fieldset disabled={busy}>
         <legend>Controllo giornaliero</legend>
         <label class="choice"><input type="checkbox" bind:checked={robot.Enabled} /> Attiva il controllo giornaliero dei partner scollegati</label>
-        <label class="minutes">Ora del controllo (UTC)
-          <select bind:value={robot.Hour}>
-            {#each Array.from({ length: 24 }, (_, hour) => hour) as hour}<option value={hour}>{String(hour).padStart(2, '0')}:00</option>{/each}
-          </select>
-        </label>
+        <p class="hint">Orari dei controlli (UTC). Puoi averne da 1 a 8 al giorno.</p>
+        {#each robot.Hours as _, index}
+          <div class="check">
+            <label class="minutes">Controllo {index + 1}
+              <select bind:value={robot.Hours[index]}>
+                {#each Array.from({ length: 24 }, (_, hour) => hour) as hour}<option value={hour}>{String(hour).padStart(2, '0')}:00</option>{/each}
+              </select>
+            </label>
+            <button type="button" class="small" disabled={robot.Hours.length <= 1} onclick={() => removeCheck(index)}>Togli</button>
+          </div>
+        {/each}
+        <button type="button" class="small" disabled={robot.Hours.length >= maxChecks} onclick={addCheck}>Aggiungi un controllo</button>
       </fieldset>
       <button disabled={busy}>Salva</button>
       {#if message}<p role="status">{message}</p>{/if}
@@ -139,6 +159,8 @@
   legend { font-weight: 700; padding: 0 .35rem; }
   .choice, .minutes { display: flex; align-items: center; gap: .55rem; margin: .35rem 0; }
   .hint { margin: 0; color: #4a6174; font-size: .9rem; max-width: 42rem; }
+  .check { display: flex; align-items: center; gap: .8rem; margin: .35rem 0; }
+  .small { padding: .3rem .75rem; font-size: .88rem; }
   .findings { margin: .55rem 0 0; padding-left: 1.1rem; }
   .catalog { margin: .8rem 0 0; padding-left: 1.3rem; max-width: 46rem; }
   .catalog li { margin: .45rem 0; }
