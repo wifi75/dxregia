@@ -28,9 +28,63 @@ type supportFinding struct {
 	At     int64
 }
 
+// supportSent ricorda l'ultima email di problema mandata a un partner, per non ripeterla e per chiudere il giro quando torna in linea.
+type supportSent struct {
+	Code     string
+	At       int64
+	Resolved bool `json:",omitempty"`
+}
+
 type supportRobotState struct {
 	LastRun  string // data UTC dell'ultimo giro completato
 	Findings map[string]supportFinding
+	Sent     map[string]supportSent `json:",omitempty"`
+}
+
+const (
+	supportMinDown      = 6 * time.Hour      // una caduta più breve non merita un'email
+	supportNewPartner   = 24 * time.Hour     // chi si è appena registrato ha il tempo di configurare il suo nodo
+	supportOtherProblem = 24 * time.Hour     // un problema diverso dal precedente si può dire dopo un giorno
+	supportSameProblem  = 7 * 24 * time.Hour // lo stesso problema non si ripete prima di una settimana
+)
+
+// supportMailDue decide se a questo partner, per questo problema, si scrive oggi. Tutte le regole stanno qui, in un posto solo.
+func supportMailDue(entry partner, health partnerHealth, sent supportSent, hasSent bool, code string, now time.Time) bool {
+	if entry.Email == "" {
+		return false
+	}
+	if _, ok := supportTextFor("it", code); !ok {
+		return false
+	}
+	if entry.FirstConnectedAt == nil && now.Sub(entry.RegisteredAt) < supportNewPartner {
+		return false
+	}
+	if health.Known && (health.Up || now.Unix()-health.Since < int64(supportMinDown/time.Second)) {
+		return false
+	}
+	if hasSent {
+		age := now.Sub(time.Unix(sent.At, 0))
+		if age < supportOtherProblem || (sent.Code == code && age < supportSameProblem) {
+			return false
+		}
+	}
+	return true
+}
+
+// supportSender manda un messaggio a un indirizzo e lo archivia nello storico delle email ai partner.
+type supportSender func(call, kind, to string, content mailContent) error
+
+// supportOwnNode legge i dati del nostro nodo che servono a chi deve chiamarci.
+func supportOwnNode(root string) (node nodeConfig, ok bool) {
+	data, err := os.ReadFile(filepath.Join(root, "local", "dxregia-node.json"))
+	if err != nil || json.Unmarshal(data, &node) != nil || node.validate() != nil {
+		return nodeConfig{}, false
+	}
+	return node, true
+}
+
+func supportContextFor(entry partner, node nodeConfig) supportContext {
+	return supportContext{Call: entry.Call, Node: node.Node, Name: entry.Contact, Host: entry.Host, Port: entry.Port, OurHost: node.AdvertisedHost, OurPort: node.Port}
 }
 
 func supportRobotSettingsPath(root string) string {
@@ -107,11 +161,17 @@ func sortStrings(list []string) {
 
 // runSupportRobot fa un giro: diagnostica ogni partner scollegato e salva l'esito. Restituisce false se non ha potuto
 // farlo (nostra rete assente): in quel caso non si segna come fatto e si riprova più tardi.
-func runSupportRobot(ctx context.Context, root string, probe diagnosisProbe, partners map[string]partner, snapshot presence, now time.Time) bool {
+func runSupportRobot(ctx context.Context, root string, probe diagnosisProbe, partners map[string]partner, snapshot presence, now time.Time, send supportSender) bool {
 	if !snapshot.PartnerConnect || !ourNetworkWorks(ctx, probe) {
 		return false
 	}
-	state := supportRobotState{LastRun: now.UTC().Format("2006-01-02"), Findings: map[string]supportFinding{}}
+	previous := readSupportRobotState(root)
+	state := supportRobotState{LastRun: now.UTC().Format("2006-01-02"), Findings: map[string]supportFinding{}, Sent: previous.Sent}
+	if state.Sent == nil {
+		state.Sent = map[string]supportSent{}
+	}
+	node, haveNode := supportOwnNode(root)
+	events := readHealthEvents(root)
 	for _, call := range supportCandidates(partners, snapshot) {
 		if ctx.Err() != nil {
 			return false
@@ -119,6 +179,22 @@ func runSupportRobot(ctx context.Context, root string, probe diagnosisProbe, par
 		entry := partners[call]
 		diagnosis := diagnosePartner(ctx, probe, entry.Host, entry.Port)
 		state.Findings[call] = supportFinding{Code: diagnosis.Code, Detail: diagnosis.Detail, At: now.Unix()}
+		if send == nil || !haveNode || (diagnosis.Code == diagNoHost && node.AdvertisedHost == "") {
+			continue
+		}
+		sent, hasSent := state.Sent[call]
+		if !supportMailDue(entry, computeHealth(events, call, now), sent, hasSent, diagnosis.Code, now) {
+			continue
+		}
+		content, ok := mailSupportProblem(entry.Lang, diagnosis.Code, supportContextFor(entry, node), now.UTC().Format("02/01/2006 15:04 UTC"))
+		if !ok {
+			continue
+		}
+		if err := send(call, "support", entry.Email, content); err != nil {
+			log.Printf("Support robot: email a %s non inviata: %v", call, err)
+			continue
+		}
+		state.Sent[call] = supportSent{Code: diagnosis.Code, At: now.Unix()}
 	}
 	err := os.MkdirAll(filepath.Dir(supportRobotStatePath(root)), 0700)
 	if err == nil {
@@ -131,16 +207,79 @@ func runSupportRobot(ctx context.Context, root string, probe diagnosisProbe, par
 	return true
 }
 
+// closeSupportCases manda l'email «risolto» ai partner che avevamo avvisato e che ora sono collegati. Si controlla a ogni giro
+// del ciclo (pochi secondi), non una volta al giorno: chi ha sistemato il problema lo sa subito.
+func closeSupportCases(root string, partners map[string]partner, snapshot presence, now time.Time, send supportSender) {
+	state := readSupportRobotState(root)
+	node, haveNode := supportOwnNode(root)
+	changed := false
+	for call, sent := range state.Sent {
+		entry, known := partners[call]
+		if sent.Resolved || !known || !haveNode || !connectedNode(snapshot, call) {
+			continue
+		}
+		if now.Sub(time.Unix(sent.At, 0)) < 30*24*time.Hour && entry.Email != "" {
+			if send(call, "support-resolved", entry.Email, mailSupportResolved(entry.Lang, supportContextFor(entry, node))) != nil {
+				continue
+			}
+		}
+		sent.Resolved = true
+		state.Sent[call] = sent
+		changed = true
+	}
+	if changed {
+		_ = writePrivateJSON(supportRobotStatePath(root), state)
+	}
+}
+
+func connectedNode(snapshot presence, call string) bool {
+	for _, channel := range snapshot.Channels {
+		if channel.Kind == "node" && channel.Call == call && channel.State == "normal" {
+			return true
+		}
+	}
+	return false
+}
+
+// defaultSupportSender usa il server di posta del nodo, archivia ogni messaggio nello storico e ne manda una copia al sysop.
+func defaultSupportSender(root string) supportSender {
+	mailer := currentMailer(root)
+	if mailer == nil {
+		return nil
+	}
+	return func(call, kind, to string, content mailContent) error {
+		if err := archivePartnerDelivery(root, call, kind, to, "", content, mailer.sendContent); err != nil {
+			return err
+		}
+		if prefs, err := readEmailPreferences(root); err == nil {
+			node, _ := supportOwnNode(root)
+			if copyTo := prefs.destination(node.Email); copyTo != "" && copyTo != to {
+				copied := content
+				copied.Subject = "Copia · " + content.Subject
+				_ = mailer.sendContent(copyTo, copied)
+			}
+		}
+		return nil
+	}
+}
+
 var supportRobotRunning sync.Mutex
 
 // processSupportRobot si chiama dal ciclo dei partner; il giro vero gira in disparte perché le prove di rete richiedono secondi.
 func processSupportRobot(ctx context.Context, root string, partners map[string]partner, snapshot presence, now time.Time) {
-	if !readSupportRobotSettings(root).due(readSupportRobotState(root), now) || !supportRobotRunning.TryLock() {
+	settings := readSupportRobotSettings(root)
+	if !settings.Enabled {
+		return
+	}
+	if send := defaultSupportSender(root); send != nil && snapshot.PartnerConnect {
+		closeSupportCases(root, partners, snapshot, now, send)
+	}
+	if !settings.due(readSupportRobotState(root), now) || !supportRobotRunning.TryLock() {
 		return
 	}
 	go func() {
 		defer supportRobotRunning.Unlock()
-		runSupportRobot(ctx, root, defaultDiagnosisProbe(), partners, snapshot, now)
+		runSupportRobot(ctx, root, defaultDiagnosisProbe(), partners, snapshot, now, defaultSupportSender(root))
 	}()
 }
 
