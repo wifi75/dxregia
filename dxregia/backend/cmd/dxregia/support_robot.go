@@ -331,4 +331,5 @@ func registerSupportRobot(mux *http.ServeMux, root string, auth *sysopAuth) {
 	}
 	mux.HandleFunc("GET /api/support-robot", handler)
 	mux.HandleFunc("PUT /api/support-robot", handler)
+	registerSupportCatalogView(mux, auth)
 }

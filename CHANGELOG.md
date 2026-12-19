@@ -4,7 +4,7 @@ All notable changes to DXRegia (the `dxregia/` folder) are recorded here. The fo
 
 ## 0.38.2 - 2026-12-20
 
-- **La gestione del robot di supporto ha una pagina tutta sua:** pannello sysop › **Rete › Assistenza › Assistenza automatica**. Lì ci sono l'interruttore, l'ora del controllo, l'ultimo giro e la causa trovata per ogni partner; non è più in fondo alla pagina Server di posta. Corretta la frase «è spenta finché non la attivi»: è attiva di base.
+- **La gestione del robot di supporto ha una pagina tutta sua:** pannello sysop › **Rete › Assistenza › Assistenza automatica**. Lì ci sono l'interruttore, l'ora del controllo, l'ultimo giro e la causa trovata per ogni partner; non è più in fondo alla pagina Server di posta. Corretta la frase «è spenta finché non la attivi»: è attiva di base. La pagina mostra anche **l'elenco dei problemi che il robot riconosce con il testo vero dell'email**, nelle sei lingue (scelta della lingua in alto), e quello dell'email «risolto».
 
 ## 0.38.1 - 2026-12-19
 

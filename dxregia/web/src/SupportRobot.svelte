@@ -15,6 +15,19 @@
     'wrong-callsign': 'Si presenta con un nominativo diverso da quello registrato',
     reachable: 'Il nodo risponde: controlla password e indicativo',
   }
+  type Item = { Code: string; Subject: string; Title: string; Intro: string; Steps: string[] }
+  type Catalog = { Lang: string; Languages: string[]; StepsTitle: string; ResolvedSubject: string; ResolvedText: string; Problems: Item[] }
+  const languageNames: Record<string, string> = { it: 'Italiano', en: 'English', es: 'Español', de: 'Deutsch', fr: 'Français', pt: 'Português' }
+  // Una sola stringa: il traduttore del pannello lavora su un nodo di testo intero.
+  const catalogHint = 'Ogni problema ha la sua email, nella lingua del partner. Qui leggi i testi veri; le parole tra graffe ({call}, {node}, {host}, {port}…) il robot le sostituisce con i dati di quel partner.'
+  let catalog = $state<Catalog>()
+  let catalogLang = $state('it')
+  async function loadCatalog() {
+    try {
+      const response = await fetch('/api/support-robot/catalog?lang=' + encodeURIComponent(catalogLang), { cache: 'no-store', signal: AbortSignal.timeout(8000) })
+      if (response.ok) catalog = await response.json()
+    } catch { /* l'elenco è un di più: se non arriva il resto della pagina funziona lo stesso */ }
+  }
   let robot = $state<Robot>()
   let busy = $state(false)
   let error = $state('')
@@ -52,7 +65,7 @@
     }
   }
 
-  onMount(() => { void load() })
+  onMount(() => { void load(); void loadCatalog() })
 </script>
 
 <section class="glass-panel" aria-labelledby="support-robot">
@@ -87,6 +100,35 @@
   {:else if !error}
     <p role="status">Caricamento…</p>
   {/if}
+  {#if catalog}
+    <h2>Problemi che il robot riconosce e cosa scrive al partner</h2>
+    <p class="hint">{catalogHint}</p>
+    <label class="minutes">Lingua dei testi
+      <select bind:value={catalogLang} onchange={() => void loadCatalog()}>
+        {#each catalog.Languages as code}<option value={code}>{languageNames[code] ?? code}</option>{/each}
+      </select>
+    </label>
+    <ol class="catalog">
+      {#each catalog.Problems as problem (problem.Code)}
+        <li>
+          <details>
+            <summary><strong>{causes[problem.Code] ?? problem.Code}</strong></summary>
+            <p class="subject"><span>Oggetto:</span> {problem.Subject}</p>
+            <p>{problem.Intro}</p>
+            <p class="steps-title">{catalog.StepsTitle}</p>
+            <ul>{#each problem.Steps as step}<li>{step}</li>{/each}</ul>
+          </details>
+        </li>
+      {/each}
+      <li>
+        <details>
+          <summary><strong>Quando il partner torna collegato</strong></summary>
+          <p class="subject"><span>Oggetto:</span> {catalog.ResolvedSubject}</p>
+          <p>{catalog.ResolvedText}</p>
+        </details>
+      </li>
+    </ol>
+  {/if}
 </section>
 
 <style>
@@ -98,5 +140,12 @@
   .choice, .minutes { display: flex; align-items: center; gap: .55rem; margin: .35rem 0; }
   .hint { margin: 0; color: #4a6174; font-size: .9rem; max-width: 42rem; }
   .findings { margin: .55rem 0 0; padding-left: 1.1rem; }
+  .catalog { margin: .8rem 0 0; padding-left: 1.3rem; max-width: 46rem; }
+  .catalog li { margin: .45rem 0; }
+  .catalog details { border: 1px solid #b7cad7; border-radius: 8px; padding: .5rem .8rem; background: #fbfdff; }
+  .catalog summary { cursor: pointer; }
+  .catalog p { margin: .5rem 0 0; }
+  .catalog ul { margin: .3rem 0 0; padding-left: 1.2rem; }
+  .subject span, .steps-title { font-weight: 700; }
   [role='alert'] { color: #a02527; }
 </style>
