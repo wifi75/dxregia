@@ -17,6 +17,9 @@
   let dialog: HTMLDialogElement
   let timer: ReturnType<typeof setTimeout> | undefined
   let seenBusy = false
+  let startedFrom = ''
+  let sawRunning = false
+  let reloading = $state(false)
 
   const busy = $derived(info?.State === 'running' || info?.State === 'queued')
   const checked = $derived(info?.CheckedAt
@@ -30,11 +33,23 @@
       info = await response.json()
       offline = false
       loadError = ''
-      if (busy) seenBusy = true
+      if (busy) { seenBusy = true; sawRunning = true }
+      if (!startedFrom && info?.Current) startedFrom = info.Current
+      finishedUpdate()
     } catch (error) {
       // Durante il riavvio del servizio il pannello non risponde per qualche secondo: è normale.
-      if (busy || seenBusy) offline = true
+      if (busy || seenBusy) { offline = true; if (seenBusy) sawRunning = true }
       else loadError = error instanceof Error ? error.message : 'Impossibile leggere lo stato.'
+    }
+  }
+
+  // Quando l'aggiornamento che abbiamo visto partire è finito, la pagina si ricarica da sola: il pannello vecchio non va usato con il server nuovo.
+  function finishedUpdate() {
+    // Solo se abbiamo visto davvero l'aggiornamento in corso (o il riavvio): un «riuscito» rimasto dalla volta prima non conta.
+    if (!sawRunning || busy || reloading || !info) return
+    if (info.State === 'success' || (info.State === 'idle' && info.Current !== startedFrom)) {
+      reloading = true
+      setTimeout(() => location.reload(), 1500)
     }
   }
 
@@ -69,6 +84,7 @@
       }
       dialog.close()
       seenBusy = true
+      if (info?.Current) startedFrom = info.Current
       await load()
       schedule()
     } catch {

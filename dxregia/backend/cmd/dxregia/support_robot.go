@@ -95,7 +95,7 @@ func supportRobotStatePath(root string) string {
 }
 
 func readSupportRobotSettings(root string) supportRobotSettings {
-	settings := supportRobotSettings{Hour: 9} // le 9:00 UTC sono le 10:00 in Italia d'inverno
+	settings := supportRobotSettings{Enabled: true, Hour: 9} // acceso di base: il sysop lo spegne dal pannello. // le 9:00 UTC sono le 10:00 in Italia d'inverno
 	if data, err := os.ReadFile(supportRobotSettingsPath(root)); err == nil {
 		_ = json.Unmarshal(data, &settings)
 	}

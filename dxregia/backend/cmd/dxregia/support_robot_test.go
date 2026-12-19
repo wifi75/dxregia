@@ -98,8 +98,8 @@ func TestSupportRobotWaitsWhenOurOwnNetworkIsDown(t *testing.T) {
 
 func TestSupportRobotSettingsAreOptionalAndValidated(t *testing.T) {
 	root := t.TempDir()
-	if s := readSupportRobotSettings(root); s.Enabled || s.Hour != 9 {
-		t.Fatalf("di base spento alle 9 UTC: %+v", s)
+	if s := readSupportRobotSettings(root); !s.Enabled || s.Hour != 9 {
+		t.Fatalf("di base acceso alle 9 UTC: %+v", s)
 	}
 	auth := &sysopAuth{session: sessionHash("token"), expires: time.Now().Add(time.Hour), factorOK: true}
 	mux := http.NewServeMux()
@@ -127,6 +127,10 @@ func TestSupportRobotSettingsAreOptionalAndValidated(t *testing.T) {
 	if call(http.MethodPut, `{"Enabled":true,"Hour":18}`, true).Code != http.StatusNoContent {
 		t.Fatal("impostazioni valide rifiutate")
 	}
+	if call(http.MethodPut, `{"Enabled":false,"Hour":18}`, true).Code != http.StatusNoContent || readSupportRobotSettings(root).Enabled {
+		t.Fatal("spegnerlo dal pannello deve restare spento")
+	}
+	call(http.MethodPut, `{"Enabled":true,"Hour":18}`, true)
 	if s := readSupportRobotSettings(root); !s.Enabled || s.Hour != 18 {
 		t.Fatalf("salvato: %+v", s)
 	}
