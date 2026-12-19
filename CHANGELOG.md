@@ -2,6 +2,12 @@
 
 All notable changes to DXRegia (the `dxregia/` folder) are recorded here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/). The upstream engine keeps its own history in `Changes`.
 
+## 0.38.6 - 2026-12-19
+
+- **La prima email parte subito.** Un errore di password, di nominativo o di configurazione si segnala al primo controllo, anche a chi si è appena registrato (prima si aspettavano 24 ore). Solo i blocchi di rete di chi funzionava prima aspettano 6 ore, perché possono essere guasti passeggeri.
+- **Se la causa cambia, il robot riscrive** al controllo successivo (almeno 1 ora dopo l'email precedente).
+- **Se lo stesso problema persiste, dopo 2 giorni parte un richiamo** («Promemoria»: ti avevamo già scritto e il problema c'è ancora), nelle sei lingue. Prima la stessa email si ripeteva dopo 7 giorni.
+
 ## 0.38.5 - 2026-12-19
 
 - **Il robot di supporto scrive anche dopo un riavvio.** Per decidere se un partner è giù da almeno 6 ore contava dall'ultimo riavvio del servizio, che azzera il contatore: dopo ogni aggiornamento nessun partner risultava giù da abbastanza e il robot non mandava email. Ora conta dall'ultima volta che il partner era collegato (o dalla registrazione, se non si è mai collegato).
