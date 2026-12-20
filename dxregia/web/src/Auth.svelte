@@ -106,14 +106,17 @@
   let partnersUp = $state(0)
   let partnersTotal = $state(0)
   let requestsTotal = $state(0)
-  type RequestItem = { Kind: string; Call: string; Name?: string; Auto?: boolean }
+  type RequestItem = { Kind: string; Call: string; Name?: string; Auto?: boolean; Handled?: boolean }
   let requestList = $state<RequestItem[]>([])
   let seen = $state(Number((() => { try { return localStorage.getItem('dxregia-requests-seen') } catch { return '0' } })() ?? 0) || 0)
   let nodeCall = $state('')
   let listenerOk = $state<boolean>()
-  let unread = $derived(Math.max(0, requestsTotal - seen))
-  // Le richieste nuove sono le ultime: l'elenco del servizio cresce in coda.
-  let fresh = $derived(unread ? requestList.slice(-unread) : [])
+  // Le richieste nuove sono le ultime non ancora viste in questo browser, ma una richiesta già gestita non è mai «nuova»: in un
+  // browser mai usato il contatore delle viste parte da zero e altrimenti tutto lo storico sembrerebbe nuovo.
+  // L'elenco del servizio cresce in coda.
+  let notSeen = $derived(Math.max(0, requestsTotal - seen))
+  let fresh = $derived((notSeen ? requestList.slice(-notSeen) : []).filter(item => !item.Handled))
+  let unread = $derived(fresh.length)
   let freshPartners = $derived(fresh.filter(item => item.Kind === 'partner'))
   let freshText = $derived.by(() => {
     const calls = (list: RequestItem[]) => list.slice(0, 4).map(item => item.Call).join(', ') + (list.length > 4 ? '…' : '')
