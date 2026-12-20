@@ -3,6 +3,7 @@
 [Proposte numerate per le prossime versioni](docs/PROPOSTE.md)
 
 ## Prossimo passo
+- 0.38.9: banner «nuove richieste» corretto (non conta le già gestite in un browser nuovo). Non visto a schermo. VE9SC (29/11) risulta ancora da gestire.
 - 0.38.8: massimo un richiamo (`supportMaxReminders`), poi nota al sysop e nessun altro invio per quel problema.
 - 0.38.7: modulo di registrazione con controllo del dominio email; lingua del robot dal prefisso se la scheda è vuota (HB sempre inglese). Non c'è ancora la conferma che la casella esista davvero (servirebbe un'email di verifica).
 - 0.38.6: prima email subito, riscrive se la causa cambia, richiamo «Promemoria» dopo 2 giorni se persiste. Da verificare le email reali ai partner con problemi (IZ0AWG-6 it, R1BLH-2 en). Aperto: lingua inglese per la Svizzera (chiesta dal sysop, non fatta: oggi vale la lingua della scheda).
