@@ -112,6 +112,15 @@ func queuePartnerProvision(root, call, value string) error {
 	return nil
 }
 
+// rejectedProvisioning dice se l'esito di Mojo significa che la password richiesta NON è stata applicata.
+func rejectedProvisioning(status string) bool {
+	switch status {
+	case "Account Mojo esistente da verificare", lockedPartnerStatus, "Richiesta non valida", "Indicativo riservato":
+		return true
+	}
+	return false
+}
+
 func readProvisioningResults(root, path string, partners map[string]partner) {
 	dir := filepath.Join(root, "local_data", "dxregia-partners")
 	changed := false
@@ -125,6 +134,13 @@ func readProvisioningResults(root, path string, partners map[string]partner) {
 			status = string(data)
 		} else if _, err := os.Stat(filepath.Join(dir, call+".enable")); err == nil {
 			status = "In attesa di Mojo"
+		}
+		// Il motore ha rifiutato la richiesta (account esistente con un'altra password, nodo bloccato...): la password salvata
+		// non è quella del nodo, quindi non va mai reinviata né riusata.
+		if rejectedProvisioning(status) {
+			if err := os.Remove(inboundPath(root, call)); err != nil && !os.IsNotExist(err) {
+				log.Printf("Remove rejected inbound credential: %v", err)
+			}
 		}
 		if status != "" && status != entry.Provisioning {
 			entry.Provisioning = status

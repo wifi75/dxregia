@@ -3,7 +3,8 @@
 [Proposte numerate per le prossime versioni](docs/PROPOSTE.md)
 
 ## Prossimo passo
-- 0.38.10: richiesta `set-inbound:` nel motore (password in ingresso scelta dal sysop per nodi DXSpider normali). Da fare: la password da mandare in mail viene salvata (`.inbound`) prima della risposta del motore; salvarla solo dopo «Abilitato in Mojo». Nessun pulsante nel pannello.
+- 0.38.10: richiesta `set-inbound:` nel motore (password in ingresso scelta dal sysop per nodi DXSpider normali). Nessun pulsante «Imposta password» nel pannello.
+- 0.38.11: la password salvata (`.inbound`) viene cancellata se il motore rifiuta la richiesta.
 - 0.38.9: banner «nuove richieste» corretto (non conta le già gestite in un browser nuovo). Non visto a schermo. VE9SC (29/11) risulta ancora da gestire.
 - 0.38.8: massimo un richiamo (`supportMaxReminders`), poi nota al sysop e nessun altro invio per quel problema.
 - 0.38.7: modulo di registrazione con controllo del dominio email; lingua del robot dal prefisso se la scheda è vuota (HB sempre inglese). Non c'è ancora la conferma che la casella esista davvero (servirebbe un'email di verifica).

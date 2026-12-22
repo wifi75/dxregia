@@ -2,6 +2,10 @@
 
 All notable changes to DXRegia (the `dxregia/` folder) are recorded here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/). The upstream engine keeps its own history in `Changes`.
 
+## 0.38.11 - 2026-12-22
+
+- **La password rifiutata dal motore non resta salvata.** Quando il motore risponde «Account Mojo esistente da verificare», «Nodo bloccato» o simili, la password che DXRegia aveva preparato non è quella del nodo: ora viene cancellata, così non può essere reinviata né riusata per errore. (Le email di istruzioni già aspettavano la conferma del motore; il difetto riguardava la copia salvata.)
+
 ## 0.38.10 - 2026-12-22
 
 - **Il motore sa impostare la password in ingresso di un nodo DXSpider normale.** Prima poteva cambiarla solo per i nodi CC Cluster o con regola IP, e per tutti gli altri rispondeva «Account Mojo esistente da verificare» lasciando la vecchia. Nuova richiesta `set-inbound:` (solo hash bcrypt, solo nodi non bloccati): serve a mettere sul nostro nodo la password che il partner usa già, invece di chiedergli di cambiarla.
