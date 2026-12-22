@@ -2,6 +2,10 @@
 
 All notable changes to DXRegia (the `dxregia/` folder) are recorded here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/). The upstream engine keeps its own history in `Changes`.
 
+## 0.38.10 - 2026-12-22
+
+- **Il motore sa impostare la password in ingresso di un nodo DXSpider normale.** Prima poteva cambiarla solo per i nodi CC Cluster o con regola IP, e per tutti gli altri rispondeva «Account Mojo esistente da verificare» lasciando la vecchia. Nuova richiesta `set-inbound:` (solo hash bcrypt, solo nodi non bloccati): serve a mettere sul nostro nodo la password che il partner usa già, invece di chiedergli di cambiarla.
+
 ## 0.38.9 - 2026-12-20
 
 - **Il banner «nuove richieste» non conta più lo storico come nuovo.** Il pannello confrontava il totale delle richieste con un contatore «già viste» salvato nel browser: su un computer mai usato (o con i dati del browser cancellati) tutte le richieste, anche quelle già gestite, sembravano nuove («15 nuove richieste»). Ora una richiesta già gestita non è mai segnalata come nuova.
