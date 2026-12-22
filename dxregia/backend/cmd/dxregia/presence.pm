@@ -606,15 +606,26 @@ sub provision_partners {
         my $outgoing = $password =~ /\Aoutgoing-only:[0-9a-f]{48}\z/;
         my $reset_cc = $password =~ s/\Areset-cc-inbound://;
         my $reset_ip = $password =~ s/\Areset-ip-inbound://;
-        if (($reset_cc || $reset_ip) && $password !~ /\A\$2a\$10\$[.\/A-Za-z0-9]{53}\z/) {
+        my $set_pw = $password =~ s/\Aset-inbound://;
+        if (($reset_cc || $reset_ip || $set_pw) && $password !~ /\A\$2a\$10\$[.\/A-Za-z0-9]{53}\z/) {
             $result = 'Richiesta non valida';
-        } elsif (!$reset_cc && !$reset_ip && !$outgoing && $password !~ /\A[0-9a-f]{48}\z/) {
+        } elsif (!$reset_cc && !$reset_ip && !$set_pw && !$outgoing && $password !~ /\A[0-9a-f]{48}\z/) {
             $result = 'Richiesta non valida';
         } elsif (length($call) > 12 || $call eq $main::mycall || $call eq $main::myalias) {
             $result = 'Indicativo riservato';
         } else {
             my $user = DXUser::get_current($call);
-            if ($reset_cc || $reset_ip) {
+            if ($set_pw) {
+                # Imposta la password in ingresso di un nodo DXSpider normale (tipo S) scelta dal sysop; non tocca blocchi ne regole IP.
+                if ($user && $user->sort eq 'S' && ($user->priv || 0) <= 1 && !$user->lockout && $user->passwd &&
+                    ExtMsg::supports_dxregia_bcrypt($password)) {
+                    $user->passwd('{DXREGIA-BCRYPT}' . $password);
+                    register_partner_account($user, $call);
+                    $result = 'Abilitato in Mojo';
+                } else {
+                    $result = 'Account Mojo esistente da verificare';
+                }
+            } elsif ($reset_cc || $reset_ip) {
                 my $can_reset = $reset_ip
                     ? (-f "$dir/$call.inbound-ip" && can_use_partner_inbound_ip($user))
                     : editable_ccluster_peer($user);
