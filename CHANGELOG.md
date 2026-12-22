@@ -2,6 +2,10 @@
 
 All notable changes to DXRegia (the `dxregia/` folder) are recorded here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/). The upstream engine keeps its own history in `Changes`.
 
+## 0.38.12 - 2026-12-22
+
+- **L'avviso «nuovo partner collegato» arriva anche su Telegram.** Prima partiva solo per email: un partner che si registra e si aggancia da solo non faceva suonare Telegram. Ora, con l'interruttore delle richieste acceso, arrivano su Telegram anche gli avvisi «nuovo partner collegato», «non si è ancora collegato dopo due giorni» e «preparazione automatica non riuscita». Funzionano anche con le email spente.
+
 ## 0.38.11 - 2026-12-22
 
 - **La password rifiutata dal motore non resta salvata.** Quando il motore risponde «Account Mojo esistente da verificare», «Nodo bloccato» o simili, la password che DXRegia aveva preparato non è quella del nodo: ora viene cancellata, così non può essere reinviata né riusata per errore. (Le email di istruzioni già aspettavano la conferma del motore; il difetto riguardava la copia salvata.)

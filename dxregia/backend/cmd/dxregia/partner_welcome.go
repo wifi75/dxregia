@@ -211,11 +211,22 @@ func processPartnerNotices(root string, now time.Time) {
 	}
 	destination := prefs.destination(node.Email)
 	mailer := currentMailer(root)
+	// Gli avvisi sui partner nuovi vanno anche su Telegram, se l'interruttore delle richieste è acceso.
+	emailWanted := prefs.PartnerRequests
+	telegramWanted := telegramWants(root, "request")
+	prefs.PartnerRequests = emailWanted || telegramWanted
 	sendSysop := func(content mailContent) error {
-		if mailer == nil || destination == "" {
-			return fmt.Errorf("SMTP o destinatario non configurato")
+		delivered := false
+		if emailWanted && mailer != nil && destination != "" && mailer.sendContent(destination, content) == nil {
+			delivered = true
 		}
-		return mailer.sendContent(destination, content)
+		if telegramWanted && telegramNotify(root, "request", telegramMailText(content)) {
+			delivered = true
+		}
+		if !delivered {
+			return fmt.Errorf("avviso non consegnato")
+		}
+		return nil
 	}
 	sendRequester := func(to string, content mailContent) error {
 		if mailer == nil {
