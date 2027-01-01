@@ -105,8 +105,17 @@ func main() {
 	setupFixedPort := flag.Bool("setup-fixed-telnet-port", false, "require the Telnet port published by the container")
 	setupInternal := flag.Int("setup-internal-port", 27754, "Mojo internal loopback port")
 	backupTool := flag.String("backup-tool", "", "path to the installed backup utility")
+	mailRelay := flag.Bool("mail-relay", false, "read a message on stdin and send it to the recipients given as arguments, using the panel SMTP settings")
 	webPortFile := flag.String("web-port-file", "", "persistent HTTP port settings for native installations")
 	flag.Parse()
+
+	if *mailRelay {
+		if err := relayMessage(*setupRoot, flag.Args(), os.Stdin); err != nil {
+			os.Stderr.WriteString(err.Error() + "\n")
+			os.Exit(1)
+		}
+		return
+	}
 
 	if net.ParseIP(*httpBind) == nil {
 		log.Fatal("Invalid HTTP bind IP")
@@ -151,6 +160,9 @@ func main() {
 	registerEmailPreferences(mux, *setupRoot, auth)
 	registerSupportRobot(mux, *setupRoot, auth)
 	registerInvites(mux, *setupRoot, auth)
+	if err := installMailRelay(*setupRoot); err != nil {
+		log.Printf("Relay email del motore non installato: %v", err)
+	}
 	registerTelegram(service, mux, *setupRoot, auth)
 	registerEffects(mux, *setupRoot, auth)
 	registerUsers(mux, *setupRoot, auth)

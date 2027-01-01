@@ -2,6 +2,10 @@
 
 All notable changes to DXRegia (the `dxregia/` folder) are recorded here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/). The upstream engine keeps its own history in `Changes`.
 
+## 0.39.2 - 2027-01-01
+
+- **Le email inoltrate dal motore usano lo stesso server SMTP del pannello.** Prima passavano da `sendmail`, che con il servizio protetto non riesce a scrivere nella coda di posta, quindi non arrivavano. All'avvio il pannello prepara un piccolo programma (`local_data/dxregia-mail-relay`) che il motore usa al posto di `sendmail` e che spedisce con l'indirizzo, l'utente e la password impostati in Sistema › Server di posta. Se il server di posta non è configurato, l'invio fallisce senza bloccare il nodo.
+
 ## 0.39.1 - 2027-01-01
 
 - **Un'email che non parte non può più bloccare il nodo.** Quando arriva un messaggio DXSpider per un utente con l'inoltro per email attivo, il motore passava il testo a `sendmail` e restava ad aspettare. Il servizio gira con `NoNewPrivileges` e `postdrop` non poteva scrivere nella coda di posta: il motore è rimasto fermo 28 ore (31/12 11:23 – 1/1 15:56) con la porta Telnet che non accettava più connessioni. Ora l'invio parte in un processo separato, senza i collegamenti aperti del nodo e con un limite di 60 secondi, e il motore non lo aspetta. Gli indirizzi non passano più dalla shell.

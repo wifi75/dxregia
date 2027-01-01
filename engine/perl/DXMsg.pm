@@ -101,6 +101,14 @@ for (qw(/usr/sbin/sendmail /usr/lib/sendmail /usr/sbin/sendmail)) {
 	}
 }
 
+# DXRegia 2027-01-01: the panel installs a small relay that sends through the SMTP server set in the panel
+# (sendmail cannot write to the mail queue from the sandboxed service). It is used first when present.
+sub relay_prog
+{
+	my $relay = "$main::root/local_data/dxregia-mail-relay";
+	return -x $relay ? $relay : $email_prog;
+}
+
 # allocate a new object
 # called fromnode, tonode, from, to, datetime, private?, subject, nolinesper  
 sub alloc                  
@@ -518,7 +526,7 @@ sub notify
 	my $to = $ref->{to};
 	my $uref = DXUser::get_current($to);
 	my $dxchan = DXChannel::get($to);
-	if (((*Net::SMTP && $email_server) || $email_prog) && $uref && $uref->wantemail) {
+	if (((*Net::SMTP && $email_server) || relay_prog()) && $uref && $uref->wantemail) {
 		my $email = $uref->email;
 		if ($email) {
 			my @rcpt = ref $email ? @{$email} : $email;
@@ -544,9 +552,9 @@ sub notify
 					$msg->data(map {"$_\n"} @headers, '', @data);
 					$msg->quit;
 				}
-			} elsif ($email_prog) {
+			} elsif (relay_prog()) {
 				# DXRegia 2027-01-01: the mail program runs in a detached child, so a stuck sendmail/postdrop can never freeze the node.
-				$msg = send_email_detached($email_prog, \@rcpt, [map {"$_\r\n"} @headers, '', @data, '.']);
+				$msg = send_email_detached(relay_prog(), \@rcpt, [map {"$_\r\n"} @headers, '', @data, '.']);
 			}
 			dbg("email forwarding error $!") if isdbg('msg') && !$msg && defined $!; 
 		}
