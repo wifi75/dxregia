@@ -2,6 +2,12 @@
 
 All notable changes to DXRegia (the `dxregia/` folder) are recorded here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/). The upstream engine keeps its own history in `Changes`.
 
+## 0.39.0 - 2027-01-01
+
+- **Nuova pagina «Invita altri nodi»** (Rete › Comunicazioni). Un'email di invito già pronta, graficamente curata, nelle sei lingue del pannello: presenta in breve DXRegia, spiega che ci si collega in ingresso o in uscita e che il sistema manda da solo la configurazione adatta al programma del partner (script pronto per DXSpider, dati da inserire per CC Cluster, AR-Cluster e altri), con il pulsante per la registrazione, i dati del nostro nodo, la conferma di collegamento e l'assistenza automatica.
+- **Invio a mano o programmato.** Scrivi l'indirizzo, scegli la lingua e invii con un clic, con anteprima dell'email. In alternativa un elenco di indirizzi con invio automatico: scegli tu la frequenza (ogni settimana, due settimane o mese) e l'ora (UTC). Ogni indirizzo riceve l'email una volta per periodo; un indirizzo nuovo riceve il primo invito alla prima ora scelta.
+- **Limiti di sicurezza.** Al massimo 20 inviti in 24 ore (a mano e automatici insieme), un solo invito a mano per indirizzo nelle 24 ore, controllo che il dominio dell'indirizzo esista, al massimo 200 indirizzi. Nell'email c'è la frase che chiede di rispondere per essere tolti dall'elenco. Gli invii restano nello storico della pagina.
+
 ## 0.38.12 - 2026-12-22
 
 - **L'avviso «nuovo partner collegato» arriva anche su Telegram.** Prima partiva solo per email: un partner che si registra e si aggancia da solo non faceva suonare Telegram. Ora, con l'interruttore delle richieste acceso, arrivano su Telegram anche gli avvisi «nuovo partner collegato», «non si è ancora collegato dopo due giorni» e «preparazione automatica non riuscita». Funzionano anche con le email spente.

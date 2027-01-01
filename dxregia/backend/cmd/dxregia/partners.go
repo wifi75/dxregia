@@ -132,6 +132,12 @@ func registerPartners(ctx context.Context, mux *http.ServeMux, root string, auth
 					processPartnerNotices(root, time.Now().UTC())
 					processDailySummary(root, snapshot, time.Now().UTC())
 					processSupportRobot(ctx, root, healthPartners(root), snapshot, time.Now())
+					if inviteRunning.TryLock() {
+						go func() {
+							defer inviteRunning.Unlock()
+							processInvites(root, time.Now())
+						}()
+					}
 				}
 			}
 		}()
