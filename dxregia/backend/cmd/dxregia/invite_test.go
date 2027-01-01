@@ -38,21 +38,43 @@ func TestInviteMailInEveryLanguage(t *testing.T) {
 }
 
 func TestInviteSchedule(t *testing.T) {
-	now := time.Date(2027, 1, 10, 12, 30, 0, 0, time.UTC)
-	if got := inviteFirstAt(now, 10); !got.Equal(time.Date(2027, 1, 11, 10, 0, 0, 0, time.UTC)) {
-		t.Fatalf("ora già passata: %v", got)
+	now := time.Date(2027, 1, 10, 12, 30, 0, 0, time.UTC) // domenica
+	at := func(y int, m time.Month, d, h int) time.Time { return time.Date(y, m, d, h, 0, 0, 0, time.UTC) }
+	cases := []struct {
+		name string
+		s    inviteSettings
+		want time.Time
+	}{
+		{"domenica, ora già passata: la domenica dopo", inviteSettings{Every: "week", Day: 0, Hour: 10}, at(2027, 1, 17, 10)},
+		{"domenica, ora ancora da venire: oggi", inviteSettings{Every: "week", Day: 0, Hour: 15}, at(2027, 1, 10, 15)},
+		{"mercoledì", inviteSettings{Every: "week", Day: 3, Hour: 9}, at(2027, 1, 13, 9)},
+		{"giorno 5 del mese già passato: il mese dopo", inviteSettings{Every: "month", Day: 5, Hour: 9}, at(2027, 2, 5, 9)},
+		{"giorno 20 del mese: questo mese", inviteSettings{Every: "month", Day: 20, Hour: 9}, at(2027, 1, 20, 9)},
 	}
-	if got := inviteFirstAt(now, 15); !got.Equal(time.Date(2027, 1, 10, 15, 0, 0, 0, time.UTC)) {
-		t.Fatalf("ora ancora da venire: %v", got)
-	}
-	for every, want := range map[string]time.Time{
-		"week":   time.Date(2027, 1, 17, 10, 0, 0, 0, time.UTC),
-		"2weeks": time.Date(2027, 1, 24, 10, 0, 0, 0, time.UTC),
-		"month":  time.Date(2027, 2, 10, 10, 0, 0, 0, time.UTC),
-	} {
-		if got := inviteNextAfter(now, every, 10); !got.Equal(want) {
-			t.Fatalf("%s: %v, atteso %v", every, got, want)
+	for _, c := range cases {
+		if got := c.s.firstAt(now); !got.Equal(c.want) {
+			t.Fatalf("%s: %v, atteso %v", c.name, got, c.want)
 		}
+	}
+	// dopo un invio fatto proprio nel giorno scelto
+	sent := at(2027, 1, 13, 9) // mercoledì
+	for name, c := range map[string]struct {
+		s    inviteSettings
+		from time.Time
+		want time.Time
+	}{
+		"week":            {inviteSettings{Every: "week", Day: 3, Hour: 9}, sent, at(2027, 1, 20, 9)},
+		"2weeks":          {inviteSettings{Every: "2weeks", Day: 3, Hour: 9}, sent, at(2027, 1, 27, 9)},
+		"month":           {inviteSettings{Every: "month", Day: 13, Hour: 9}, sent, at(2027, 2, 13, 9)},
+		"month giorno 1":  {inviteSettings{Every: "month", Day: 1, Hour: 9}, at(2027, 2, 1, 9), at(2027, 3, 1, 9)},
+		"month giorno 28": {inviteSettings{Every: "month", Day: 28, Hour: 9}, at(2027, 2, 28, 9), at(2027, 3, 28, 9)},
+	} {
+		if got := c.s.nextAfter(c.from); !got.Equal(c.want) {
+			t.Fatalf("%s: %v, atteso %v", name, got, c.want)
+		}
+	}
+	if !validInviteDay("month", 28) || validInviteDay("month", 29) || validInviteDay("month", 0) || !validInviteDay("week", 0) || validInviteDay("week", 7) {
+		t.Fatal("giorni validi sbagliati")
 	}
 }
 
@@ -79,10 +101,13 @@ func TestInviteAPI(t *testing.T) {
 	if w := call("PUT", "/api/invite", `{"Enabled":true,"Every":"daily","Hour":10}`, true); w.Code != 400 {
 		t.Fatalf("frequenza non valida: %d", w.Code)
 	}
-	if w := call("PUT", "/api/invite", `{"Enabled":true,"Every":"month","Hour":10,"Recipients":[{"Email":"Mario <m@example.org>"}]}`, true); w.Code != 400 {
+	if w := call("PUT", "/api/invite", `{"Enabled":true,"Every":"month","Day":15,"Hour":10,"Recipients":[{"Email":"Mario <m@example.org>"}]}`, true); w.Code != 400 {
 		t.Fatalf("indirizzo con nome: %d", w.Code)
 	}
-	if w := call("PUT", "/api/invite", `{"Enabled":true,"Every":"month","Hour":10,"Recipients":[{"Email":"A@Example.org","Lang":"de"},{"Email":"a@example.org","Lang":"it"},{"Email":"b@example.org","Lang":"xx"}]}`, true); w.Code != 204 {
+	if w := call("PUT", "/api/invite", `{"Enabled":true,"Every":"month","Day":29,"Hour":10}`, true); w.Code != 400 {
+		t.Fatalf("giorno del mese non valido: %d", w.Code)
+	}
+	if w := call("PUT", "/api/invite", `{"Enabled":true,"Every":"month","Day":15,"Hour":10,"Recipients":[{"Email":"A@Example.org","Lang":"de"},{"Email":"a@example.org","Lang":"it"},{"Email":"b@example.org","Lang":"xx"}]}`, true); w.Code != 204 {
 		t.Fatalf("salvataggio: %d %s", w.Code, w.Body)
 	}
 	var saved struct {

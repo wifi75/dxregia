@@ -3,8 +3,12 @@
 
   type Recipient = { Email: string; Lang: string; NextAt?: string; LastSent?: string }
   type Entry = { Email: string; Lang: string; Status: string; At: string; Auto: boolean }
-  type State = { Enabled: boolean; Every: string; Hour: number; Recipients: Recipient[]; Log: Entry[]; Languages: string[]; MailReady: boolean; SentToday: number; Limit: number }
+  type State = { Enabled: boolean; Every: string; Hour: number; Day: number; Recipients: Recipient[]; Log: Entry[]; Languages: string[]; MailReady: boolean; SentToday: number; Limit: number }
   const languageNames: Record<string, string> = { it: 'Italiano', en: 'English', es: 'Español', de: 'Deutsch', fr: 'Français', pt: 'Português' }
+  const weekdays: [number, string][] = [[1, 'lunedì'], [2, 'martedì'], [3, 'mercoledì'], [4, 'giovedì'], [5, 'venerdì'], [6, 'sabato'], [0, 'domenica']]
+  const monthDays = Array.from({ length: 28 }, (_, index) => index + 1)
+  // Passando da settimanale a mensile (o al contrario) il giorno scelto non ha più senso: si riparte dal primo.
+  function everyChanged() { if (state) state.Day = 1 }
   const everyNames: Record<string, string> = { week: 'Ogni settimana', '2weeks': 'Ogni due settimane', month: 'Ogni mese' }
 
   let state = $state<State>()
@@ -76,7 +80,7 @@
     try {
       const response = await fetch('/api/invite', {
         method: 'PUT', headers: { 'Content-Type': 'application/json' }, signal: AbortSignal.timeout(40000),
-        body: JSON.stringify({ Enabled: state.Enabled, Every: state.Every, Hour: Number(state.Hour), Recipients: state.Recipients.map(item => ({ Email: item.Email, Lang: item.Lang })) }),
+        body: JSON.stringify({ Enabled: state.Enabled, Every: state.Every, Day: Number(state.Day), Hour: Number(state.Hour), Recipients: state.Recipients.map(item => ({ Email: item.Email, Lang: item.Lang })) }),
       })
       if (!response.ok) { error = (await response.text()).trim(); return }
       saveMessage = 'Invio automatico salvato.'
@@ -119,13 +123,22 @@
         <label class="choice"><input type="checkbox" bind:checked={state.Enabled} /> Attiva l’invio automatico</label>
         <div class="row">
           <label>Frequenza
-            <select bind:value={state.Every}>{#each Object.entries(everyNames) as [value, name]}<option {value}>{name}</option>{/each}</select>
+            <select bind:value={state.Every} onchange={everyChanged}>{#each Object.entries(everyNames) as [value, name]}<option {value}>{name}</option>{/each}</select>
           </label>
+          {#if state.Every === 'month'}
+            <label>Giorno del mese
+              <select bind:value={state.Day}>{#each monthDays as day}<option value={day}>{day}</option>{/each}</select>
+            </label>
+          {:else}
+            <label>Giorno della settimana
+              <select bind:value={state.Day}>{#each weekdays as [value, name]}<option {value}>{name}</option>{/each}</select>
+            </label>
+          {/if}
           <label>Ora (UTC)
             <select bind:value={state.Hour}>{#each Array.from({ length: 24 }, (_, hour) => hour) as hour}<option value={hour}>{String(hour).padStart(2, '0')}:00</option>{/each}</select>
           </label>
         </div>
-        <p class="hint">Ogni indirizzo riceve l’email una volta per periodo, all’ora scelta. Un indirizzo appena aggiunto riceve il primo invito alla prossima ora scelta. L’ora è UTC: le 10:00 UTC sono le 11:00 in Italia d’inverno.</p>
+        <p class="hint">Ogni indirizzo riceve l’email una volta per periodo, nel giorno e all’ora scelti (il giorno del mese arriva al 28, così esiste in ogni mese). Un indirizzo appena aggiunto riceve il primo invito alla prossima ora scelta. L’ora è UTC: le 10:00 UTC sono le 11:00 in Italia d’inverno.</p>
         <div class="row">
           <label>Aggiungi un indirizzo <input type="email" bind:value={newEmail} maxlength="254" autocomplete="off" spellcheck="false" /></label>
           <label>Lingua

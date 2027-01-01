@@ -2,6 +2,10 @@
 
 All notable changes to DXRegia (the `dxregia/` folder) are recorded here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/). The upstream engine keeps its own history in `Changes`.
 
+## 0.40.0 - 2027-01-01
+
+- **Negli inviti automatici scegli anche il giorno.** Oltre alla frequenza e all'ora (UTC), ora scegli il giorno della settimana (con «ogni settimana» e «ogni due settimane») oppure il giorno del mese (con «ogni mese», da 1 a 28 così esiste in ogni mese). Il primo invito a un indirizzo appena aggiunto parte alla prossima volta che capita quel giorno e quell'ora; i successivi seguono lo stesso calendario.
+
 ## 0.39.4 - 2027-01-01
 
 - **La pagina «Invita altri nodi» si apre anche prima del primo invio.** Se non era ancora stato mandato nessun invito, l'elenco degli ultimi invii arrivava come «nulla» e la pagina restava ferma su «Caricamento…». Ora l'elenco è vuoto e la pagina lo gestisce comunque.

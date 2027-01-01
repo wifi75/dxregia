@@ -4,6 +4,7 @@
 
 ## Prossimo passo
 - 0.38.10: richiesta `set-inbound:` nel motore (password in ingresso scelta dal sysop per nodi DXSpider normali). Nessun pulsante «Imposta password» nel pannello.
+- 0.40.0: invio automatico degli inviti con giorno scelto (settimana: 0-6, mese: 1-28), campo `Day` in `dxregia-invite.json`.
 - 0.39.4: la pagina Invita altri nodi non si apriva senza invii nel log (`Log: null`); corretto server e pagina.
 - 0.39.3: menu laterale con scorrimento su schermi bassi e voci di menu tradotte (`adminTranslations.ts`). Le pagine nuove come «Invita altri nodi» hanno ancora i testi interni solo in italiano.
 - 0.39.2: le email inoltrate dal motore passano dallo stesso SMTP del pannello (`mail_relay.go`, `-mail-relay`, script `local_data/dxregia-mail-relay`, `DXMsg::relay_prog`). Da provare con un messaggio vero a un utente con inoltro email attivo.

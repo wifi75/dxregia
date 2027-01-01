@@ -35,6 +35,7 @@ type inviteRecipient struct {
 type inviteSettings struct {
 	Enabled    bool
 	Every      string // week, 2weeks, month
+	Day        int    // giorno: con «week» e «2weeks» il giorno della settimana (0 domenica … 6 sabato), con «month» il giorno del mese (1-28)
 	Hour       int    // ora UTC
 	Recipients []inviteRecipient
 }
@@ -69,6 +70,9 @@ func readInviteSettings(root string) inviteSettings {
 	}
 	if settings.Hour < 0 || settings.Hour > 23 {
 		settings.Hour = 10
+	}
+	if !validInviteDay(settings.Every, settings.Day) {
+		settings.Day = 1
 	}
 	if settings.Recipients == nil {
 		settings.Recipients = []inviteRecipient{}
@@ -105,37 +109,56 @@ func inviteSentToday(root string, now time.Time) int {
 	return count
 }
 
-// inviteFirstAt è la prossima volta che capita l'ora scelta (oggi se non è ancora passata, altrimenti domani).
-func inviteFirstAt(now time.Time, hour int) time.Time {
-	day := now.UTC().Truncate(24 * time.Hour)
-	at := day.Add(time.Duration(hour) * time.Hour)
-	if !at.After(now) {
-		at = at.AddDate(0, 0, 1)
+func validInviteDay(every string, day int) bool {
+	if every == "month" {
+		return day >= 1 && day <= 28 // fino al 28: esiste in ogni mese
+	}
+	return day >= 0 && day <= 6
+}
+
+// inviteSlotAfter è il primo giorno e ora scelti che cadono dopo `t`: il giorno della settimana, oppure il giorno del mese.
+func inviteSlotAfter(t time.Time, every string, day, hour int) time.Time {
+	t = t.UTC()
+	start := t.Truncate(24 * time.Hour).Add(time.Duration(hour) * time.Hour)
+	if every == "month" {
+		at := time.Date(t.Year(), t.Month(), day, hour, 0, 0, 0, time.UTC)
+		if !at.After(t) {
+			at = time.Date(t.Year(), t.Month()+1, day, hour, 0, 0, 0, time.UTC)
+		}
+		return at
+	}
+	at := start.AddDate(0, 0, (day-int(start.Weekday())+7)%7)
+	if !at.After(t) {
+		at = at.AddDate(0, 0, 7)
 	}
 	return at
 }
 
-// inviteNextAfter è la data del prossimo invio dopo uno fatto in `from`: stessa ora scelta, dopo una settimana, due o un mese.
-func inviteNextAfter(from time.Time, every string, hour int) time.Time {
-	day := from.UTC().Truncate(24 * time.Hour)
-	switch every {
-	case "week":
-		day = day.AddDate(0, 0, 7)
-	case "2weeks":
-		day = day.AddDate(0, 0, 14)
-	default:
-		day = day.AddDate(0, 1, 0)
-	}
-	return day.Add(time.Duration(hour) * time.Hour)
+// inviteFirstAt è il primo invio di un indirizzo appena aggiunto: la prossima volta che capita il giorno e l'ora scelti.
+func (s inviteSettings) firstAt(now time.Time) time.Time {
+	return inviteSlotAfter(now, s.Every, s.Day, s.Hour)
 }
 
-// scheduleInvites ricalcola le date: dopo un cambio di ora o di frequenza valgono subito le nuove.
+// inviteNextAfter è il prossimo invio dopo uno fatto in `from`: il giorno e l'ora scelti della settimana, delle due settimane o del mese dopo.
+func (s inviteSettings) nextAfter(from time.Time) time.Time {
+	switch s.Every {
+	case "week":
+		from = from.AddDate(0, 0, 6)
+	case "2weeks":
+		from = from.AddDate(0, 0, 13)
+	default:
+		from = from.AddDate(0, 0, 27)
+	}
+	return inviteSlotAfter(from, s.Every, s.Day, s.Hour)
+}
+
+// schedule ricalcola le date: dopo un cambio di giorno, ora o frequenza valgono subito le nuove.
 func (s *inviteSettings) schedule(now time.Time) {
 	for i := range s.Recipients {
 		if s.Recipients[i].LastSent.IsZero() {
-			s.Recipients[i].NextAt = inviteFirstAt(now, s.Hour)
+			s.Recipients[i].NextAt = s.firstAt(now)
 		} else {
-			s.Recipients[i].NextAt = inviteNextAfter(s.Recipients[i].LastSent, s.Every, s.Hour)
+			s.Recipients[i].NextAt = s.nextAfter(s.Recipients[i].LastSent)
 		}
 	}
 }
@@ -178,7 +201,7 @@ func processInvites(root string, now time.Time) {
 		recipient.NextAt = now.Add(time.Hour)
 	} else {
 		recipient.LastSent = now
-		recipient.NextAt = inviteNextAfter(now, settings.Every, settings.Hour)
+		recipient.NextAt = settings.nextAfter(now)
 	}
 	appendInviteLog(root, entry)
 	if err := writePrivateJSON(inviteSettingsPath(root), settings); err != nil {
@@ -267,8 +290,8 @@ func registerInvites(mux *http.ServeMux, root string, auth *sysopAuth) {
 			http.Error(w, "Richiesta non valida.", http.StatusBadRequest)
 			return
 		}
-		if !validInviteEvery(input.Every) || input.Hour < 0 || input.Hour > 23 || len(input.Recipients) > inviteMaxRecipients {
-			http.Error(w, fmt.Sprintf("Scegli la frequenza e un’ora da 0 a 23 (UTC); al massimo %d indirizzi.", inviteMaxRecipients), http.StatusBadRequest)
+		if !validInviteEvery(input.Every) || input.Hour < 0 || input.Hour > 23 || !validInviteDay(input.Every, input.Day) || len(input.Recipients) > inviteMaxRecipients {
+			http.Error(w, fmt.Sprintf("Scegli la frequenza, il giorno e un’ora da 0 a 23 (UTC); al massimo %d indirizzi.", inviteMaxRecipients), http.StatusBadRequest)
 			return
 		}
 		inviteLock.Lock()
@@ -278,7 +301,7 @@ func registerInvites(mux *http.ServeMux, root string, auth *sysopAuth) {
 		for _, recipient := range old.Recipients {
 			known[recipient.Email] = recipient
 		}
-		settings := inviteSettings{Enabled: input.Enabled, Every: input.Every, Hour: input.Hour, Recipients: []inviteRecipient{}}
+		settings := inviteSettings{Enabled: input.Enabled, Every: input.Every, Day: input.Day, Hour: input.Hour, Recipients: []inviteRecipient{}}
 		seen := map[string]bool{}
 		ctx, cancel := context.WithTimeout(r.Context(), 30*time.Second)
 		defer cancel()
