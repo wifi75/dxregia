@@ -2,6 +2,11 @@
 
 All notable changes to DXRegia (the `dxregia/` folder) are recorded here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/). The upstream engine keeps its own history in `Changes`.
 
+## 0.39.1 - 2027-01-01
+
+- **Un'email che non parte non può più bloccare il nodo.** Quando arriva un messaggio DXSpider per un utente con l'inoltro per email attivo, il motore passava il testo a `sendmail` e restava ad aspettare. Il servizio gira con `NoNewPrivileges` e `postdrop` non poteva scrivere nella coda di posta: il motore è rimasto fermo 28 ore (31/12 11:23 – 1/1 15:56) con la porta Telnet che non accettava più connessioni. Ora l'invio parte in un processo separato, senza i collegamenti aperti del nodo e con un limite di 60 secondi, e il motore non lo aspetta. Gli indirizzi non passano più dalla shell.
+- **Da sapere:** con questo permesso mancante l'email inoltrata dal motore non viene comunque consegnata. Il nodo resta in piedi.
+
 ## 0.39.0 - 2027-01-01
 
 - **Nuova pagina «Invita altri nodi»** (Rete › Comunicazioni). Un'email di invito già pronta, graficamente curata, nelle sei lingue del pannello: presenta in breve DXRegia, spiega che ci si collega in ingresso o in uscita e che il sistema manda da solo la configurazione adatta al programma del partner (script pronto per DXSpider, dati da inserire per CC Cluster, AR-Cluster e altri), con il pulsante per la registrazione, i dati del nostro nodo, la conferma di collegamento e l'assistenza automatica.

@@ -24,6 +24,7 @@ use DXProtout;
 use DXDebug;
 use DXLog;
 use IO::File;
+use POSIX ();
 use Fcntl;
 
 eval {
@@ -34,7 +35,7 @@ use strict;
 
 use vars qw(%work @msg $msgdir %valid %busy $maxage $last_clean $residencetime
 			@badmsg @swop $swopfn $badmsgfn $forwardfn @forward $timeout $waittime
-			$email_server $email_prog $email_from
+			$email_server $email_prog $email_from $email_timeout
 		    $queueinterval $lastq $importfn $minchunk $maxchunk $bulltopriv);
 
 %work = ();						# outstanding jobs
@@ -473,6 +474,43 @@ sub handle_49
 
 
 
+# DXRegia 2027-01-01: the engine used to pipe the message into sendmail and wait for it. When the mail system did not accept it
+# (for example postdrop refused by the service sandbox) the wait never ended and the whole node stayed frozen for a day.
+# The message is now handed to a detached child (double fork), closed on every inherited descriptor, with a time limit.
+# Returns true when the child was started; the delivery result is not waited for.
+$email_timeout = 60 unless defined $email_timeout;
+sub send_email_detached
+{
+	my ($prog, $rcpt, $lines) = @_;
+	my @cmd = split(' ', $prog);
+	push @cmd, @$rcpt;
+	return 0 unless @cmd && @$rcpt;
+	my $pid = fork();
+	return 0 unless defined $pid;
+	if ($pid) {
+		waitpid($pid, 0);			# the first child exits at once
+		return 1;
+	}
+	# first child: start the real worker and leave immediately, so that nobody has to wait for it
+	my $worker = fork();
+	POSIX::_exit(1) unless defined $worker;
+	POSIX::_exit(0) if $worker;
+	# worker: own session, no inherited sockets or files, hard time limit
+	POSIX::setsid();
+	POSIX::close($_) for 3 .. 255;
+	local $SIG{ALRM} = sub { kill 'TERM', -$$; POSIX::_exit(2) };
+	local $SIG{PIPE} = 'IGNORE';
+	alarm($email_timeout);
+	my $out;
+	unless (open($out, '|-', @cmd)) {
+		POSIX::_exit(3);
+	}
+	print $out @$lines;
+	close($out);
+	POSIX::_exit(0);
+}
+
+
 sub notify
 {
 	my $ref = shift;
@@ -507,11 +545,8 @@ sub notify
 					$msg->quit;
 				}
 			} elsif ($email_prog) {
-				$msg = new IO::File "|$email_prog " . join(' ', @rcpt);
-				if ($msg) {
-					print $msg map {"$_\r\n"} @headers, '', @data, '.';
-					$msg->close;
-				}
+				# DXRegia 2027-01-01: the mail program runs in a detached child, so a stuck sendmail/postdrop can never freeze the node.
+				$msg = send_email_detached($email_prog, \@rcpt, [map {"$_\r\n"} @headers, '', @data, '.']);
 			}
 			dbg("email forwarding error $!") if isdbg('msg') && !$msg && defined $!; 
 		}

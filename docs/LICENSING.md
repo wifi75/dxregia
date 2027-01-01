@@ -13,6 +13,7 @@ Differenze rispetto alla base per i file del motore effettivamente installati:
 | File | Modifica DXRegia |
 | --- | --- |
 | `cmd/set/password.pl`, `cmd/unset/password.pl`, `cmd/sysop.pl` | Gestione delle credenziali Telnet con hash e del prompt di autenticazione. |
+| `perl/DXMsg.pm` | Invio dell’email di inoltro in un processo separato con limite di tempo, senza bloccare il nodo. |
 | `perl/DXCommandmode.pm` | Persistenza degli spot differiti prima dell’inoltro. |
 | `perl/ExtMsg.pm` | Banner prima del login, autenticazione, gestione Telnet dei partner e log delle fasi senza credenziali. |
 | `perl/Verify.pm` | Uso di Digest::SHA del core Perl per la compatibilità Debian. |

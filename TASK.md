@@ -4,6 +4,7 @@
 
 ## Prossimo passo
 - 0.38.10: richiesta `set-inbound:` nel motore (password in ingresso scelta dal sysop per nodi DXSpider normali). Nessun pulsante «Imposta password» nel pannello.
+- 0.39.1: l'invio email del motore (`DXMsg::notify`) non blocca più il nodo. Le email inoltrate dal motore non arrivano comunque finché il servizio ha `NoNewPrivileges` (postdrop non scrive in `maildrop`): decidere se usare un SMTP interno o togliere l'inoltro per email dall'utente. Provato a mano in isolamento (risposta immediata, invio, blocco terminato dopo il limite), non su un motore completo.
 - 0.39.0: pagina «Invita altri nodi» (Rete › Comunicazioni): email di invito in 6 lingue, invio a mano o automatico con frequenza e ora scelte. Non vista in un browser: controllare impaginazione, anteprima e un invio di prova a un proprio indirizzo prima di mettere l'elenco. Testi del pannello solo in italiano (niente righe in `adminTranslations.ts`). Nessun link di disiscrizione automatico: si risponde all'email e si toglie a mano.
 - 0.38.12: avvisi sui partner nuovi anche su Telegram (interruttore richieste).
 - 0.38.11: la password salvata (`.inbound`) viene cancellata se il motore rifiuta la richiesta.
