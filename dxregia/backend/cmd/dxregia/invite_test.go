@@ -105,3 +105,17 @@ func TestInviteAPI(t *testing.T) {
 		t.Fatalf("anteprima: %d", w.Code)
 	}
 }
+
+func TestInviteGetWithoutLogReturnsEmptyLists(t *testing.T) {
+	root := t.TempDir()
+	mux := http.NewServeMux()
+	registerInvites(mux, root, &sysopAuth{session: sessionHash("s"), expires: time.Now().Add(time.Hour), factorOK: true})
+	request := httptest.NewRequest(http.MethodGet, "/api/invite", nil)
+	request.AddCookie(&http.Cookie{Name: sysopCookie, Value: "s"})
+	recorder := httptest.NewRecorder()
+	mux.ServeHTTP(recorder, request)
+	body := recorder.Body.String()
+	if recorder.Code != http.StatusOK || strings.Contains(body, `"Log":null`) || strings.Contains(body, `"Recipients":null`) {
+		t.Fatalf("elenchi vuoti attesi, non null: %d %s", recorder.Code, body)
+	}
+}

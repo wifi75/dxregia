@@ -133,11 +133,11 @@
           </label>
           <button type="button" class="small" onclick={addRecipient}>Aggiungi all’elenco</button>
         </div>
-        {#if state.Recipients.length}
+        {#if state.Recipients?.length}
           <table>
             <thead><tr><th>Indirizzo</th><th>Lingua</th><th>Ultimo invio</th><th>Prossimo invio</th><th></th></tr></thead>
             <tbody>
-              {#each state.Recipients as recipient (recipient.Email)}
+              {#each state.Recipients ?? [] as recipient (recipient.Email)}
                 <tr>
                   <td>{recipient.Email}</td>
                   <td>
@@ -171,9 +171,9 @@
     {/if}
 
     <h2>Ultimi invii</h2>
-    {#if state.Log.length}
+    {#if state.Log?.length}
       <ul class="log">
-        {#each state.Log as entry}
+        {#each state.Log ?? [] as entry}
           <li><strong>{entry.Email}</strong> — {entry.Status} · {when(entry.At)} · {entry.Auto ? 'automatico' : 'a mano'} · {languageNames[entry.Lang] ?? entry.Lang}</li>
         {/each}
       </ul>

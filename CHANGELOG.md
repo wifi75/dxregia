@@ -2,6 +2,10 @@
 
 All notable changes to DXRegia (the `dxregia/` folder) are recorded here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/). The upstream engine keeps its own history in `Changes`.
 
+## 0.39.4 - 2027-01-01
+
+- **La pagina «Invita altri nodi» si apre anche prima del primo invio.** Se non era ancora stato mandato nessun invito, l'elenco degli ultimi invii arrivava come «nulla» e la pagina restava ferma su «Caricamento…». Ora l'elenco è vuoto e la pagina lo gestisce comunque.
+
 ## 0.39.3 - 2027-01-01
 
 - **Menu laterale del pannello ordinato anche su schermi bassi.** Sui portatili con poca altezza le ultime voci del menu finivano sopra il nome del nodo: ora il menu scorre.

@@ -233,6 +233,9 @@ func registerInvites(mux *http.ServeMux, root string, auth *sysopAuth) {
 		inviteLock.Lock()
 		settings, log := readInviteSettings(root), readInviteLog(root)
 		inviteLock.Unlock()
+		if log == nil {
+			log = []inviteLogEntry{} // la pagina legge .length: un elenco vuoto non deve diventare null
+		}
 		slices.Reverse(log)
 		if len(log) > 20 {
 			log = log[:20]
