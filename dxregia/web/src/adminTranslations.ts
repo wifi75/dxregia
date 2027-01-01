@@ -5,6 +5,21 @@
 export const adminLanguages = ['it', 'en', 'es', 'de', 'fr', 'pt'] as const
 
 export const adminRows: string[][] = [
+  // Menu laterale
+  ["Panoramica", "Overview", "Resumen", "Übersicht", "Aperçu", "Visão geral"],
+  ["Utenti", "Users", "Usuarios", "Benutzer", "Utilisateurs", "Utilizadores"],
+  ["Sistema", "System", "Sistema", "System", "Système", "Sistema"],
+  ["Aggiornamenti", "Updates", "Actualizaciones", "Aktualisierungen", "Mises à jour", "Atualizações"],
+  ["Sicurezza", "Security", "Seguridad", "Sicherheit", "Sécurité", "Segurança"],
+  ["Effetti grafici", "Visual effects", "Efectos gráficos", "Grafikeffekte", "Effets graphiques", "Efeitos gráficos"],
+  ["Posizione radioamatori", "Radio amateurs’ location", "Ubicación de radioaficionados", "Standort der Funkamateure", "Position des radioamateurs", "Localização dos radioamadores"],
+  ["Collegamento e utenti", "Link and users", "Enlace y usuarios", "Verbindung und Benutzer", "Liaison et utilisateurs", "Ligação e utilizadores"],
+  ["Comandi degli utenti", "User commands", "Comandos de los usuarios", "Benutzerbefehle", "Commandes des utilisateurs", "Comandos dos utilizadores"],
+  ["Telegram degli utenti", "Users’ Telegram", "Telegram de los usuarios", "Telegram der Benutzer", "Telegram des utilisateurs", "Telegram dos utilizadores"],
+  ["Filtri e blocchi", "Filters and blocks", "Filtros y bloqueos", "Filter und Sperren", "Filtres et blocages", "Filtros e bloqueios"],
+  ["Invita altri nodi", "Invite other nodes", "Invitar a otros nodos", "Andere Knoten einladen", "Inviter d’autres nœuds", "Convidar outros nós"],
+  ["Mappa della rete", "Network map", "Mapa de la red", "Netzwerkkarte", "Carte du réseau", "Mapa da rede"],
+  ["Reverse Beacon Network", "Reverse Beacon Network", "Reverse Beacon Network", "Reverse Beacon Network", "Reverse Beacon Network", "Reverse Beacon Network"],
   // Assistenza automatica ai partner
   ["Questo partner non ha indicato un indirizzo: non puoi chiamarlo, deve collegarsi lui al tuo nodo.", "This partner gave no address: you cannot call them, they have to connect to your node.", "Este socio no indicó una dirección: no puedes llamarlo, tiene que conectarse él a tu nodo.", "Dieser Partner hat keine Adresse angegeben: du kannst ihn nicht anrufen, er muss sich mit deinem Knoten verbinden.", "Ce partenaire n’a pas indiqué d’adresse : tu ne peux pas l’appeler, c’est à lui de se connecter à ton nœud.", "Este parceiro não indicou um endereço: não o podes chamar, tem de ser ele a ligar-se ao teu nó."],
   ["Problemi che il robot riconosce e cosa scrive al partner", "Problems the robot recognises and what it writes to the partner", "Problemas que el robot reconoce y qué escribe al socio", "Probleme, die der Roboter erkennt, und was er dem Partner schreibt", "Problèmes que le robot reconnaît et ce qu’il écrit au partenaire", "Problemas que o robô reconhece e o que escreve ao parceiro"],

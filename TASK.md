@@ -4,6 +4,7 @@
 
 ## Prossimo passo
 - 0.38.10: richiesta `set-inbound:` nel motore (password in ingresso scelta dal sysop per nodi DXSpider normali). Nessun pulsante «Imposta password» nel pannello.
+- 0.39.3: menu laterale con scorrimento su schermi bassi e voci di menu tradotte (`adminTranslations.ts`). Le pagine nuove come «Invita altri nodi» hanno ancora i testi interni solo in italiano.
 - 0.39.2: le email inoltrate dal motore passano dallo stesso SMTP del pannello (`mail_relay.go`, `-mail-relay`, script `local_data/dxregia-mail-relay`, `DXMsg::relay_prog`). Da provare con un messaggio vero a un utente con inoltro email attivo.
 - 0.39.1: l'invio email del motore (`DXMsg::notify`) non blocca più il nodo. Le email inoltrate dal motore non arrivano comunque finché il servizio ha `NoNewPrivileges` (postdrop non scrive in `maildrop`): decidere se usare un SMTP interno o togliere l'inoltro per email dall'utente. Provato a mano in isolamento (risposta immediata, invio, blocco terminato dopo il limite), non su un motore completo.
 - 0.39.0: pagina «Invita altri nodi» (Rete › Comunicazioni): email di invito in 6 lingue, invio a mano o automatico con frequenza e ora scelte. Non vista in un browser: controllare impaginazione, anteprima e un invio di prova a un proprio indirizzo prima di mettere l'elenco. Testi del pannello solo in italiano (niente righe in `adminTranslations.ts`). Nessun link di disiscrizione automatico: si risponde all'email e si toglie a mano.

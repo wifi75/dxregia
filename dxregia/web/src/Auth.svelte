@@ -645,7 +645,7 @@
   .sidebar-title { margin: 0; font-size: 1.02rem; color: #ffffff; font-weight: 750; letter-spacing: .02em; }
   .drawer nav { flex: 1; }
   .drawer ul { margin: 0; padding: 0; list-style: none; }
-  .side-nav { display: flex; gap: 8px; flex: 1; min-height: 0; }
+  .side-nav { display: flex; gap: 8px; flex: 1 0 auto; }
   .rail { display: flex; flex-direction: column; gap: 4px; flex: 0 0 76px; padding-right: 6px; border-right: 1px solid #ffffff1f; }
   .rail-btn { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; width: 100%; height: auto; min-height: 56px; padding: 7px 2px; border: 0; border-radius: 10px; background: none; box-shadow: none; color: #9fb6cb; cursor: pointer; }
   .rail-btn svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }

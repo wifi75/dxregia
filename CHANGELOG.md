@@ -2,6 +2,11 @@
 
 All notable changes to DXRegia (the `dxregia/` folder) are recorded here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/). The upstream engine keeps its own history in `Changes`.
 
+## 0.39.3 - 2027-01-01
+
+- **Menu laterale del pannello ordinato anche su schermi bassi.** Sui portatili con poca altezza le ultime voci del menu finivano sopra il nome del nodo: ora il menu scorre.
+- **Voci del menu tradotte.** Panoramica, Utenti, Sistema, Aggiornamenti, Sicurezza, Effetti grafici, Invita altri nodi e altre restavano in italiano quando il pannello era in un'altra lingua. Ora hanno le traduzioni nelle cinque lingue.
+
 ## 0.39.2 - 2027-01-01
 
 - **Le email inoltrate dal motore usano lo stesso server SMTP del pannello.** Prima passavano da `sendmail`, che con il servizio protetto non riesce a scrivere nella coda di posta, quindi non arrivavano. All'avvio il pannello prepara un piccolo programma (`local_data/dxregia-mail-relay`) che il motore usa al posto di `sendmail` e che spedisce con l'indirizzo, l'utente e la password impostati in Sistema › Server di posta. Se il server di posta non è configurato, l'invio fallisce senza bloccare il nodo.
