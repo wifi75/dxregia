@@ -10,6 +10,8 @@
   }
   let auroraHidden = $state(hiddenNow('dxregia-sponsor-closed'))
   let telegramHidden = $state(hiddenNow('dxregia-telegram-banner-closed'))
+  let lotwHidden = $state(hiddenNow('dxregia-superlotw-banner-closed'))
+  const shown = $derived([auroraHidden, telegramHidden, lotwHidden].filter(hidden => !hidden).length)
   const close = (key: string, done: () => void) => {
     done()
     try { localStorage.setItem(key, String(Date.now())) } catch { /* solo una comodità */ }
@@ -49,8 +51,8 @@
   </g>
 {/snippet}
 
-{#if !auroraHidden || !telegramHidden}
-  <div class="banners" class:single={auroraHidden || telegramHidden}>
+{#if shown > 0}
+  <div class="banners" class:single={shown === 1}>
   {#if effects.Sleigh && !still}
     {#key sleighKey}
       {#if sleighKey > 0}
@@ -131,6 +133,22 @@
         <button class="close" type="button" aria-label={t('sponsorClose')} title={t('sponsorClose')} onclick={() => close('dxregia-telegram-banner-closed', () => { telegramHidden = true })}>×</button>
       </aside>
     {/if}
+    {#if !lotwHidden}
+      <aside class="card lotw" class:last-odd={shown === 3} aria-label="SuperLoTW">
+        <img class="icon logo" src="/brand/superlotw-logo-96.png" srcset="/brand/superlotw-logo-96.png 1x, /brand/superlotw-logo-192.png 2x" width="46" height="46" alt="" loading="lazy" />
+        <div class="body">
+          <p class="head"><strong class="name">SuperLoTW</strong><span class="pill free">{t('sponsorFree')}</span><span class="pill fresh">{t('sponsorLoPill')}</span><span class="tagline">{t('sponsorLoTag')}</span></p>
+          <ul class="chips">
+            <li>{t('sponsorLoA')}</li><li>{t('sponsorLoB')}</li><li>{t('sponsorLoC')}</li><li class="feat">{t('sponsorLoD')}</li>
+          </ul>
+        </div>
+        <a class="get" href="https://play.google.com/store/apps/details?id=com.tizianocassone.superlotw&utm_source=dxregia" target="_blank" rel="noopener noreferrer">
+          <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="currentColor"><path d="M5 3.500v17a1 1 0 0 0 1.500.9l14-8.500a1 1 0 0 0 0-1.800l-14-8.500A1 1 0 0 0 5 3.500z" /></svg>
+          {t('sponsorLoGo')}
+        </a>
+        <button class="close" type="button" aria-label={t('sponsorClose')} title={t('sponsorClose')} onclick={() => close('dxregia-superlotw-banner-closed', () => { lotwHidden = true })}>×</button>
+      </aside>
+    {/if}
   </div>
 {/if}
 
@@ -139,6 +157,10 @@
   .banners.single { grid-template-columns: minmax(0, 1fr); }
   .card { position: relative; display: flex; align-items: center; gap: 12px; min-width: 0; box-sizing: border-box; padding: 8px 40px 8px 12px; border-radius: 12px; color: #fff; border: 1px solid #ffffff33; box-shadow: 0 6px 18px #0b2a3a40; }
   .aurora { background: linear-gradient(100deg, #0b4a52 0%, #1f7a6d 55%, #38a878 100%); }
+  .lotw { background: linear-gradient(100deg, #10244f 0%, #1c3f86 60%, #2f63b8 100%); }
+  .lotw .get { color: #14306b; }
+  .icon.logo { object-fit: contain; background: none; box-shadow: none; }
+  .banners:not(.single) .last-odd { grid-column: 1 / -1; }
   .telegram { background: linear-gradient(100deg, #1b5f8f 0%, #2a9fd6 60%, #5cc4ee 100%); }
   .icon { flex: none; width: 46px; height: 46px; border-radius: 12px; box-shadow: 0 3px 10px #0005; }
   .body { flex: 1; min-width: 0; }

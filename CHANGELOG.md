@@ -2,6 +2,10 @@
 
 All notable changes to DXRegia (the `dxregia/` folder) are recorded here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/). The upstream engine keeps its own history in `Changes`.
 
+## 0.41.0 - 2027-01-01
+
+- **Banner dell'app Android SuperLoTW nel portale.** Nella striscia dei banner della pagina principale, accanto ad Aurora e Telegram, compare SuperLoTW: l'app gratuita e senza pubblicità per vedere le proprie conferme QSL di LoTW con statistiche, diplomi e mappa del mondo, con il pulsante per Google Play. Testi in sei lingue (italiano, inglese, spagnolo, tedesco, francese, portoghese); si può chiudere per 7 giorni, come gli altri banner. Con tre banner visibili il terzo occupa tutta la riga.
+
 ## 0.40.0 - 2027-01-01
 
 - **Negli inviti automatici scegli anche il giorno.** Oltre alla frequenza e all'ora (UTC), ora scegli il giorno della settimana (con «ogni settimana» e «ogni due settimane») oppure il giorno del mese (con «ogni mese», da 1 a 28 così esiste in ogni mese). Il primo invito a un indirizzo appena aggiunto parte alla prossima volta che capita quel giorno e quell'ora; i successivi seguono lo stesso calendario.

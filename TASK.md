@@ -4,6 +4,7 @@
 
 ## Prossimo passo
 - 0.38.10: richiesta `set-inbound:` nel motore (password in ingresso scelta dal sysop per nodi DXSpider normali). Nessun pulsante «Imposta password» nel pannello.
+- 0.41.0: banner SuperLoTW (app Android) in `Sponsor.svelte`, testi in `translations.ts` (chiavi `sponsorLo*`), immagini in `public/brand/`. Non controllato a occhio in un browser.
 - 0.40.0: invio automatico degli inviti con giorno scelto (settimana: 0-6, mese: 1-28), campo `Day` in `dxregia-invite.json`.
 - 0.39.4: la pagina Invita altri nodi non si apriva senza invii nel log (`Log: null`); corretto server e pagina.
 - 0.39.3: menu laterale con scorrimento su schermi bassi e voci di menu tradotte (`adminTranslations.ts`). Le pagine nuove come «Invita altri nodi» hanno ancora i testi interni solo in italiano.
