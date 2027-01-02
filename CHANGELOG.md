@@ -2,6 +2,10 @@
 
 All notable changes to DXRegia (the `dxregia/` folder) are recorded here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/). The upstream engine keeps its own history in `Changes`.
 
+## 0.41.1 - 2027-01-02
+
+- **Nodi partner della panoramica ordinati a ogni larghezza.** Le tre tabelle affiancate restavano strette, con barre di scorrimento orizzontali e la colonna «Direzione» tagliata. Ora ogni nodo è un blocco della stessa misura (bandiera, nominativo, paese, IN/OUT, stato e ora di collegamento) e i blocchi si dispongono in tante colonne quante ne stanno, da una sola sul telefono a quattro o cinque su schermo largo, senza scorrimento.
+
 ## 0.41.0 - 2027-01-01
 
 - **Banner dell'app Android SuperLoTW nel portale.** Nella striscia dei banner della pagina principale, accanto ad Aurora e Telegram, compare SuperLoTW: l'app gratuita e senza pubblicità per vedere le proprie conferme QSL di LoTW con statistiche, diplomi e mappa del mondo, con il pulsante per Google Play. Testi in sei lingue (italiano, inglese, spagnolo, tedesco, francese, portoghese); si può chiudere per 7 giorni, come gli altri banner. Con tre banner visibili il terzo occupa tutta la riga.

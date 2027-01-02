@@ -261,34 +261,23 @@
     {#if partnerRows.length}
       {#each partnerGroups as group (group.key)}
       <h3 class="partner-group">{group.title} <span>{group.calls.length}</span></h3>
-      <div class="partner-tables">
-        {#each group.columns as calls}
-          <div class="partner-table">
-            <table>
-              <thead><tr><th scope="col">Nodo</th><th scope="col">Stato</th><th scope="col">Direzione</th></tr></thead>
-              <tbody>
-                {#each calls as call (call)}
-                  {@const node = nodes.find(item => item.Call === call)}
-                  {@const locked = directory[call]?.Locked}
-                  {@const dxcc = node?.DXCC || directory[call]?.DXCC}
-                  {@const flag = dxccFlags[dxcc ?? 0]}
-                  {@const country = flag ? dxccFlagName(flag, regionNames, dxcc) : ''}
-                  {@const tone = locked || !node ? 'red' : node.State === 'normal' ? 'green' : 'amber'}
-                  <tr>
-                    <td><span class="partner-node">
-                      {#if flag}<img src={'/flags/' + flag + '.svg'} alt="" width="22" height="16" loading="lazy" />{/if}
-                      <span class="partner-name"><strong title={directory[call]?.Name || undefined}>{call}</strong>{#if country}<small>· {country}</small>{/if}</span>
-                    </span></td>
-                    <td><span class="partner-state"><span class="led" data-tone={tone} role="img" aria-label={locked || !node || node.State !== 'normal' ? undefined : 'Attivo'} aria-hidden={locked || !node || node.State !== 'normal' ? 'true' : undefined} title={node?.State === 'normal' && !locked ? 'Attivo' : undefined}></span>{locked ? 'Nodo bloccato in DXSpider' : !node ? 'Disconnesso' : node.State === 'normal' ? '' : 'Sessione aperta'}
-                      {#if !locked && node?.State === 'normal'}<small>· dalle {time.format(new Date(node.Since * 1000))}</small>{/if}</span></td>
-                    <td>{#if node}<span class="tag" title={node.Outbound ? 'Collegamento in uscita' : 'Collegamento in ingresso'}>{node.Outbound ? 'OUT' : 'IN'}</span>{:else}<span class="tag-gap">—</span>{/if}</td>
-                  </tr>
-                {/each}
-              </tbody>
-            </table>
-          </div>
+      <ul class="partner-grid">
+        {#each group.calls as call (call)}
+          {@const node = nodes.find(item => item.Call === call)}
+          {@const locked = directory[call]?.Locked}
+          {@const dxcc = node?.DXCC || directory[call]?.DXCC}
+          {@const flag = dxccFlags[dxcc ?? 0]}
+          {@const country = flag ? dxccFlagName(flag, regionNames, dxcc) : ''}
+          {@const tone = locked || !node ? 'red' : node.State === 'normal' ? 'green' : 'amber'}
+          <li class="partner-card">
+            {#if flag}<img src={'/flags/' + flag + '.svg'} alt="" width="22" height="16" loading="lazy" />{:else}<span class="flag-gap"></span>{/if}
+            <span class="partner-name"><strong title={directory[call]?.Name || undefined}>{call}</strong>{#if country}<small>{country}</small>{/if}</span>
+            {#if node}<span class="tag" title={node.Outbound ? 'Collegamento in uscita' : 'Collegamento in ingresso'}>{node.Outbound ? 'OUT' : 'IN'}</span>{:else}<span class="tag-gap">—</span>{/if}
+            <span class="partner-state"><span class="led" data-tone={tone} role="img" aria-label={locked || !node || node.State !== 'normal' ? undefined : 'Attivo'} aria-hidden={locked || !node || node.State !== 'normal' ? 'true' : undefined} title={node?.State === 'normal' && !locked ? 'Attivo' : undefined}></span>{locked ? 'Nodo bloccato in DXSpider' : !node ? 'Disconnesso' : node.State === 'normal' ? '' : 'Sessione aperta'}
+                      {#if !locked && node?.State === 'normal'}<small>· dalle {time.format(new Date(node.Since * 1000))}</small>{/if}</span>
+          </li>
         {/each}
-      </div>
+      </ul>
       {/each}
     {:else}
       <p class="muted">Nessun nodo partner registrato.</p>
@@ -439,26 +428,20 @@
   .box-head h2 { margin: 0; }
   .count { min-width: 1.8em; padding: 2px 10px; border-radius: 999px; background: #e3eef6; color: #143a60; font-weight: 800; text-align: center; font-variant-numeric: tabular-nums; }
   .partners { border-top: 3px solid #3a82c0; }
-  .partner-tables { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 330px), 1fr)); gap: 0 14px; align-items: start; }
-  .partner-table { margin-top: 7px; overflow-x: auto; }
-  .partner-table + .partner-table { padding-left: 14px; border-left: 1px solid #b4cbd9; }
-  @media (max-width: 1100px) { .partner-table + .partner-table { padding-left: 0; border-left: 0; } }
-  .partner-node { display: inline-flex; align-items: center; gap: 8px; }
-  .partner-node img { flex: none; object-fit: cover; border: 1px solid #17384c26; border-radius: 2px; }
-  .partner-name { display: inline-flex; align-items: baseline; gap: .35rem; line-height: 1.15; white-space: nowrap; }
-  .partner-name small { color: #506678; font-size: .76rem; white-space: nowrap; }
-  .partner-table table { width: 100%; border-collapse: collapse; text-align: left; }
-  .partner-table th, .partner-table td { padding: .2rem .4rem; border-bottom: 1px solid #cfdee7; }
-  .partner-table th { color: #3f5c71; background: #e8f1f7; font-size: .8rem; }
-  .partner-state { display: inline-flex; align-items: center; flex-wrap: wrap; gap: .2rem .45rem; }
-  .partner-state small { color: #506678; white-space: nowrap; }
+  /* Un blocco per nodo, tutti della stessa misura: le colonne si adattano alla larghezza, senza barre di scorrimento. */
+  .partner-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr)); gap: 8px; margin: 6px 0 0; padding: 0; list-style: none; }
+  .partner-card { display: grid; grid-template-columns: 22px minmax(0, 1fr) auto; grid-template-areas: "flag name tag" "flag state state"; align-items: center; column-gap: 10px; row-gap: 2px; min-height: 58px; box-sizing: border-box; padding: 7px 10px; border: 1px solid color-mix(in srgb, currentColor 22%, transparent); border-radius: 10px; background: color-mix(in srgb, currentColor 5%, transparent); }
+  .partner-card img, .partner-card .flag-gap { grid-area: flag; width: 22px; height: 16px; object-fit: cover; border: 1px solid #17384c26; border-radius: 2px; }
+  .partner-card .flag-gap { border: 0; }
+  .partner-name { grid-area: name; display: flex; flex-direction: column; min-width: 0; line-height: 1.2; }
+  .partner-name strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .partner-name small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; opacity: .72; font-size: .76rem; }
+  .partner-card .tag, .partner-card .tag-gap { grid-area: tag; justify-self: end; white-space: nowrap; }
+  .partner-state { grid-area: state; display: flex; align-items: center; flex-wrap: wrap; gap: .15rem .45rem; min-width: 0; font-size: .8rem; }
+  .partner-state small { opacity: .72; white-space: nowrap; }
   .partner-state .led { width: 8px; height: 8px; flex-basis: 8px; }
-  .partner-table .tag { white-space: nowrap; }
   .partner-group { display: flex; align-items: center; gap: 8px; margin: 12px 0 4px; font-size: .9rem; color: #143a60; }
   .partner-group span { padding: 0 8px; border-radius: 10px; background: #e1edf5; font-size: .78rem; }
-  @media (max-width: 760px) { .partner-table thead { display: none; } }
-  .partner-table th:last-child { padding-left: calc(.5rem + 8px); }
-  .tag-gap { padding-inline-start: 8px; }
   .users { margin-top: 14px; border-top: 4px solid #2fa36b; container-type: inline-size; }
   .session-grid { display: grid; grid-template-columns: repeat(var(--session-columns), minmax(0, 1fr)); gap: 3px 4px; padding: 0; margin: 0; list-style: none; }
   .session-grid li { display: flex; align-items: center; gap: 4px; min-width: 0; min-height: 40px; padding: 3px 4px; border: 1px solid #b9d0df; border-radius: 5px; background: #f6fbfe; white-space: nowrap; }
